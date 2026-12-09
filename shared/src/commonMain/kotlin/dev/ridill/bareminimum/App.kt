@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import dev.ridill.bareminimum.core.ui.theme.BareMinimumTheme
 import org.jetbrains.compose.resources.painterResource
 
 import bareminimum.shared.generated.resources.Res
@@ -22,7 +23,7 @@ import bareminimum.shared.generated.resources.compose_multiplatform
 @Composable
 @Preview
 fun App() {
-    MaterialTheme {
+    BareMinimumTheme {
         var showContent by remember { mutableStateOf(false) }
         Column(
             modifier = Modifier
