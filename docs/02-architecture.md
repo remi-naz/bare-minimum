@@ -9,12 +9,15 @@
 
 ## Libraries
 
+Confirmed stack (2026-12-08): Kotlin Multiplatform libraries only; Room for local storage; Compose Multiplatform for UI; Koin for DI.
+
 Keep the list short. Each one earns its place:
 
 | Need | Library | Why |
 |---|---|---|
 | Local database | Room (KMP) with the bundled SQLite driver, via KSP | Official multiplatform support, typed DAOs, `Flow` queries, migrations. |
 | Dates and times | `kotlin.time` (`Instant`, `Clock`) and `kotlinx-datetime` (`LocalDate`, `LocalTime`, `TimeZone`) | Multiplatform, zone-aware day boundaries. |
+| Design system | Compose Material 3 (Material 3 Expressive components and theming) | The chosen design system; see `docs/design/README.md`. |
 | Async | `kotlinx-coroutines` | `Flow` and `StateFlow` throughout. |
 | State holders | `androidx.lifecycle` ViewModel (already in the template) | Multiplatform ViewModel with `viewModelScope`. |
 | Navigation | JetBrains Navigation Compose (multiplatform) | Type-safe routes shared across both platforms. |

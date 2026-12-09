@@ -18,6 +18,8 @@ Status: documentation only. No feature code has been written yet. The repository
 - Storage: on device only for v1. No account, backend or sync.
 - One person per install. No teams, clients, projects or billing.
 - Package root: `dev.ridill.bareminimum`.
+- Confirmed stack (2026-12-08): Kotlin Multiplatform libraries only; Room for local storage; Compose Multiplatform for UI; Koin for DI.
+- Design system: Material 3 Expressive. The prototype is being revised in Claude Design to match the spec; the spec wins on behaviour.
 
 ## Open questions
 

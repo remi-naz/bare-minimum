@@ -1,6 +1,6 @@
 # Screens and navigation
 
-Material 3, light and dark themes, following the system setting. Layouts adapt to phone and tablet widths with window size classes.
+Material 3 Expressive, light and dark themes, following the system setting. Layouts adapt to phone and tablet widths with window size classes.
 
 ## Navigation
 

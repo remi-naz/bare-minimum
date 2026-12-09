@@ -2,6 +2,8 @@
 
 `prototype/` holds a clickable phone prototype made in Claude, exported as-is on 2026-12-08. It is a **starting reference**: it will be changed later, and the product spec still decides behaviour where the two differ (see [Gaps and conflicts](#gaps-and-conflicts)).
 
+The design system is **Material 3 Expressive**. The prototype is being revised in Claude Design to match the spec; until then the spec wins on behaviour.
+
 ## How to open it
 
 - `prototype/Clock In Overview.dc.html`: all screens side by side (11 phone frames, the first one is interactive). Start here.

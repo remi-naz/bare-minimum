@@ -10,6 +10,8 @@ Read the docs before writing code:
 - `docs/design/README.md`: visual design (prototype in `docs/design/prototype/`, tokens, open conflicts with the spec). The spec wins where they differ until a conflict is resolved.
 
 Key rules:
+- Confirmed stack: Kotlin Multiplatform libraries only; Room for local storage; Compose Multiplatform for UI; Koin for DI.
+- Design system: Material 3 Expressive. The prototype is being revised in Claude Design to match the spec; the spec wins on behaviour.
 - All feature code goes in `shared/src/commonMain/kotlin/dev/ridill/bareminimum/`, packaged by feature (`core/`, `feature/`, `domain/`, `data/`).
 - Unidirectional data flow: stateless composables, one ViewModel per screen exposing `StateFlow<UiState>`, repositories exposing `Flow`.
 - Store times as UTC instants plus zone id. Get "now" only from the injected `TimeProvider`.
