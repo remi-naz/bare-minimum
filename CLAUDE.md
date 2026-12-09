@@ -7,7 +7,7 @@ Read the docs before writing code:
 - `docs/02-architecture.md`: modules, layers, libraries, testing
 - `docs/03-data-model.md`: models, Room tables, calculations
 - `docs/04-screens.md`: screens, navigation, UI states
-- `docs/design/README.md`: visual design (prototype in `docs/design/prototype/`, tokens, open conflicts with the spec). The spec wins where they differ until a conflict is resolved.
+- `docs/design/README.md`: visual design (prototype in `docs/design/prototype/`, tokens, the Compose theme in `core/ui/theme`, open conflicts with the spec). The spec wins where they differ until a conflict is resolved.
 
 Key rules:
 - Confirmed stack: Kotlin Multiplatform libraries only; Room for local storage; Compose Multiplatform for UI; Koin for DI.

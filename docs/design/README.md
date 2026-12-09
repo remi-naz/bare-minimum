@@ -67,7 +67,7 @@ A light, calm phone UI named "Clock". Four bottom tabs: **Timer, Timesheet, Cale
 
 ## Design tokens
 
-Use these to build the Compose theme (`core/ui/theme`). Values are taken from `TimeTracker.dc.html`.
+Values are taken from `TimeTracker.dc.html`. The Compose theme built from them is described in [Compose theme](#compose-theme).
 
 ### Colour
 
@@ -93,7 +93,7 @@ Use these to build the Compose theme (`core/ui/theme`). Values are taken from `T
 | Personal day | `#7C4DCC` on `#EDE5FA` | Day-off type |
 | Scrim | `#16181D` at 32 % | Behind bottom sheets |
 
-No dark theme is designed yet.
+No dark theme is designed yet. The app has a derived one; see [Compose theme](#compose-theme).
 
 ### Type
 
@@ -116,6 +116,63 @@ No dark theme is designed yet.
 ### Icon
 
 `prototype/app-icon.png`: white stopwatch on green `#1F7A55`. Usable as a starting point for adaptive and iOS icons.
+
+## Compose theme
+
+Implemented in `shared/src/commonMain/kotlin/dev/ridill/bareminimum/core/ui/theme/`. Feature UI uses `BareMinimumTheme` and reads colours through `MaterialTheme.colorScheme` and `MaterialTheme.extendedColors`, never raw hex values. The palette is shown in light and dark, with contrast ratios, on the [colour roles sheet](https://claude.ai/artifact/PDrbUhKcNFgsD8Djm77dvV).
+
+| File | Holds |
+|---|---|
+| `Theme.kt` | `BareMinimumTheme`: wraps `MaterialExpressiveTheme`, follows the system dark setting, uses `MotionScheme.expressive()`. Also the `MaterialTheme.extendedColors` accessor. |
+| `ColorScheme.kt` | Light and dark `ColorScheme`, every M3 role including the fixed roles. |
+| `ExtendedColors.kt` | Day-off type colours (public holiday, vacation, sick leave, personal day), each a `ColorFamily` of color, onColor, container and onContainer, light and dark. |
+| `Shape.kt` | Corner radii on the M3 shape scale. |
+
+### Colour roles
+
+| Design | M3 role |
+|---|---|
+| Green `#1F7A55`, Clocked in, Save, target met | `primary`; pill, Resume, Export and working-day chips use `primaryContainer` |
+| Ink `#16181D` main buttons (Clock in, Clock out) | `secondary` |
+| Segmented control track `#E8E6E0` | `secondaryContainer`, `surfaceContainerHighest`, `surfaceVariant` |
+| Amber `#B4690E`, On break | `tertiary`; Pause and the On-break pill use `tertiaryContainer` |
+| Clocked out pill | `surfaceContainerHigh` with `onSurfaceVariant` |
+| Screen `#F4F3EF` | `background` and `surface` |
+| White cards and sheets | `surfaceContainerLowest` and `surfaceContainerLow` (sheets and elevated cards use Low) |
+| Tab bar `#FAF9F6` | `surfaceContainer` |
+| Progress track `#EEEDE8` | `surfaceContainerHigh` |
+| Hairlines `#E6E4DE` | `outlineVariant` |
+| Field borders | `outline` `#898C93`, darker than the chevron grey so it reaches 3:1 |
+| Muted text `#6B6E76` | `onSurfaceVariant` |
+| Error `#B42318` on `#FCEBEA` | `error`, `errorContainer` |
+| Scrim | `scrim` `#16181D`; sheets apply their own 32 % alpha |
+
+The dark scheme is derived from the same hues (near-black `#111215` surface, lifted cards, light green, amber and day-off tints). Replace it when a dark theme is designed.
+
+Contrast: every text pair reaches 4.5:1 except three kept from the prototype: white on amber (4.2), muted text on the segmented track (4.1) and green on the segmented track (4.2). Vacation and sick-leave text on their tints is slightly darker than the prototype (`#096A66`, `#A9380A`) to reach 4.5:1.
+
+### Shapes
+
+| M3 shape | Radius | Used for |
+|---|---|---|
+| `extraSmall` | 10 dp | Text inputs |
+| `small` | 12 dp | Chips, segmented control |
+| `medium` | 18 dp | Stat cards, input groups (default card shape) |
+| `large` | 22 dp | List cards |
+| `largeIncreased` | 24 dp | |
+| `extraLarge` | 28 dp | Hero and summary cards, bottom sheets |
+| `extraLargeIncreased` | 32 dp | |
+| `extraExtraLarge` | 48 dp | |
+
+Buttons and pills are fully round. The prototype's sheet radius is 30; set it on the sheet itself if the 28 dp default is not close enough.
+
+### Motion
+
+`MotionScheme.expressive()`, Material's recommended scheme for Expressive.
+
+### Not done yet
+
+Typography (Geist and Geist Mono) is not wired into the theme yet.
 
 ## Mapping to the spec and screens
 
@@ -150,7 +207,7 @@ Spec features missing from the design (keep them, design them later):
 - Prompt when an entry has run more than 16 hours.
 - "Edited by hand" marker on entries.
 - Reminders (F7) and their settings.
-- Dark theme, and larger text sizes.
+- A designed dark theme (the app has a derived one for now), and larger text sizes.
 - Empty state for a brand-new user (the prototype always shows seeded data).
 
 Design features missing from the spec (to add if accepted):

@@ -36,7 +36,9 @@ core/
   database/      Room database, DAOs, entities, migrations, type converters
   time/          TimeProvider (wraps Clock + TimeZone), date helpers, formatters
   di/            Koin modules
-  ui/            Theme, shared components (DurationText, ProgressMeter, EmptyState)
+  ui/
+    theme/       BareMinimumTheme: colours, extended colours, shapes, motion (see docs/design/README.md)
+                 Shared components (DurationText, ProgressMeter, EmptyState) sit beside it in ui/
   navigation/    Routes and NavHost
 feature/
   tracker/       Today screen: clock in/out, today and week totals
