@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html>
+<head><script src="./_runtime/open-from-disk.js" data-key="6c4e0d61-f1c3-4b2c-bf43-71726b48917e"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9E7E1;font-family:'Geist',system-ui,sans-serif;color:#16181D;-webkit-font-smoothing:antialiased}
+a{color:#16181D}a:hover{color:#1F7A55}
+input[type=time]::-webkit-calendar-picker-indicator{display:none}
+</style>
+</helmet>
+<div style="width:{{ fr.ow }};height:{{ fr.oh }};padding:{{ fr.op }};box-sizing:border-box;background:{{ fr.obg }};border-radius:{{ fr.or }};box-shadow:{{ fr.osh }};font-family:'Geist',system-ui,sans-serif;color:#16181D">
+<div style="position:relative;width:{{ fr.iw }};height:{{ fr.ih }};border-radius:{{ fr.ir }};overflow:hidden;background:#F4F3EF">
+
+  <div style="position:absolute;top:0;left:0;right:0;height:{{ fr.top }};z-index:5;visibility:{{ fr.chrome }};display:flex;align-items:center;justify-content:space-between;padding:0 34px 0 44px;box-sizing:border-box;font-weight:600;font-size:16px;background:#F4F3EF">
+    <span>{{ statusTime }}</span>
+    <div style="position:absolute;left:50%;top:11px;width:124px;height:36px;margin-left:-62px;background:#000;border-radius:20px"></div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#16181D"></rect><rect x="5" y="5" width="3" height="7" rx="1" fill="#16181D"></rect><rect x="10" y="2.5" width="3" height="9.5" rx="1" fill="#16181D"></rect><rect x="15" y="0" width="3" height="12" rx="1" fill="#16181D"></rect></svg>
+      <svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="#16181D" opacity=".4"></rect><rect x="2" y="2" width="16" height="8" rx="2" fill="#16181D"></rect><rect x="24" y="4" width="1.5" height="4" rx=".75" fill="#16181D" opacity=".4"></rect></svg>
+    </div>
+  </div>
+
+  <div style="position:absolute;top:{{ fr.top }};left:0;right:0;bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 20px 112px;box-sizing:border-box">
+
+  <sc-if value="{{ isTimer }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;flex-direction:column;gap:16px;padding-top:8px">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <button onClick="{{ prevDay }}" style="width:44px;height:44px;border:none;background:#FFFFFF;border-radius:22px;display:grid;place-items:center;cursor:pointer"><svg width="10" height="16" viewBox="0 0 10 16"><path d="M8 2 2 8l6 6" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+        <div style="position:relative;text-align:center;cursor:pointer">
+          <div style="font-size:13px;color:#6B6E76;font-weight:500">{{ dayKicker }}</div>
+          <div style="font-size:17px;font-weight:600;display:flex;align-items:center;gap:6px;justify-content:center">{{ dateLabel }}<svg width="10" height="6" viewBox="0 0 10 6"><path d="m1 1 4 4 4-4" fill="none" stroke="#16181D" stroke-width="1.6" stroke-linecap="round"></path></svg></div>
+          <input type="date" value="{{ date }}" onChange="{{ onPickDate }}" onClick="{{ openPicker }}" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%">
+        </div>
+        <button onClick="{{ nextDay }}" style="width:44px;height:44px;border:none;background:#FFFFFF;border-radius:22px;display:grid;place-items:center;cursor:pointer"><svg width="10" height="16" viewBox="0 0 10 16"><path d="m2 2 6 6-6 6" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+      </div>
+
+      <div style="background:#FFFFFF;border-radius:28px;padding:24px 22px 22px;display:flex;flex-direction:column;align-items:center;gap:6px">
+        <div style="display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;background:{{ status.bg }};color:{{ status.color }};font-size:13px;font-weight:600">
+          <span style="width:7px;height:7px;border-radius:4px;background:{{ status.color }}"></span>{{ status.label }}
+        </div>
+        <div style="font-family:'Geist Mono',monospace;font-size:60px;font-weight:500;letter-spacing:-2px;line-height:1.1;margin-top:8px;font-variant-numeric:tabular-nums">{{ bigTime }}</div>
+        <div style="font-size:14px;color:#6B6E76">{{ subline }}</div>
+
+        <div style="width:100%;margin-top:18px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:#6B6E76">{{ dayProg.of }}</span><span style="font-weight:600;color:{{ dayProg.remColor }}">{{ dayProg.rem }}</span></div>
+          <div style="height:8px;border-radius:4px;background:#EEEDE8;overflow:hidden"><div style="height:100%;width:{{ dayProg.pct }};background:{{ dayProg.bar }};border-radius:4px"></div></div>
+        </div>
+
+        <div style="width:100%;margin-top:18px;display:flex;gap:10px">
+          <sc-if value="{{ showClockIn }}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{ clockIn }}" style="flex:1;height:56px;border:none;border-radius:28px;background:#16181D;color:#FFFFFF;font:600 17px 'Geist',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M2 1.5v13L13 8z" fill="#FFFFFF"></path></svg>Clock in</button>
+          </sc-if>
+          <sc-if value="{{ showRunning }}" hint-placeholder-val="{{ true }}">
+            <button onClick="{{ pause }}" style="flex:1;height:56px;border:none;border-radius:28px;background:#F7EBDA;color:#8A4F06;font:600 17px 'Geist',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px"><svg width="12" height="14" viewBox="0 0 12 14"><rect x="1" y="1" width="3.5" height="12" rx="1" fill="#8A4F06"></rect><rect x="7.5" y="1" width="3.5" height="12" rx="1" fill="#8A4F06"></rect></svg>Pause</button>
+          </sc-if>
+          <sc-if value="{{ showPaused }}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{ resume }}" style="flex:1;height:56px;border:none;border-radius:28px;background:#DCEFE5;color:#165C40;font:600 17px 'Geist',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px"><svg width="12" height="14" viewBox="0 0 12 14"><path d="M1.5 1v12L11 7z" fill="#165C40"></path></svg>Resume</button>
+          </sc-if>
+          <sc-if value="{{ showClockOut }}" hint-placeholder-val="{{ true }}">
+            <button onClick="{{ clockOut }}" style="flex:1;height:56px;border:none;border-radius:28px;background:#16181D;color:#FFFFFF;font:600 17px 'Geist',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="0" y="0" width="12" height="12" rx="2" fill="#FFFFFF"></rect></svg>Clock out</button>
+          </sc-if>
+          <sc-if value="{{ showAdd }}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{ addEntry }}" style="flex:1;height:56px;border:none;border-radius:28px;background:#16181D;color:#FFFFFF;font:600 17px 'Geist',sans-serif;cursor:pointer">Add entry</button>
+          </sc-if>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+        <sc-for list="{{ periodStats }}" as="s" hint-placeholder-count="2">
+          <div style="background:#FFFFFF;border-radius:18px;padding:12px 12px 14px;display:flex;flex-direction:column;gap:4px">
+            <div style="font-size:12px;color:#6B6E76;font-weight:500">{{ s.label }}</div>
+            <div style="font-size:17px;font-weight:600;font-variant-numeric:tabular-nums">{{ s.worked }}</div>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:12px;font-weight:500"><span style="color:{{ s.remColor }};white-space:nowrap">{{ s.rem }}</span><span style="color:#6B6E76;white-space:nowrap;font-variant-numeric:tabular-nums">{{ s.end }}</span></div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:6px">
+        <div style="font-size:20px;font-weight:600;letter-spacing:-.3px">Sessions</div>
+        <button onClick="{{ addEntry }}" style="border:none;background:none;font:500 15px 'Geist',sans-serif;color:#1F7A55;cursor:pointer;padding:8px 0">+ Add manually</button>
+      </div>
+      <div style="background:#FFFFFF;border-radius:22px;overflow:hidden">
+        <sc-for list="{{ sessions }}" as="e" hint-placeholder-count="1">
+          <button onClick="{{ e.onClick }}" style="width:100%;border:none;background:none;text-align:left;padding:14px 16px;display:flex;align-items:center;gap:12px;border-top:{{ e.border }};cursor:pointer;font-family:inherit;color:inherit">
+            <div style="flex:1;display:flex;flex-direction:column;gap:3px">
+              <div style="font-family:'Geist Mono',monospace;font-size:16px;font-weight:500">{{ e.range }}</div>
+              <div style="font-size:13px;color:#6B6E76">{{ e.breaks }}</div>
+            </div>
+            <div style="font-size:15px;font-weight:600;font-variant-numeric:tabular-nums">{{ e.dur }}</div>
+            <svg width="7" height="12" viewBox="0 0 7 12"><path d="m1 1 5 5-5 5" fill="none" stroke="#A3A5AB" stroke-width="1.6" stroke-linecap="round"></path></svg>
+          </button>
+        </sc-for>
+        <sc-if value="{{ noSessions }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:22px 16px;text-align:center;color:#6B6E76;font-size:14px">{{ emptyText }}</div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isSheet }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:16px;padding-top:8px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div style="font-size:32px;font-weight:700;letter-spacing:-.8px">Timesheet</div>
+        <button onClick="{{ doExport }}" style="height:40px;padding:0 14px;border:none;border-radius:20px;background:#DCEFE5;color:#165C40;font:600 14px 'Geist',sans-serif;cursor:pointer;display:flex;align-items:center;gap:7px"><svg width="14" height="16" viewBox="0 0 14 16" fill="none" stroke="#165C40" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 1v9M3.5 6.5 7 10l3.5-3.5M1 12v1.5A1.5 1.5 0 0 0 2.5 15h9a1.5 1.5 0 0 0 1.5-1.5V12"></path></svg>Export Excel</button>
+      </div>
+      <div style="display:flex;background:#E8E6E0;border-radius:12px;padding:3px">
+        <sc-for list="{{ rangeTabs }}" as="r" hint-placeholder-count="3">
+          <button onClick="{{ r.onClick }}" style="flex:1;height:36px;border:none;border-radius:9px;background:{{ r.bg }};box-shadow:{{ r.shadow }};font:600 14px 'Geist',sans-serif;color:#16181D;cursor:pointer">{{ r.label }}</button>
+        </sc-for>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <button onClick="{{ tsPrev }}" style="width:44px;height:44px;border:none;background:#FFFFFF;border-radius:22px;display:grid;place-items:center;cursor:pointer"><svg width="10" height="16" viewBox="0 0 10 16"><path d="M8 2 2 8l6 6" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+        <div style="font-size:17px;font-weight:600">{{ ts.label }}</div>
+        <button onClick="{{ tsNext }}" style="width:44px;height:44px;border:none;background:#FFFFFF;border-radius:22px;display:grid;place-items:center;cursor:pointer"><svg width="10" height="16" viewBox="0 0 10 16"><path d="m2 2 6 6-6 6" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+      </div>
+
+      <div style="background:#FFFFFF;border-radius:28px;padding:20px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px">
+          <div>
+            <div style="font-size:13px;color:#6B6E76;font-weight:500">Total</div>
+            <div style="font-size:38px;font-weight:600;letter-spacing:-1px;font-variant-numeric:tabular-nums">{{ ts.total }}</div>
+          </div>
+          <div style="text-align:right;padding-bottom:6px">
+            <div style="font-size:13px;color:#6B6E76">{{ ts.target }}</div>
+            <div style="font-size:15px;font-weight:600;color:{{ ts.remColor }}">{{ ts.rem }}</div>
+          </div>
+        </div>
+        <sc-if value="{{ ts.hasProg }}" hint-placeholder-val="{{ true }}"><div style="height:8px;border-radius:4px;background:#EEEDE8;overflow:hidden"><div style="height:100%;width:{{ ts.pct }};background:{{ ts.bar }};border-radius:4px"></div></div></sc-if>
+        <sc-if value="{{ ts.hasBars }}" hint-placeholder-val="{{ true }}">
+          <div style="position:relative;height:150px;margin-top:6px">
+            <div style="position:absolute;left:0;right:0;top:{{ ts.lineTop }};border-top:1.5px dashed #C9C7C0"></div>
+            <div style="position:absolute;inset:0;display:flex;gap:8px;align-items:flex-end">
+              <sc-for list="{{ ts.bars }}" as="b" hint-placeholder-count="7">
+                <button onClick="{{ b.onClick }}" style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;border:none;background:none;padding:0;cursor:pointer;font-family:inherit">
+                  <div style="width:100%;max-width:30px;height:{{ b.h }};background:{{ b.color }};border-radius:7px"></div>
+                  <div style="font-size:11px;font-weight:{{ b.weight }};color:{{ b.labelColor }}">{{ b.label }}</div>
+                </button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+
+      <div style="background:#FFFFFF;border-radius:22px;overflow:hidden">
+        <sc-for list="{{ ts.rows }}" as="row" hint-placeholder-count="5">
+          <button onClick="{{ row.onClick }}" style="width:100%;border:none;background:none;text-align:left;padding:13px 16px;display:flex;align-items:center;gap:12px;border-top:{{ row.border }};cursor:pointer;font-family:inherit;color:inherit">
+            <div style="flex:1;display:flex;flex-direction:column;gap:3px;min-width:0">
+              <div style="font-size:15px;font-weight:600">{{ row.title }}</div>
+              <div style="font-size:13px;color:{{ row.subColor }};font-family:{{ row.subFont }}">{{ row.sub }}</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:15px;font-weight:600;font-variant-numeric:tabular-nums">{{ row.value }}</div>
+              <div style="font-size:12px;color:{{ row.noteColor }}">{{ row.note }}</div>
+            </div>
+            <svg width="7" height="12" viewBox="0 0 7 12"><path d="m1 1 5 5-5 5" fill="none" stroke="#A3A5AB" stroke-width="1.6" stroke-linecap="round"></path></svg>
+          </button>
+        </sc-for>
+        <sc-if value="{{ ts.isDay }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ tsAddEntry }}" style="width:100%;border:none;border-top:{{ ts.addBorder }};background:none;padding:15px 16px;text-align:left;font:500 15px 'Geist',sans-serif;color:#1F7A55;cursor:pointer">+ Add entry</button>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isCal }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:16px;padding-top:8px">
+      <div style="font-size:32px;font-weight:700;letter-spacing:-.8px">Calendar</div>
+      <div style="background:#FFFFFF;border-radius:28px;padding:16px 14px 18px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <button onClick="{{ calPrev }}" style="width:44px;height:44px;border:none;background:#F4F3EF;border-radius:22px;display:grid;place-items:center;cursor:pointer"><svg width="10" height="16" viewBox="0 0 10 16"><path d="M8 2 2 8l6 6" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+          <div style="font-size:17px;font-weight:600">{{ cal.label }}</div>
+          <button onClick="{{ calNext }}" style="width:44px;height:44px;border:none;background:#F4F3EF;border-radius:22px;display:grid;place-items:center;cursor:pointer"><svg width="10" height="16" viewBox="0 0 10 16"><path d="m2 2 6 6-6 6" fill="none" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">
+          <sc-for list="{{ cal.heads }}" as="h" hint-placeholder-count="7">
+            <div style="text-align:center;font-size:12px;font-weight:600;color:#6B6E76;padding:4px 0">{{ h }}</div>
+          </sc-for>
+          <sc-for list="{{ cal.cells }}" as="c" hint-placeholder-count="35">
+            <button onClick="{{ c.onClick }}" style="height:48px;border-radius:12px;border:{{ c.border }};background:{{ c.bg }};visibility:{{ c.vis }};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;padding:0;font-family:inherit">
+              <span style="font-size:15px;font-weight:{{ c.weight }};color:{{ c.color }}">{{ c.num }}</span>
+              <span style="font-size:10px;font-family:'Geist Mono',monospace;color:{{ c.subColor }}">{{ c.sub }}</span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px 14px;padding:4px 4px 0">
+          <sc-for list="{{ legend }}" as="l" hint-placeholder-count="4">
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#4A4D55"><span style="width:10px;height:10px;border-radius:3px;background:{{ l.color }}"></span>{{ l.label }}</div>
+          </sc-for>
+        </div>
+      </div>
+      <div style="font-size:20px;font-weight:600;letter-spacing:-.3px;margin-top:4px">Days off in {{ cal.monthName }}</div>
+      <div style="background:#FFFFFF;border-radius:22px;overflow:hidden">
+        <sc-for list="{{ cal.off }}" as="o" hint-placeholder-count="2">
+          <button onClick="{{ o.onClick }}" style="width:100%;border:none;background:none;text-align:left;padding:14px 16px;display:flex;align-items:center;gap:12px;border-top:{{ o.border }};cursor:pointer;font-family:inherit;color:inherit">
+            <span style="width:10px;height:10px;border-radius:3px;background:{{ o.color }}"></span>
+            <div style="flex:1;font-size:15px;font-weight:500">{{ o.date }}</div>
+            <div style="font-size:14px;color:#6B6E76">{{ o.label }}</div>
+          </button>
+        </sc-for>
+        <sc-if value="{{ cal.noOff }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:20px 16px;text-align:center;color:#6B6E76;font-size:14px">No days off. Tap a date to mark one.</div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isSet }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:10px;padding-top:8px">
+      <div style="font-size:32px;font-weight:700;letter-spacing:-.8px;margin-bottom:6px">Settings</div>
+      <div style="font-size:13px;font-weight:600;color:#6B6E76;padding:0 4px;text-transform:uppercase;letter-spacing:.5px">Target hours</div>
+      <div style="background:#FFFFFF;border-radius:22px;overflow:hidden">
+        <sc-for list="{{ targetRows }}" as="t" hint-placeholder-count="3">
+          <button onClick="{{ t.onClick }}" style="width:100%;border:none;background:none;text-align:left;display:flex;align-items:center;padding:12px 16px;gap:10px;border-top:{{ t.border }};cursor:pointer;font-family:inherit;color:inherit">
+            <div style="flex:1;display:flex;flex-direction:column;gap:2px"><div style="font-size:16px;font-weight:500">{{ t.label }}</div><div style="font-size:12px;color:#6B6E76">{{ t.hint }}</div></div>
+            <div style="padding:8px 12px;border-radius:10px;background:#F4F3EF;font-family:'Geist Mono',monospace;font-size:16px;font-weight:500">{{ t.value }}</div>
+            <svg width="7" height="12" viewBox="0 0 7 12"><path d="m1 1 5 5-5 5" fill="none" stroke="#A3A5AB" stroke-width="1.6" stroke-linecap="round"></path></svg>
+          </button>
+        </sc-for>
+      </div>
+
+      <div style="font-size:13px;font-weight:600;color:#6B6E76;padding:14px 4px 0;text-transform:uppercase;letter-spacing:.5px">Time format</div>
+      <div style="background:#FFFFFF;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:16px;font-weight:500">Clock</div><div style="font-size:13px;color:#6B6E76">How times are shown</div></div>
+        <div style="display:flex;background:#E8E6E0;border-radius:12px;padding:3px">
+          <sc-for list="{{ timeFmtTabs }}" as="f" hint-placeholder-count="2">
+            <button onClick="{{ f.onClick }}" style="flex:1;height:44px;border:none;border-radius:9px;background:{{ f.bg }};box-shadow:{{ f.shadow }};font-family:'Geist',sans-serif;color:#16181D;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px"><span style="font-weight:600;font-size:14px">{{ f.label }}</span><span style="font-size:11px;color:#6B6E76;font-variant-numeric:tabular-nums">{{ f.ex }}</span></button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="font-size:13px;font-weight:600;color:#6B6E76;padding:14px 4px 0;text-transform:uppercase;letter-spacing:.5px">Week</div>
+      <div style="background:#FFFFFF;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:16px;font-weight:500">Week starts on</div><div style="font-size:13px;color:#6B6E76">{{ weekRange }}</div></div>
+        <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px">
+          <sc-for list="{{ startChips }}" as="c" hint-placeholder-count="7">
+            <button onClick="{{ c.onClick }}" style="height:40px;border-radius:12px;border:none;background:{{ c.bg }};color:{{ c.color }};font:600 13px 'Geist',sans-serif;cursor:pointer">{{ c.label }}</button>
+          </sc-for>
+        </div>
+        <div style="height:1px;background:#EEEDE8"></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:16px;font-weight:500">Working days</div><div style="font-size:13px;color:#6B6E76">{{ workDaysText }}</div></div>
+        <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px">
+          <sc-for list="{{ workChips }}" as="c" hint-placeholder-count="7">
+            <button onClick="{{ c.onClick }}" style="height:40px;border-radius:12px;border:{{ c.border }};background:{{ c.bg }};color:{{ c.color }};font:600 13px 'Geist',sans-serif;cursor:pointer">{{ c.label }}</button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="font-size:13px;font-weight:600;color:#6B6E76;padding:14px 4px 0;text-transform:uppercase;letter-spacing:.5px">Days off</div>
+      <div style="background:#FFFFFF;border-radius:22px;overflow:hidden">
+        <button onClick="{{ toggleReduce }}" style="width:100%;border:none;background:none;padding:14px 16px;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;font-family:inherit;color:inherit">
+          <div style="flex:1;display:flex;flex-direction:column;gap:2px"><div style="font-size:16px;font-weight:500">Days off lower targets</div><div style="font-size:12px;color:#6B6E76">A day off on a working day removes its share</div></div>
+          <div style="width:51px;height:31px;border-radius:16px;background:{{ reduceBg }};position:relative;flex:none"><div style="position:absolute;top:2px;left:{{ reduceKnob }};width:27px;height:27px;border-radius:14px;background:#FFFFFF;box-shadow:0 2px 4px rgba(0,0,0,.15)"></div></div>
+        </button>
+        <button onClick="{{ goCal }}" style="width:100%;border:none;border-top:1px solid #EEEDE8;background:none;padding:14px 16px;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;font-family:inherit;color:inherit">
+          <div style="flex:1;font-size:16px;font-weight:500">Manage holidays</div>
+          <div style="font-size:14px;color:#6B6E76">{{ holidayCount }}</div>
+          <svg width="7" height="12" viewBox="0 0 7 12"><path d="m1 1 5 5-5 5" fill="none" stroke="#A3A5AB" stroke-width="1.6" stroke-linecap="round"></path></svg>
+        </button>
+      </div>
+    </div>
+  </sc-if>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;height:86px;background:rgba(250,249,246,.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid #E6E4DE;display:flex;padding:8px 10px 0;box-sizing:border-box;z-index:4">
+    <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+      <button onClick="{{ t.onClick }}" style="flex:1;border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;height:50px;color:{{ t.color }};font:600 11px 'Geist',sans-serif">
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ t.icon }}"></path></svg>
+        {{ t.label }}
+      </button>
+    </sc-for>
+  </div>
+  <div style="position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#16181D;z-index:9;visibility:{{ fr.chrome }}"></div>
+
+  <sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ closeSheet }}" style="position:absolute;inset:0;background:rgba(22,24,29,.32);z-index:7"></div>
+    <div style="position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow-y:auto;background:#FFFFFF;border-radius:30px 30px 0 0;z-index:8;padding:10px 20px 40px;box-sizing:border-box">
+      <div style="width:38px;height:5px;border-radius:3px;background:#DAD8D2;margin:0 auto 12px"></div>
+
+      <sc-if value="{{ isEdit }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <button onClick="{{ closeSheet }}" style="border:none;background:none;font:500 16px 'Geist',sans-serif;color:#6B6E76;cursor:pointer;padding:8px 0">Cancel</button>
+            <div style="font-size:17px;font-weight:600">{{ draft.title }}</div>
+            <button onClick="{{ saveDraft }}" style="border:none;background:none;font:600 16px 'Geist',sans-serif;color:#1F7A55;cursor:pointer;padding:8px 0">Save</button>
+          </div>
+          <div style="background:#F4F3EF;border-radius:18px;overflow:hidden">
+            <label style="display:flex;align-items:center;padding:12px 14px;gap:10px"><span style="flex:1;font-size:16px">Date</span><input type="date" value="{{ draft.date }}" onChange="{{ dDate }}" style="border:none;background:#FFFFFF;border-radius:10px;padding:8px 10px;font:500 15px 'Geist',sans-serif;color:#16181D"></label>
+            <label style="display:flex;align-items:center;padding:12px 14px;gap:10px;border-top:1px solid #E6E4DE"><span style="flex:1;font-size:16px">Clock in</span><input type="time" value="{{ draft.start }}" onChange="{{ dStart }}" style="border:none;background:#FFFFFF;border-radius:10px;padding:8px 10px;font:500 16px 'Geist Mono',monospace;color:#16181D"></label>
+            <label style="display:flex;align-items:center;padding:12px 14px;gap:10px;border-top:1px solid #E6E4DE"><span style="flex:1;font-size:16px">Clock out</span><sc-if value="{{ draft.running }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;color:#1F7A55;font-weight:600;padding:8px 0">Running</span></sc-if><input type="time" value="{{ draft.end }}" onChange="{{ dEnd }}" style="border:none;background:#FFFFFF;border-radius:10px;padding:8px 10px;font:500 16px 'Geist Mono',monospace;color:#16181D;display:{{ draft.endDisplay }}"></label>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;padding:4px 4px 0"><div style="font-size:13px;font-weight:600;color:#6B6E76;text-transform:uppercase;letter-spacing:.5px">Breaks</div><button onClick="{{ dAddBreak }}" style="border:none;background:none;font:500 15px 'Geist',sans-serif;color:#1F7A55;cursor:pointer;padding:4px 0">+ Add break</button></div>
+          <div style="background:#F4F3EF;border-radius:18px;overflow:hidden">
+            <sc-for list="{{ draft.breaks }}" as="b" hint-placeholder-count="1">
+              <div style="display:flex;align-items:center;padding:10px 12px 10px 14px;gap:8px;border-top:{{ b.border }}">
+                <input type="time" value="{{ b.start }}" onChange="{{ b.onStart }}" style="border:none;background:#FFFFFF;border-radius:10px;padding:8px 10px;font:500 15px 'Geist Mono',monospace;color:#16181D">
+                <span style="color:#6B6E76">–</span>
+                <input type="time" value="{{ b.end }}" onChange="{{ b.onEnd }}" style="border:none;background:#FFFFFF;border-radius:10px;padding:8px 10px;font:500 15px 'Geist Mono',monospace;color:#16181D">
+                <span style="flex:1;text-align:right;font-size:14px;color:#6B6E76">{{ b.dur }}</span>
+                <button onClick="{{ b.onRemove }}" style="width:32px;height:32px;border:none;border-radius:16px;background:#FFFFFF;color:#B42318;font:500 18px 'Geist',sans-serif;cursor:pointer">×</button>
+              </div>
+            </sc-for>
+            <sc-if value="{{ draft.noBreaks }}" hint-placeholder-val="{{ false }}"><div style="padding:14px;font-size:14px;color:#6B6E76;text-align:center">No breaks</div></sc-if>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:10px 4px;font-size:16px"><span style="color:#6B6E76">Worked</span><span style="font-weight:600;font-variant-numeric:tabular-nums">{{ draft.total }}</span></div>
+          <sc-if value="{{ draft.canDelete }}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{ deleteDraft }}" style="height:50px;border:none;border-radius:25px;background:#FCEBEA;color:#B42318;font:600 16px 'Geist',sans-serif;cursor:pointer">Delete entry</button>
+          </sc-if>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isKp }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <button onClick="{{ closeSheet }}" style="border:none;background:none;font:500 16px 'Geist',sans-serif;color:#6B6E76;cursor:pointer;padding:8px 0">Cancel</button>
+            <div style="font-size:17px;font-weight:600">{{ kp.title }}</div>
+            <button onClick="{{ kp.save }}" style="border:none;background:none;font:600 16px 'Geist',sans-serif;color:#1F7A55;cursor:pointer;padding:8px 0">Save</button>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0 4px">
+            <div style="font-size:13px;color:#6B6E76">{{ kp.hint }}</div>
+            <div style="display:flex;align-items:baseline;gap:6px;color:{{ kp.err }}"><span style="font-family:'Geist Mono',monospace;font-size:56px;font-weight:500;letter-spacing:-2px">{{ kp.val }}</span><span style="font-size:22px;font-weight:600;color:#6B6E76">h</span></div>
+            <div style="font-size:14px;color:{{ kp.err }}">{{ kp.sub }}</div>
+          </div>
+          <div style="display:flex;gap:6px;justify-content:center">
+            <sc-for list="{{ kp.presets }}" as="p" hint-placeholder-count="5">
+              <button onClick="{{ p.onClick }}" style="height:36px;padding:0 14px;border:none;border-radius:18px;background:{{ p.bg }};color:{{ p.color }};font:600 14px 'Geist',sans-serif;cursor:pointer">{{ p.label }}</button>
+            </sc-for>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:#F4F3EF;margin:4px -20px -40px;padding:10px 10px 34px">
+            <sc-for list="{{ kp.keys }}" as="k" hint-placeholder-count="12">
+              <button onClick="{{ k.onClick }}" style="height:52px;border:none;border-radius:10px;background:#FFFFFF;box-shadow:0 1px 0 rgba(0,0,0,.12);font:500 24px 'Geist',sans-serif;color:#16181D;cursor:pointer" style-active="background:#E6E4DE">{{ k.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isHol }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;flex-direction:column;gap:2px;padding:4px 4px 0">
+            <div style="font-size:22px;font-weight:600;letter-spacing:-.4px">{{ hol.title }}</div>
+            <div style="font-size:14px;color:#6B6E76">{{ hol.sub }}</div>
+          </div>
+          <div style="background:#F4F3EF;border-radius:18px;overflow:hidden">
+            <sc-for list="{{ hol.options }}" as="o" hint-placeholder-count="5">
+              <button onClick="{{ o.onClick }}" style="width:100%;border:none;border-top:{{ o.border }};background:none;padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;font-family:inherit;color:inherit;text-align:left">
+                <span style="width:12px;height:12px;border-radius:4px;background:{{ o.color }}"></span>
+                <span style="flex:1;font-size:16px;font-weight:500">{{ o.label }}</span>
+                <span style="width:22px;height:22px;border-radius:11px;border:{{ o.ring }};box-sizing:border-box;display:grid;place-items:center"><span style="width:10px;height:10px;border-radius:5px;background:{{ o.dot }}"></span></span>
+              </button>
+            </sc-for>
+          </div>
+          <button onClick="{{ hol.openDay }}" style="height:52px;border:none;border-radius:26px;background:#16181D;color:#FFFFFF;font:600 16px 'Geist',sans-serif;cursor:pointer">Open day in Timer</button>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:412,&quot;height&quot;:866},&quot;screen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;timer&quot;,&quot;timer-paused&quot;,&quot;timer-out&quot;,&quot;timesheet-day&quot;,&quot;timesheet-week&quot;,&quot;timesheet-month&quot;,&quot;calendar&quot;,&quot;holiday&quot;,&quot;edit&quot;,&quot;settings&quot;,&quot;keypad&quot;],&quot;default&quot;:&quot;timer&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DOWL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const HT={public:{label:'Public holiday',color:'#2F5BD3',bg:'#E3EAFB'},vacation:{label:'Vacation',color:'#0B7A75',bg:'#DAF0EE'},sick:{label:'Sick leave',color:'#C2410C',bg:'#FBE6DA'},personal:{label:'Personal day',color:'#7C4DCC',bg:'#EDE5FA'}};
+let TODAY='2026-10-15';const STORE='clock-app-v1';
+const GREEN='#1F7A55',AMBER='#B4690E',INK='#16181D',MUTED='#6B6E76';
+const pad=n=>String(n).padStart(2,'0');
+const K=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const P=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const ADD=(s,n)=>{const d=P(s);d.setDate(d.getDate()+n);return K(d)};
+const HM=s=>pad(Math.floor(s/3600)%24)+':'+pad(Math.floor(s%3600/60));
+let H12=false;const TM=s=>{if(!H12)return HM(s);const h=Math.floor(s/3600)%24,m=Math.floor(s%3600/60);return (h%12||12)+':'+pad(m)+(h<12?' AM':' PM')};
+const DUR=s=>{const t=Math.max(0,Math.round(s/60));const h=Math.floor(t/60),m=t%60;return h?(m?h+'h '+m+'m':h+'h'):m+'m'};
+const CLK=s=>{s=Math.max(0,Math.floor(s));return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)};
+const SEC=str=>{if(!str)return null;const[h,m]=str.split(':').map(Number);return h*3600+m*60};
+const ICONS={timer:'M13 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM13 10v4l2.5 2M10.5 3h5',sheet:'M5 7h16M5 13h16M5 19h10',cal:'M5 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2ZM5 11h16M9 3v4M17 3v4',set:'M4 8h10M18 8h4M4 18h4M12 18h10M16 5.5v5M10 15.5v5'};
+
+class Component extends DCLogic {
+  constructor(props){
+    super(props);
+    const seed=this.seed();
+    const scr=props.screen||'timer';
+    if(scr==='timer-paused') seed.entries[TODAY][0].breaks.push({start:14*3600+20*60,end:null});
+    if(scr==='timer-out') seed.entries[TODAY][0].end=14*3600+30*60;
+    let tab='timer',range='week',sheet=null;
+    if(scr.startsWith('timesheet')){tab='sheet';range=scr.split('-')[1]||'week';}
+    if(scr==='calendar'||scr==='holiday')tab='cal';
+    if(scr==='settings'||scr==='keypad')tab='set';
+    this.state={tab,range,date:TODAY,cursor:TODAY,calY:2026,calM:9,entries:seed.entries,holidays:seed.holidays,
+      s:{weekStart:0,workDays:[0,1,2,3,4],daily:8,weekly:40,monthly:176,reduce:true,overtime:true,h12:false},sheet:null};
+    this.base=14*3600+37*60+20;this.t0=Date.now();
+    this.live=!!props.live;
+    if(this.live){
+      TODAY=K(new Date());
+      let saved=null;try{saved=JSON.parse(localStorage.getItem(STORE)||'null')}catch(_){}
+      Object.assign(this.state,{date:TODAY,cursor:TODAY,calY:new Date().getFullYear(),calM:new Date().getMonth(),sheet:null,
+        entries:saved?saved.entries:{},holidays:saved?saved.holidays:{},s:saved?Object.assign({},this.state.s,saved.s):this.state.s});
+    }
+    if(scr==='edit')this.state.sheet=this.editSheet(TODAY,'t1',seed.entries);
+    if(scr==='holiday')this.state.sheet={type:'hol',date:'2026-10-25'};
+    if(scr==='keypad')this.state.sheet={type:'kp',key:'daily',val:'7.5'};
+  }
+  componentDidMount(){this.iv=setInterval(()=>this.forceUpdate(),1000);this.onRs=()=>this.forceUpdate();window.addEventListener('resize',this.onRs)}
+  frame(){
+    const full=this.props.fullscreen&&window.innerWidth<600;
+    if(full)return {ow:'100vw',oh:'100dvh',op:'0',obg:'#F4F3EF',or:'0',osh:'none',iw:'100%',ih:'100%',ir:'0',top:'env(safe-area-inset-top, 0px)',chrome:'hidden'};
+    return {ow:'412px',oh:'866px',op:'11px',obg:'#141518',or:'62px',osh:'0 30px 60px -20px rgba(20,21,24,.35)',iw:'390px',ih:'844px',ir:'51px',top:'54px',chrome:'visible'};
+  }
+  componentWillUnmount(){clearInterval(this.iv)}
+  seed(){
+    const holidays={'2026-09-22':'sick','2026-10-06':'vacation','2026-10-07':'vacation','2026-10-25':'personal','2026-12-18':'public','2026-09-03':'public'};
+    const entries={};let r=11;const rnd=()=>{r=(r*9301+49297)%233280;return r/233280};
+    for(let d='2026-08-02';d<TODAY;d=ADD(d,1)){
+      const w=P(d).getDay();if(w>4||holidays[d])continue;
+      const st=8*3600+15*60+Math.round(rnd()*45)*60;
+      const bs=12*3600+15*60+Math.round(rnd()*40)*60;
+      const bl=(30+Math.round(rnd()*15))*60;
+      const en=st+8*3600+bl+Math.round((rnd()-0.45)*70)*60;
+      entries[d]=[{id:d+'a',start:st,end:en,breaks:[{start:bs,end:bs+bl}]}];
+    }
+    entries[TODAY]=[{id:'t1',start:8*3600+47*60,end:null,breaks:[{start:12*3600+30*60,end:13*3600+5*60}]}];
+    return {entries,holidays};
+  }
+  xlsx(rows){
+    const esc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const col=i=>'ABCDEFG'[i];
+    const sd=rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((v,ci)=>{const ref=col(ci)+(ri+1);const st=(ri===0||r.bold)?' s="1"':'';return typeof v==='number'?'<c r="'+ref+'"'+st+'><v>'+v+'</v></c>':'<c r="'+ref+'" t="inlineStr"'+st+'><is><t>'+esc(v)+'</t></is></c>'}).join('')+'</row>').join('');
+    const files={
+      '[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+      '_rels/.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+      'xl/workbook.xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Timesheet" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+      'xl/styles.xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>',
+      'xl/worksheets/sheet1.xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="22" customWidth="1"/><col min="2" max="3" width="12" customWidth="1"/><col min="4" max="4" width="13" customWidth="1"/></cols><sheetData>'+sd+'</sheetData></worksheet>'
+    };
+    const enc=new TextEncoder();const crcT=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;crcT[n]=c>>>0}
+    const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+    const parts=[],cd=[];let off=0;
+    const u16=v=>[v&255,(v>>8)&255],u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255];
+    Object.keys(files).forEach(name=>{const nb=enc.encode(name),db=enc.encode(files[name]),c=crc(db);
+      const lh=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0)]);
+      parts.push(lh,nb,db);
+      cd.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nb);
+      off+=lh.length+nb.length+db.length});
+    const cdSize=cd.reduce((a,b)=>a+b.length,0),n=Object.keys(files).length;
+    const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(n),...u16(n),...u32(cdSize),...u32(off),...u16(0)]);
+    return new Blob([...parts,...cd,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  }
+  exportSheet(){
+    const S=this.state,R=S.range,cur=S.cursor;let a,n,label;
+    if(R==='day'){a=cur;n=1;label=cur}
+    else if(R==='week'){a=this.weekStartOf(cur);n=7;label=a+'_to_'+ADD(a,6)}
+    else{const m=this.monthInfo(cur);a=m.first;n=m.n;label=a.slice(0,7)}
+    const rows=[['Date','Clock in','Clock out','Total hours']];let tot=0;
+    for(let i=0;i<n;i++){const k=ADD(a,i),d=P(k);(S.entries[k]||[]).forEach(e=>{const w=this.worked(e);tot+=w;
+      rows.push([DOW[d.getDay()]+', '+pad(d.getDate())+' '+MON[d.getMonth()]+' '+d.getFullYear(),HM(e.start),e.end==null?'Running':HM(e.end),Math.round(w/36)/100])})}
+    const tr=['Total','','',Math.round(tot/36)/100];tr.bold=true;rows.push(tr);
+    const blob=this.xlsx(rows),fname='Timesheet_'+label+'.xlsx';
+    try{const f=new File([blob],fname,{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:fname}).catch(()=>{});return}}catch(_){}
+    const url=URL.createObjectURL(blob),el=document.createElement('a');el.href=url;el.download=fname;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+  }
+  now(){if(this.live){const d=new Date();const k=K(d);if(k!==TODAY)TODAY=k;return d.getHours()*3600+d.getMinutes()*60+d.getSeconds()}return this.base+Math.floor((Date.now()-this.t0)/1000)}
+  componentDidUpdate(pp,ps){if(this.live&&(ps.entries!==this.state.entries||ps.holidays!==this.state.holidays||ps.s!==this.state.s)){try{localStorage.setItem(STORE,JSON.stringify({entries:this.state.entries,holidays:this.state.holidays,s:this.state.s}))}catch(_){}}}
+  worked(e){const n=this.now();const end=e.end==null?n:e.end;let b=0;e.breaks.forEach(x=>{b+=(x.end==null?end:x.end)-x.start});return Math.max(0,end-e.start-b)}
+  dayW(k){return (this.state.entries[k]||[]).reduce((a,e)=>a+this.worked(e),0)}
+  rangeW(a,n){let t=0;for(let i=0;i<n;i++)t+=this.dayW(ADD(a,i));return t}
+  isWork(k){return this.state.s.workDays.includes(P(k).getDay())}
+  dayT(k){const s=this.state.s;if(!this.isWork(k))return 0;if(this.state.holidays[k]&&s.reduce)return 0;return s.daily*3600}
+  weekStartOf(k){const d=P(k).getDay();return ADD(k,-((d-this.state.s.weekStart+7)%7))}
+  weekT(ws){const s=this.state.s;let h=0;for(let i=0;i<7;i++){const k=ADD(ws,i);if(this.isWork(k)&&this.state.holidays[k])h++}const per=s.workDays.length?s.weekly/s.workDays.length:0;return Math.max(0,(s.weekly-(s.reduce?h*per:0))*3600)}
+  monthInfo(k){const d=P(k);const first=K(new Date(d.getFullYear(),d.getMonth(),1));const n=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();let wd=0,h=0;for(let i=0;i<n;i++){const x=ADD(first,i);if(this.isWork(x)){wd++;if(this.state.holidays[x])h++}}const s=this.state.s;const t=Math.max(0,(s.monthly-(s.reduce&&wd?h*s.monthly/wd:0))*3600);return {first,n,t}}
+  running(){return (this.state.entries[TODAY]||[]).find(e=>e.end==null)}
+  prog(w,t){const ot=true;if(!t)return {rem:w?DUR(w)+' extra':'No target',remColor:MUTED,pct:w?'100%':'0%',bar:GREEN};
+    if(w>=t)return {rem:ot&&w>t?'+'+DUR(w-t)+' overtime':'Target met',remColor:GREEN,pct:'100%',bar:GREEN};
+    return {rem:DUR(t-w)+' left',remColor:INK,pct:Math.round(w/t*100)+'%',bar:INK}}
+  mut(fn){this.setState(st=>{const e=JSON.parse(JSON.stringify(st.entries));fn(e);return {entries:e}})}
+  setS(p){this.setState(st=>({s:Object.assign({},st.s,p)}))}
+  editSheet(date,id,entries){
+    const e=(entries||this.state.entries)[date].find(x=>x.id===id);
+    return {type:'edit',orig:date,id,draft:{date,start:HM(e.start),end:e.end==null?'':HM(e.end),running:e.end==null,breaks:e.breaks.map(b=>({start:HM(b.start),end:b.end==null?'':HM(b.end)}))}};
+  }
+  newSheet(date){return {type:'edit',orig:null,id:null,draft:{date,start:'09:00',end:'17:00',running:false,breaks:[{start:'13:00',end:'13:30'}]}}}
+  upd(fn){this.setState(st=>{const sh=JSON.parse(JSON.stringify(st.sheet));fn(sh.draft);return {sheet:sh}})}
+  save(){
+    const sh=this.state.sheet,d=sh.draft;const st=SEC(d.start);if(st==null)return;
+    const e={id:sh.id||('n'+Date.now()),start:st,end:d.running?null:(SEC(d.end)??st),breaks:d.breaks.filter(b=>b.start).map(b=>({start:SEC(b.start),end:b.end?SEC(b.end):(d.running?null:SEC(b.start))}))};
+    this.mut(all=>{if(sh.orig)all[sh.orig]=(all[sh.orig]||[]).filter(x=>x.id!==sh.id);(all[d.date]=all[d.date]||[]).push(e);all[d.date].sort((a,b)=>a.start-b.start)});
+    this.setState({sheet:null,date:d.date});
+  }
+  renderVals(){
+    const S=this.state,s=Object.assign({},S.s,{overtime:true}),now=this.now();H12=!!S.s.h12;
+    if(this.live&&(this._pe!==S.entries||this._ph!==S.holidays||this._ps!==S.s)){this._pe=S.entries;this._ph=S.holidays;this._ps=S.s;try{localStorage.setItem(STORE,JSON.stringify({entries:S.entries,holidays:S.holidays,s:S.s}))}catch(_){}}
+    const run=this.running(),paused=run&&run.breaks.length&&run.breaks[run.breaks.length-1].end==null;
+    const date=S.date,isToday=date===TODAY,dd=P(date),hol=S.holidays[date];
+    const dayW=this.dayW(date),dayT=this.dayT(date);
+    let status;
+    if(isToday&&paused)status={label:'On break',color:AMBER,bg:'#F7EBDA'};
+    else if(isToday&&run)status={label:'Clocked in',color:GREEN,bg:'#DCEFE5'};
+    else if(hol)status={label:HT[hol].label,color:HT[hol].color,bg:HT[hol].bg};
+    else if(isToday)status={label:'Clocked out',color:MUTED,bg:'#EEEDE8'};
+    else status={label:date>TODAY?'Upcoming':'Day total',color:MUTED,bg:'#EEEDE8'};
+    const ents=S.entries[date]||[];
+    let subline='No time tracked';
+    if(isToday&&paused){const b=run.breaks[run.breaks.length-1];subline='Break since '+TM(b.start)+' · '+DUR(now-b.start)}
+    else if(isToday&&run){const br=run.breaks.reduce((a,b)=>a+((b.end??now)-b.start),0);subline='Since '+TM(run.start)+(br?' · '+DUR(br)+' break':'')}
+    else if(ents.length){const l=ents[ents.length-1];subline=TM(ents[0].start)+' – '+(l.end==null?'now':TM(l.end))}
+    const dp=this.prog(dayW,dayT);dp.of=DUR(dayW)+' of '+(dayT?DUR(dayT):'0h')+' daily target';
+    const ws=this.weekStartOf(date),wW=this.rangeW(ws,7),wT=this.weekT(ws);
+    const mi=this.monthInfo(date),mW=this.rangeW(mi.first,mi.n);
+    const st=(label,w,t,end)=>{const p=this.prog(w,t);return {label,worked:DUR(w),rem:p.rem,remColor:p.remColor,end:end||''}};
+    // projected end times
+    const tW=this.dayW(TODAY),tT=this.dayT(TODAY),tLeft=Math.max(0,tT-tW);
+    const typStart=(()=>{for(let i=0;i<=14;i++){const es=S.entries[ADD(TODAY,-i)];if(es&&es.length)return es[0].start}return 9*3600})();
+    let dayEnd='';
+    if(isToday&&dayT&&dayW<dayT)dayEnd=(run?'Ends ':'Est. ')+TM(now+(dayT-dayW));
+    let weekEnd='';
+    if(wT&&wW<wT&&TODAY>=ws&&TODAY<=ADD(ws,6)){
+      const days=[];for(let i=0;i<7;i++){const k=ADD(ws,i);if(k>=TODAY&&this.dayT(k)>0)days.push(k)}
+      if(days.length){let rem=wT-wW;
+        for(let i=0;i<days.length;i++){const k=days[i],cap=k===TODAY?tLeft:this.dayT(k);
+          if(i===days.length-1||rem<=cap){const t=k===TODAY?now+rem:typStart+rem;weekEnd=(k===TODAY?'Today ':DOW[P(k).getDay()]+' ')+TM(t);break}
+          rem-=cap}}
+    }
+    const periodStats=[st(isToday?'Today':'Day',dayW,dayT,dayEnd),st('Week',wW,wT,weekEnd)];
+    const sessions=ents.map((e,i)=>{const br=e.breaks.reduce((a,b)=>a+((b.end??e.end??now)-b.start),0);
+      return {range:TM(e.start)+' – '+(e.end==null?'now':TM(e.end)),breaks:e.breaks.length?(e.breaks.length+(e.breaks.length>1?' breaks':' break')+' · '+DUR(br)):'No breaks',dur:DUR(this.worked(e)),border:i?'1px solid #EEEDE8':'none',onClick:()=>this.setState({sheet:this.editSheet(date,e.id)})}});
+    const go=(k)=>this.setState({tab:'timer',date:k});
+
+    // timesheet
+    const cur=S.cursor,R=S.range;let ts;
+    const rowB=i=>i?'1px solid #EEEDE8':'none';
+    if(R==='day'){
+      const w=this.dayW(cur),t=this.dayT(cur),p=this.prog(w,t),es=S.entries[cur]||[];const h=S.holidays[cur];
+      ts={label:DOWL[P(cur).getDay()]+', '+P(cur).getDate()+' '+MON[P(cur).getMonth()],total:DUR(w),target:'Target '+(t?DUR(t):'—'),rem:p.rem,remColor:p.remColor,pct:p.pct,bar:p.bar,hasBars:false,bars:[],lineTop:'0',isDay:true,addBorder:es.length?'1px solid #EEEDE8':'none',
+        rows:es.map((e,i)=>({title:TM(e.start)+' – '+(e.end==null?'now':TM(e.end)),sub:e.breaks.length?e.breaks.map(b=>TM(b.start)+'–'+(b.end==null?'now':TM(b.end))).join(', ')+' break':'No breaks',subColor:MUTED,subFont:"'Geist Mono',monospace",value:DUR(this.worked(e)),note:h?HT[h].label:'',noteColor:h?HT[h].color:MUTED,border:rowB(i),onClick:()=>this.setState({sheet:this.editSheet(cur,e.id)})}))};
+    } else if(R==='week'){
+      const a=this.weekStartOf(cur),w=this.rangeW(a,7),t=this.weekT(a),p=this.prog(w,t);
+      const days=[...Array(7)].map((_,i)=>ADD(a,i));
+      const vals=days.map(k=>this.dayW(k));const mx=Math.max(s.daily*3600*1.3,...vals);
+      const e=ADD(a,6);
+      ts={label:P(a).getDate()+' '+MON[P(a).getMonth()]+' – '+P(e).getDate()+' '+MON[P(e).getMonth()],total:DUR(w),target:'Target '+DUR(t),rem:p.rem,remColor:p.remColor,pct:p.pct,bar:p.bar,hasBars:true,isDay:false,
+        lineTop:Math.round(128-(s.daily*3600/mx)*128)+'px',
+        bars:days.map((k,i)=>{const h=S.holidays[k];return {label:DOW[P(k).getDay()].slice(0,2),h:h&&!vals[i]?'128px':Math.max(4,Math.round(vals[i]/mx*128))+'px',color:h&&!vals[i]?HT[h].bg:(k===TODAY?GREEN:(vals[i]?INK:'#E6E4DE')),weight:k===TODAY?700:500,labelColor:k===TODAY?INK:MUTED,onClick:()=>this.setState({range:'day',cursor:k})}}),
+        rows:days.map((k,i)=>{const h=S.holidays[k],es=S.entries[k]||[],dw=vals[i],dt=this.dayT(k);const l=es[es.length-1];
+          return {title:DOW[P(k).getDay()]+' '+P(k).getDate()+(k===TODAY?' · Today':''),sub:es.length?TM(es[0].start)+' – '+(l.end==null?'now':TM(l.end)):(h?HT[h].label:(this.isWork(k)?'No entries':'Day off')),subColor:h&&!es.length?HT[h].color:MUTED,subFont:es.length?"'Geist Mono',monospace":'inherit',value:dw?DUR(dw):'—',note:dt?(dw>=dt?(s.overtime&&dw>dt?'+'+DUR(dw-dt):'Met'):DUR(dt-dw)+' left'):'',noteColor:dw>=dt&&dt?GREEN:MUTED,border:rowB(i),onClick:()=>go(k)}})};
+    } else {
+      const m=this.monthInfo(cur),w=this.rangeW(m.first,m.n);let wd=0;for(let i=0;i<m.n;i++){if(this.dayW(ADD(m.first,i)))wd++}const p={rem:wd?DUR(w/wd)+' avg / day':'',remColor:INK,pct:'0%',bar:INK};
+      const last=ADD(m.first,m.n-1);const weeks=[];for(let a=this.weekStartOf(m.first);a<=last;a=ADD(a,7))weeks.push(a);
+      const vals=weeks.map(a=>this.rangeW(a,7));const mx=Math.max(s.weekly*3600*1.25,...vals);
+      ts={label:MONL[P(cur).getMonth()]+' '+P(cur).getFullYear(),total:DUR(w),target:wd+' days tracked',rem:p.rem,remColor:p.remColor,pct:p.pct,bar:p.bar,hasBars:true,isDay:false,noProg:true,
+        lineTop:Math.round(128-(s.weekly*3600/mx)*128)+'px',
+        bars:weeks.map((a,i)=>({label:'W'+(i+1),h:Math.max(4,Math.round(vals[i]/mx*128))+'px',color:(TODAY>=a&&TODAY<=ADD(a,6))?GREEN:(vals[i]?INK:'#E6E4DE'),weight:500,labelColor:MUTED,onClick:()=>this.setState({range:'week',cursor:a})})),
+        rows:weeks.map((a,i)=>{const e=ADD(a,6),t=this.weekT(a),v=vals[i];return {title:P(a).getDate()+' '+MON[P(a).getMonth()]+' – '+P(e).getDate()+' '+MON[P(e).getMonth()],sub:'Target '+DUR(t),subColor:MUTED,subFont:'inherit',value:v?DUR(v):'—',note:v>=t?(s.overtime&&v>t?'+'+DUR(v-t):'Met'):DUR(t-v)+' left',noteColor:v>=t?GREEN:MUTED,border:rowB(i),onClick:()=>this.setState({range:'week',cursor:a})}})};
+    }
+    ts.hasProg=!ts.noProg;
+    const tsMove=dir=>{if(R==='day')this.setState({cursor:ADD(cur,dir)});else if(R==='week')this.setState({cursor:ADD(cur,7*dir)});else{const d=P(cur);this.setState({cursor:K(new Date(d.getFullYear(),d.getMonth()+dir,1))})}};
+
+    // calendar
+    const fm=new Date(S.calY,S.calM,1),nd=new Date(S.calY,S.calM+1,0).getDate(),off=(fm.getDay()-s.weekStart+7)%7;
+    const cells=[];for(let i=0;i<off;i++)cells.push({num:'',sub:'',vis:'hidden',bg:'none',border:'none',color:INK,subColor:MUTED,weight:500,onClick:null});
+    for(let i=1;i<=nd;i++){const k=K(new Date(S.calY,S.calM,i)),h=S.holidays[k],w=this.dayW(k),wk=this.isWork(k);
+      cells.push({num:i,sub:w?(w/3600).toFixed(1):'',vis:'visible',bg:h?HT[h].bg:(wk?'#F7F6F2':'transparent'),border:k===TODAY?'2px solid '+INK:'2px solid transparent',color:h?HT[h].color:(wk?INK:'#A3A5AB'),subColor:h?HT[h].color:MUTED,weight:k===TODAY||h?700:500,onClick:()=>this.setState({sheet:{type:'hol',date:k}})})}
+    const offs=Object.keys(S.holidays).filter(k=>{const d=P(k);return d.getFullYear()===S.calY&&d.getMonth()===S.calM}).sort();
+    const cal={label:MONL[S.calM]+' '+S.calY,monthName:MONL[S.calM],heads:[...Array(7)].map((_,i)=>DOW[(s.weekStart+i)%7].slice(0,2)),cells,
+      off:offs.map((k,i)=>({date:DOW[P(k).getDay()]+', '+P(k).getDate()+' '+MON[P(k).getMonth()],label:HT[S.holidays[k]].label,color:HT[S.holidays[k]].color,border:rowB(i),onClick:()=>this.setState({sheet:{type:'hol',date:k}})})),noOff:!offs.length};
+
+    // sheet
+    const sh=S.sheet;let draft={breaks:[]},holv={options:[]};
+    if(sh&&sh.type==='edit'){const d=sh.draft;const a=SEC(d.start),b=d.running?now:SEC(d.end);let br=0;
+      const breaks=d.breaks.map((x,i)=>{const bs=SEC(x.start),be=x.end?SEC(x.end):(d.running?now:null);if(bs!=null&&be!=null)br+=Math.max(0,be-bs);
+        return {start:x.start,end:x.end,dur:bs!=null&&be!=null?DUR(be-bs):'',border:rowB(i),onStart:ev=>{const v=ev.target.value;this.upd(dr=>dr.breaks[i].start=v)},onEnd:ev=>{const v=ev.target.value;this.upd(dr=>dr.breaks[i].end=v)},onRemove:()=>this.upd(dr=>dr.breaks.splice(i,1))}});
+      draft={title:sh.id?'Edit entry':'New entry',date:d.date,start:d.start,end:d.end,running:d.running,endDisplay:d.running?'none':'block',breaks,noBreaks:!breaks.length,total:a!=null&&b!=null?DUR(b-a-br):'—',canDelete:!!sh.id};}
+    if(sh&&sh.type==='hol'){const k=sh.date,cur2=S.holidays[k],w=this.dayW(k);
+      const opts=[{key:null,label:'Working day',color:'#D5D3CC'}].concat(Object.keys(HT).map(t=>({key:t,label:HT[t].label,color:HT[t].color})));
+      holv={title:DOWL[P(k).getDay()]+', '+P(k).getDate()+' '+MONL[P(k).getMonth()],sub:(w?DUR(w)+' tracked':'Nothing tracked')+(this.isWork(k)?' · Working day':' · Weekend'),
+        options:opts.map((o,i)=>{const on=(cur2||null)===o.key;return {label:o.label,color:o.color,border:rowB(i),ring:on?'2px solid '+GREEN:'2px solid #C9C7C0',dot:on?GREEN:'transparent',onClick:()=>this.setState(st=>{const h=Object.assign({},st.holidays);if(o.key)h[k]=o.key;else delete h[k];return {holidays:h}})}}),
+        openDay:()=>this.setState({sheet:null,tab:'timer',date:k})};}
+
+    const openKp=key=>({onClick:()=>this.setState({sheet:{type:'kp',key,val:String(s[key])}})});
+    let kp={keys:[]};
+    if(sh&&sh.type==='kp'){const max=sh.key==='daily'?24:168;const v=parseFloat(sh.val||'0');const bad=isNaN(v)||v>max;
+      const press=c=>this.setState(st=>{let x=st.sheet.val;if(c==='del')x=x.slice(0,-1);else if(c==='.'){if(!x.includes('.'))x=(x||'0')+'.'}else{if(x==='0')x='';const dec=x.split('.')[1];if(dec&&dec.length>=2)return null;if(x.replace('.','').length>=5)return null;x+=c}return {sheet:Object.assign({},st.sheet,{val:x})}});
+      kp={title:sh.key==='daily'?'Daily target':'Weekly target',hint:sh.key==='daily'?'Hours per working day (max 24)':'Hours per week (max 168)',val:sh.val||'0',err:bad?'#B42318':INK,
+        sub:bad?'Too many hours':(sh.key==='weekly'&&s.workDays.length?DUR(v/s.workDays.length*3600)+' per working day':DUR(v*3600*Math.max(1,s.workDays.length))+' per week'),
+        keys:['1','2','3','4','5','6','7','8','9','.','0','del'].map(c=>({label:c==='del'?'⌫':c,onClick:()=>press(c)})),
+        presets:(sh.key==='daily'?['6','7','7.5','8','9']:['30','35','37.5','40','45']).map(x=>({label:x+'h',bg:sh.val===x?INK:'#F4F3EF',color:sh.val===x?'#FFFFFF':INK,onClick:()=>this.setState(st=>({sheet:Object.assign({},st.sheet,{val:x})}))})),
+        save:()=>{if(bad)return;this.setS({[sh.key]:Math.round(v*100)/100});this.setState({sheet:null})}};}
+    const fmtH=h=>(h%1?h.toFixed(1):h)+'h';
+    const wdSorted=[...Array(7)].map((_,i)=>(s.weekStart+i)%7).filter(d=>s.workDays.includes(d));
+    const tabDef=[['timer','Timer'],['sheet','Timesheet'],['cal','Calendar'],['set','Settings']];
+    return {
+      statusTime:(H12?(Math.floor(now/3600)%12||12)+':'+pad(Math.floor(now%3600/60)):HM(now).replace(/^0/,'')),fr:this.frame(),
+      isTimer:S.tab==='timer',isSheet:S.tab==='sheet',isCal:S.tab==='cal',isSet:S.tab==='set',
+      tabs:tabDef.map(([id,label])=>({label,icon:ICONS[id],color:S.tab===id?INK:'#9A9CA2',onClick:()=>this.setState({tab:id})})),
+      date,dayKicker:isToday?'Today':(date===ADD(TODAY,-1)?'Yesterday':(date===ADD(TODAY,1)?'Tomorrow':DOWL[dd.getDay()])),
+      dateLabel:DOW[dd.getDay()]+', '+dd.getDate()+' '+MON[dd.getMonth()]+(dd.getFullYear()!==P(TODAY).getFullYear()?' '+dd.getFullYear():''),
+      prevDay:()=>this.setState({date:ADD(date,-1)}),nextDay:()=>this.setState({date:ADD(date,1)}),
+      onPickDate:e=>{if(e.target.value)this.setState({date:e.target.value})},openPicker:e=>{try{e.target.showPicker&&e.target.showPicker()}catch(_){}},
+      status,bigTime:CLK(dayW),subline,dayProg:dp,periodStats,sessions,noSessions:!sessions.length,
+      emptyText:hol?HT[hol].label+' · nothing tracked':(isToday?'Clock in to start tracking.':'No entries for this day.'),
+      showClockIn:isToday&&!run,showRunning:isToday&&!!run&&!paused,showPaused:isToday&&!!paused,showClockOut:isToday&&!!run,showAdd:!isToday,
+      clockIn:()=>{const n=this.now();this.mut(a=>{(a[TODAY]=a[TODAY]||[]).push({id:'n'+Date.now(),start:n,end:null,breaks:[]})})},
+      pause:()=>{const n=this.now();this.mut(a=>{a[TODAY].find(e=>e.end==null).breaks.push({start:n,end:null})})},
+      resume:()=>{const n=this.now();this.mut(a=>{const e=a[TODAY].find(e=>e.end==null);e.breaks[e.breaks.length-1].end=n})},
+      clockOut:()=>{const n=this.now();this.mut(a=>{const e=a[TODAY].find(e=>e.end==null);const b=e.breaks[e.breaks.length-1];if(b&&b.end==null)b.end=n;e.end=n})},
+      addEntry:()=>this.setState({sheet:this.newSheet(date)}),
+      timeFmtTabs:[[false,'24-hour','13:30'],[true,'12-hour','1:30 PM']].map(([v,l,ex])=>({label:l,ex,bg:!!s.h12===v?'#FFFFFF':'transparent',shadow:!!s.h12===v?'0 1px 3px rgba(0,0,0,.1)':'none',onClick:()=>this.setS({h12:v})})),
+      rangeTabs:[['day','Day'],['week','Week'],['month','Month']].map(([id,l])=>({label:l,bg:R===id?'#FFFFFF':'transparent',shadow:R===id?'0 1px 3px rgba(0,0,0,.1)':'none',onClick:()=>this.setState({range:id})})),
+      ts,doExport:()=>this.exportSheet(),tsPrev:()=>tsMove(-1),tsNext:()=>tsMove(1),tsAddEntry:()=>this.setState({sheet:this.newSheet(cur)}),
+      cal,calPrev:()=>this.setState(st=>st.calM?{calM:st.calM-1}:{calM:11,calY:st.calY-1}),calNext:()=>this.setState(st=>st.calM<11?{calM:st.calM+1}:{calM:0,calY:st.calY+1}),
+      legend:Object.keys(HT).map(t=>({label:HT[t].label,color:HT[t].color})),
+      targetRows:[Object.assign({label:'Daily',hint:'Per working day',value:fmtH(s.daily),border:'none'},openKp('daily')),
+        Object.assign({label:'Weekly',hint:s.workDays.length+' working days',value:fmtH(s.weekly),border:'1px solid #EEEDE8'},openKp('weekly'))],
+      kp,isKp:!!sh&&sh.type==='kp',
+      weekRange:DOWL[s.weekStart]+' → '+DOWL[(s.weekStart+6)%7],
+      startChips:[...Array(7)].map((_,d)=>({label:DOW[d],bg:s.weekStart===d?INK:'#F4F3EF',color:s.weekStart===d?'#FFFFFF':INK,onClick:()=>this.setS({weekStart:d})})),
+      workChips:[...Array(7)].map((_,i)=>{const d=(s.weekStart+i)%7,on=s.workDays.includes(d);return {label:DOW[d],bg:on?'#DCEFE5':'#FFFFFF',color:on?'#165C40':MUTED,border:on?'1.5px solid #B9DEC9':'1.5px solid #E6E4DE',onClick:()=>this.setS({workDays:on?s.workDays.filter(x=>x!==d):s.workDays.concat(d)})}}),
+      workDaysText:wdSorted.length?(wdSorted.length+' days · '+DOW[wdSorted[0]]+'–'+DOW[wdSorted[wdSorted.length-1]]):'None',
+      reduceBg:s.reduce?GREEN:'#E6E4DE',reduceKnob:s.reduce?'22px':'2px',toggleReduce:()=>this.setS({reduce:!s.reduce}),
+      otBg:s.overtime?GREEN:'#E6E4DE',otKnob:s.overtime?'22px':'2px',toggleOvertime:()=>this.setS({overtime:!s.overtime}),
+      goCal:()=>this.setState({tab:'cal'}),holidayCount:Object.keys(S.holidays).length+' days',
+      sheetOpen:!!sh,isEdit:!!sh&&sh.type==='edit',isHol:!!sh&&sh.type==='hol',closeSheet:()=>this.setState({sheet:null}),
+      draft,dDate:e=>{const v=e.target.value;if(v)this.upd(d=>d.date=v)},dStart:e=>{const v=e.target.value;this.upd(d=>d.start=v)},dEnd:e=>{const v=e.target.value;this.upd(d=>d.end=v)},
+      dAddBreak:()=>this.upd(d=>d.breaks.push({start:'12:00',end:'12:30'})),saveDraft:()=>this.save(),
+      deleteDraft:()=>{const sh2=S.sheet;this.mut(a=>{a[sh2.orig]=(a[sh2.orig]||[]).filter(x=>x.id!==sh2.id)});this.setState({sheet:null})},
+      hol:holv
+    };
+  }
+}
+</script>
+</body>
+</html>

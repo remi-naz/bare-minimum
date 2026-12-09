@@ -1,0 +1,8 @@
+{
+  "appId": "qa.applab.clock",
+  "appName": "Clock",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never"
+  }
+}

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head><script src="./_runtime/open-from-disk.js" data-key="6c4e0d61-f1c3-4b2c-bf43-71726b48917e"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#E9E7E1;font-family:'Geist',system-ui,sans-serif;color:#16181D}a{color:#16181D}a:hover{color:#1F7A55}</style>
+</helmet>
+<section style="padding:72px;display:flex;flex-direction:column;gap:56px">
+  <div style="display:flex;flex-direction:column;gap:8px;max-width:760px">
+    <div style="font-size:14px;font-weight:600;color:#6B6E76;letter-spacing:.6px;text-transform:uppercase">iOS · Time tracker</div>
+    <div style="font-size:48px;font-weight:700;letter-spacing:-1.5px">Clock in &amp; clock out</div>
+    <div style="font-size:18px;color:#4A4D55;line-height:1.5;text-wrap:pretty">The first phone is a working prototype: clock in, pause, clock out, change dates, edit entries, mark days off and change targets. The other phones are fixed screen states.</div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:56px 48px;align-items:flex-start">
+    <div id="1a" style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;gap:10px;align-items:center"><span style="background:#16181D;color:#FFFFFF;font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px">1a</span><span style="font-size:17px;font-weight:600">Interactive prototype</span></div><dc-import name="TimeTracker" screen="timer" hint-size="412px,866px"></dc-import></div>
+    <div id="1b" style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;gap:10px;align-items:center"><span style="background:#16181D;color:#FFFFFF;font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px">1b</span><span style="font-size:17px;font-weight:600">Timer · on break</span></div><dc-import name="TimeTracker" screen="timer-paused" hint-size="412px,866px"></dc-import></div>
+    <div id="1c" style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;gap:10px;align-items:center"><span style="background:#16181D;color:#FFFFFF;font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px">1c</span><span style="font-size:17px;font-weight:600">Timer · clocked out</span></div><dc-import name="TimeTracker" screen="timer-out" hint-size="412px,866px"></dc-import></div>
+    <div id="1d" style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;gap:10px;align-items:center"><span style="background:#16181D;color:#FFFFFF;font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px">1d</span><span style="font-size:17px;font-weight:600">Edit entry</span></div><dc-import name="TimeTracker" screen="edit" hint-size="412px,866px"></dc-import></div>
+    <div id="1e" style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;gap:10px;align-items:center"><span style="background:#16181D;color:#FFFFFF;font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px">1e</span><span style="font-size:17px;font-weight:600">Timesheet · week</span></div><dc-import name="TimeTracker" screen="timesheet-week" hint-size="412px,866px"></dc-import></div>
+    <div id="1f" style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;gap:10px;align-items:center"><span style="background:#16181D;color:#FFFFFF;font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px">1f</span><span style="font-size:17px;font-weight:600">Timesheet · month</span></div><dc-import name="TimeTracker" screen="timesheet-month" hint-size="412px,866px"></dc-import></div>
+    <div id="1g" style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;gap:10px;align-items:center"><span style="background:#16181D;color:#FFFFFF;font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px">1g</span><span style="font-size:17px;font-weight:600">Timesheet · day</span></div><dc-import name="TimeTracker" screen="timesheet-day" hint-size="412px,866px"></dc-import></div>
+    <div id="1h" style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;gap:10px;align-items:center"><span style="background:#16181D;color:#FFFFFF;font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px">1h</span><span style="font-size:17px;font-weight:600">Calendar &amp; holidays</span></div><dc-import name="TimeTracker" screen="calendar" hint-size="412px,866px"></dc-import></div>
+    <div id="1i" style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;gap:10px;align-items:center"><span style="background:#16181D;color:#FFFFFF;font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px">1i</span><span style="font-size:17px;font-weight:600">Mark a day off</span></div><dc-import name="TimeTracker" screen="holiday" hint-size="412px,866px"></dc-import></div>
+    <div id="1j" style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;gap:10px;align-items:center"><span style="background:#16181D;color:#FFFFFF;font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px">1j</span><span style="font-size:17px;font-weight:600">Settings · targets &amp; week</span></div><dc-import name="TimeTracker" screen="settings" hint-size="412px,866px"></dc-import></div>
+    <div id="1k" style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;gap:10px;align-items:center"><span style="background:#16181D;color:#FFFFFF;font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px">1k</span><span style="font-size:17px;font-weight:600">Edit target · keypad</span></div><dc-import name="TimeTracker" screen="keypad" hint-size="412px,866px"></dc-import></div>
+  </div>
+</section>
+</x-dc>
+</body>
+</html>

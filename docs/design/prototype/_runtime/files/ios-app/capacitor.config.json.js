@@ -1,0 +1,1 @@
+(function (s) { 'use strict'; if (location.protocol === 'file:' && s.fileKey === '6c4e0d61-f1c3-4b2c-bf43-71726b48917e') s.fileData = "{\n  \"appId\": \"qa.applab.clock\",\n  \"appName\": \"Clock\",\n  \"webDir\": \"www\",\n  \"ios\": {\n    \"contentInset\": \"never\"\n  }\n}"; })(document.currentScript);

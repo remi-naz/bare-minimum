@@ -1,0 +1,24 @@
+# BareMinimum documentation
+
+BareMinimum is a personal work-hours tracker for Android and iOS, built with Compose Multiplatform. You set your expected work hours for each weekday, clock in and out with one tap, and see how the time you worked compares with your schedule. Entries can be corrected or added by hand, and every entry is kept in a day-by-day history.
+
+| Document | What it covers |
+|---|---|
+| [01-product-spec.md](01-product-spec.md) | Goals, users, features, rules and edge cases, release scope |
+| [02-architecture.md](02-architecture.md) | Modules, layers, libraries, state handling, testing |
+| [03-data-model.md](03-data-model.md) | Domain models, database tables, calculations |
+| [04-screens.md](04-screens.md) | Screens, navigation, states and user flows |
+| [design/README.md](design/README.md) | Visual design reference: the prototype, design tokens, and where it differs from the spec |
+
+Status: documentation only. No feature code has been written yet. The repository is still the Compose Multiplatform starter template (`androidApp`, `iosApp`, `shared`).
+
+## Decisions so far
+
+- Targets: Android and iOS, with all UI shared in Compose Multiplatform.
+- Storage: on device only for v1. No account, backend or sync.
+- One person per install. No teams, clients, projects or billing.
+- Package root: `dev.ridill.bareminimum`.
+
+## Open questions
+
+These are tracked in [01-product-spec.md](01-product-spec.md#open-questions) and should be settled before or during Milestone 1.
