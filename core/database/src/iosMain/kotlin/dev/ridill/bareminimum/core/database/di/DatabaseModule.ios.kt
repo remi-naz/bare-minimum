@@ -4,6 +4,6 @@ import dev.ridill.bareminimum.core.database.databaseBuilder
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
-internal actual val platformDatabaseModule: Module = module {
+actual val databasePlatformModule: Module = module {
     single { databaseBuilder() }
 }

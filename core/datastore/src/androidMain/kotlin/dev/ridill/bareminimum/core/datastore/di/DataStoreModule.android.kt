@@ -8,6 +8,6 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 // Context comes from androidContext() in the app's startKoin.
-actual val dataStoreModule: Module = module {
+actual val dataStorePlatformModule: Module = module {
     single<DataStore<Preferences>> { createPreferencesDataStore(get<Context>()) }
 }

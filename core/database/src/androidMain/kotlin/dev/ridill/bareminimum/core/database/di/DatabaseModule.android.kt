@@ -6,6 +6,6 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 // Context comes from androidContext() in the app's startKoin.
-internal actual val platformDatabaseModule: Module = module {
+actual val databasePlatformModule: Module = module {
     single { databaseBuilder(get<Context>()) }
 }

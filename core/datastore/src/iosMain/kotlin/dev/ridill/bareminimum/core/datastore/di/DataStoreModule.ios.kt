@@ -6,6 +6,6 @@ import dev.ridill.bareminimum.core.datastore.createPreferencesDataStore
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
-actual val dataStoreModule: Module = module {
+actual val dataStorePlatformModule: Module = module {
     single<DataStore<Preferences>> { createPreferencesDataStore() }
 }

@@ -7,13 +7,15 @@ import dev.ridill.bareminimum.core.database.build
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
-/** Provides the platform's `RoomDatabase.Builder<BareMinimumDatabase>`. */
-internal expect val platformDatabaseModule: Module
-
-/** The one [BareMinimumDatabase]. Needs [DispatcherProvider] from `commonModule`. DAOs are added here as they appear. */
+/**
+ * The one [BareMinimumDatabase]. Needs [DispatcherProvider] from `commonModule` and the builder from
+ * [databasePlatformModule]. DAOs are added here as they appear.
+ */
 val databaseModule = module {
-    includes(platformDatabaseModule)
     single<BareMinimumDatabase> {
         get<RoomDatabase.Builder<BareMinimumDatabase>>().build(queryContext = get<DispatcherProvider>().io)
     }
 }
+
+/** Provides the platform's `RoomDatabase.Builder<BareMinimumDatabase>`. */
+expect val databasePlatformModule: Module
