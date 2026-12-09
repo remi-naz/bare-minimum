@@ -3,7 +3,8 @@
 ## Platform and build
 
 - Kotlin Multiplatform with Compose Multiplatform UI, targeting Android (`androidApp`) and iOS (`iosApp`).
-- All features live in the `shared` module. The platform apps only host the shared `App()` composable (`MainActivity` on Android, `MainViewController` on iOS).
+- Multi-module (decided 2026-12-09): core modules under `core/`, one module per feature under `feature/` (later), and `shared` as the umbrella module that hosts `App()` and builds the iOS `Shared` framework. The platform apps only host `App()` (`MainActivity` on Android, `MainViewController` on iOS).
+- Module build scripts use convention plugins from the `build-logic` included build, so a new module is a few lines. See [Modules](#modules).
 - Current toolchain from `gradle/libs.versions.toml`: Kotlin 2.5.0, Compose Multiplatform 1.13.0, AGP 9.3.1, Android min SDK 24, target/compile SDK 37, JVM 11.
 - Dependency versions are kept in `gradle/libs.versions.toml` only. Pick the latest stable release compatible with the Kotlin version above when adding a library.
 
@@ -20,41 +21,60 @@ Keep the list short. Each one earns its place:
 | Design system | Compose Material 3 (Material 3 Expressive components and theming) | The chosen design system; see `docs/design/README.md`. |
 | Async | `kotlinx-coroutines` | `Flow` and `StateFlow` throughout. |
 | State holders | `androidx.lifecycle` ViewModel (already in the template) | Multiplatform ViewModel with `viewModelScope`. |
-| Navigation | JetBrains Navigation Compose (multiplatform) | Type-safe routes shared across both platforms. |
+| Navigation | Navigation 3 (multiplatform) | Back stack owned by the app as plain state; `@Serializable` route keys; each feature contributes its own entries. Chosen 2026-12-09 in place of Navigation Compose. Not added yet. |
 | Dependency injection | Koin | No code generation, works in common code. |
 | Settings | DataStore Preferences (KMP) | Week start day, reminder options. |
 | Tests | `kotlin-test`, `kotlinx-coroutines-test` | Already set up in `commonTest`. |
 
-Not used on purpose: a network stack, a separate domain module, a design-system module. Add them only when a real need appears.
+Not used on purpose: a network stack. Add one only when a real need appears.
 
-## Package layout
-
-Package by feature inside `shared/src/commonMain/kotlin/dev/ridill/bareminimum/`:
+## Modules
 
 ```
+build-logic/convention   Convention plugins (Gradle included build)
+shared                   App(), MainViewController, iOS "Shared" framework; depends on every core module
 core/
-  database/      Room database, DAOs, entities, migrations, type converters
-  time/          TimeProvider (wraps Clock + TimeZone), date helpers, formatters
-  di/            Koin modules
-  ui/
-    theme/       BareMinimumTheme: colours, extended colours, shapes, motion (see docs/design/README.md)
-                 Shared components (DurationText, ProgressMeter, EmptyState) sit beside it in ui/
-  navigation/    Routes and NavHost
-feature/
-  tracker/       Today screen: clock in/out, today and week totals
-  history/       Day-grouped history, week and month summaries
-  entry/         Add / edit entry editor
-  schedule/      Weekday work-hours settings
-  settings/      Week start, reminders, export (Milestone 2)
-domain/
-  model/         TimeEntry, WorkSchedule, DaySummary, PeriodSummary
-  calc/          Pure functions: durations, day attribution, overlap merge, expected hours
-  repository/    Repository interfaces
-data/
-  repository/    Room-backed repository implementations, entity <-> model mappers
+  common                 DispatcherProvider; time/TimeProvider (the only place that reads Clock.System)
+  model                  Plain data classes: TimeEntry, WorkDay, WorkSchedule, DaySummary, PeriodSummary
+  domain                 Pure business rules in calc/ (tested in commonTest); repository interfaces later
+  database               Room database, entities, DAOs, platform databaseBuilder()
+  datastore              Preferences DataStore, platform createPreferencesDataStore()
+  designsystem           BareMinimumTheme and shared components (see docs/design/README.md)
+feature/                 Planned: one module per screen (tracker, history, entry, schedule, settings)
 ```
 
-Platform code (`androidMain`, `iosMain`) is limited to: database builder (file path), notifications (Milestone 2), share sheet for CSV export.
+Dependencies point one way: `shared` → `feature:*` → `core:domain` → `core:model`, `core:common`. Data modules (`core:database`, `core:datastore`) are used only by repository implementations, never by feature UI. Features never depend on each other; the app shell connects them through navigation.
+
+Every module's code lives in `src/commonMain/kotlin/dev/ridill/bareminimum/<path>/`, where `<path>` is the module path, for example `core/database`. Platform code (`androidMain`, `iosMain`) is limited to: database builder (file path), DataStore file path, notifications (Milestone 2), share sheet for CSV export.
+
+### Convention plugins
+
+| Plugin id | Applies | Adds |
+|---|---|---|
+| `bareminimum.kmp.library` | Kotlin Multiplatform, Android KMP library | Android, `iosArm64`, `iosSimulatorArm64`; namespace from the module path; compile/min SDK from the catalog; JVM 11; Android host tests; coroutines; `kotlin-test` and `kotlinx-coroutines-test` in `commonTest` |
+| `bareminimum.kmp.compose` | `bareminimum.kmp.library`, Compose Multiplatform, Compose compiler | Compose runtime, foundation, Material 3, UI, resources, previews; Android resources on |
+| `bareminimum.room` | `bareminimum.kmp.library`, KSP, Room | Room runtime (`api`), bundled SQLite driver, Room compiler for every target, schemas exported to `schemas/` |
+| `bareminimum.koin` | `bareminimum.kmp.library` | Koin core through the BOM, `koin-test` in `commonTest` |
+
+A new module needs a `build.gradle.kts` with one plugin alias (`alias(libs.plugins.bareminimum.kmp.library)`) and an `include(":core:xyz")` line in `settings.gradle.kts`. Module dependencies use type-safe accessors (`projects.core.model`).
+
+### Planned next
+
+- Koin wiring: one Koin module per core and feature module, one `startKoin` in the app.
+- Navigation 3 shell: each feature exposes its route keys and entry provider; the app builds the `NavDisplay` from them.
+- Repository implementations (Room and DataStore backed) in a data module, behind the interfaces in `core:domain`.
+
+### Packages inside a feature module (planned)
+
+```
+feature/tracker/         Today screen: clock in/out, today and week totals
+feature/history/         Day-grouped history, week and month summaries
+feature/entry/           Add / edit entry editor
+feature/schedule/        Weekday work-hours settings
+feature/settings/        Week start, reminders, export (Milestone 2)
+```
+
+Each holds its screen composables, `XxxRoute`, ViewModel, UI state and events, and its navigation entries.
 
 ## Layers and data flow
 
@@ -68,26 +88,27 @@ Composable screen  --events-->  ViewModel  --calls-->  Repository  -->  Room DAO
 
 - **UI**: stateless composables take a `UiState` and an `onEvent: (Event) -> Unit`. A thin `XxxRoute` composable gets the ViewModel and collects state with `collectAsStateWithLifecycle()`.
 - **ViewModel**: one per screen. Combines repository flows into a single immutable `UiState` with `stateIn(viewModelScope, WhileSubscribed(5_000), initial)`. One-off effects (snackbar with Undo, navigate back) go through a `Channel` exposed as a `Flow`.
-- **Domain**: plain Kotlin models and pure calculation functions in `domain/calc`. No framework imports. This is where the rules from the spec live (midnight crossing, overlap merge, schedule versions), so they can be unit tested directly.
+- **Domain**: plain Kotlin models (`core:model`) and pure calculation functions in `core:domain` (`calc` package). No framework imports. This is where the rules from the spec live (midnight crossing, overlap merge, schedule versions), so they can be unit tested directly.
 - **Data**: repositories map Room entities to domain models. Writes are `suspend` functions. Reads are `Flow`s so every screen updates when data changes.
 
 Use cases are not a separate layer by default. Add one only where logic spans several repositories, for example `ClockInUseCase` (checks no entry is running, then inserts).
 
 ## Time handling
 
-- Every "now" comes from an injected `TimeProvider` (`Clock` + current `TimeZone`). No direct `Clock.System` calls outside `core/time`. Tests use a fake.
+- Every "now" comes from an injected `TimeProvider` (`Clock` + current `TimeZone`, in `core:common`). No direct `Clock.System` calls outside `core:common`. Tests use a fake.
 - Store instants (epoch milliseconds, UTC) plus the IANA zone id where the entry was recorded. Convert to local dates only for display and day grouping.
 - Live timers: the Today ViewModel runs a ticker flow (every second while an entry is running, otherwise none) and recomputes totals from stored instants. Nothing counts in memory, so process death changes nothing.
 
 ## Errors and validation
 
-- Validation lives in `domain/calc` (`validateEntry(...)` returns a list of typed problems). The editor shows them inline. Repositories reject invalid writes too.
+- Validation lives in `core:domain` (`calc` package) (`validateEntry(...)` returns a list of typed problems). The editor shows them inline. Repositories reject invalid writes too.
 - Database errors surface as a snackbar. No crash on a failed write.
 
 ## Testing
 
-- `commonTest`: all of `domain/calc` (day attribution, overlaps, schedule versions, time zone cases), ViewModels with a fake repository and fake `TimeProvider`.
-- Repository tests against an in-memory Room database on Android host tests (`./gradlew :shared:testAndroidHostTest`) and iOS simulator tests (`./gradlew :shared:iosSimulatorArm64Test`).
+- `commonTest` in each module: all of `core:domain` calc (day attribution, overlaps, schedule versions, time zone cases); ViewModels in their feature module with a fake repository and fake `TimeProvider`.
+- Repository tests against an in-memory Room database on Android host tests and iOS simulator tests.
+- All Android host tests: `./gradlew testAndroidHostTest`. All iOS simulator tests: `./gradlew iosSimulatorArm64Test` (needs Xcode installed; compiling for iOS does not).
 - UI: Compose previews for each screen state; screenshot or UI tests only for the Today screen in Milestone 1.
 
 ## Conventions

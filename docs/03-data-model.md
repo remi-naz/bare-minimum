@@ -2,6 +2,8 @@
 
 ## Domain models
 
+In the `core:model` module (`dev.ridill.bareminimum.core.model`).
+
 ```kotlin
 data class TimeEntry(
     val id: Long,
@@ -21,9 +23,8 @@ data class WorkDay(
     val start: LocalTime,
     val end: LocalTime,
     val breakMinutes: Int,
-) {
-    val expected: Duration  // (end - start) - break if working, else ZERO
-}
+)
+// Expected time per day, (end - start) - break if working, else ZERO, is a calc function in core:domain.
 
 data class WorkSchedule(
     val id: Long,
@@ -49,6 +50,8 @@ data class PeriodSummary(            // a week or a month
 
 ## Database (Room)
 
+In the `core:database` module. Entities match the tables below; the exported schema is in `core/database/schemas/`.
+
 Database name: `bareminimum.db`, version 1. All instants are stored as epoch milliseconds (`Long`).
 
 ### `time_entry`
@@ -65,7 +68,7 @@ Database name: `bareminimum.db`, version 1. All instants are stored as epoch mil
 | `edited_at_epoch_ms` | INTEGER NULL | |
 | `deleted_at_epoch_ms` | INTEGER NULL | Soft delete for Undo. Purged on next launch. |
 
-Constraint: at most one row with `end_epoch_ms IS NULL AND deleted_at_epoch_ms IS NULL`. Enforce with a partial unique index if supported, and always in the repository inside a transaction.
+Constraint: at most one row with `end_epoch_ms IS NULL AND deleted_at_epoch_ms IS NULL`. Enforce it in the repository inside a transaction. Room's `@Index` cannot express a partial (`WHERE`) index, so a partial unique index would need a migration or `onCreate` callback with raw SQL; not added in version 1.
 
 ### `work_schedule`
 
@@ -106,7 +109,7 @@ On first launch, insert one schedule with `effective_from` = a fixed early date 
 - `pagedDays(beforeDate, limit)` for history paging
 - `observeSchedules(): Flow<List<ScheduleWithDays>>` (few rows, load all and resolve in memory)
 
-## Calculations (`domain/calc`)
+## Calculations (`core:domain`, `calc` package)
 
 All are pure functions with `now: Instant` passed in.
 

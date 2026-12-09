@@ -1,6 +1,7 @@
 rootProject.name = "BareMinimum"
 
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         google {
             mavenContent {
@@ -27,5 +28,14 @@ dependencyResolutionManagement {
     }
 }
 
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+
 include(":androidApp")
 include(":shared")
+
+include(":core:common")
+include(":core:model")
+include(":core:designsystem")
+include(":core:database")
+include(":core:datastore")
+include(":core:domain")

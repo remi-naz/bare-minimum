@@ -10,7 +10,7 @@ BareMinimum is a personal work-hours tracker for Android and iOS, built with Com
 | [04-screens.md](04-screens.md) | Screens, navigation, states and user flows |
 | [design/README.md](design/README.md) | Visual design reference: the prototype, design tokens, and where it differs from the spec |
 
-Status: documentation only. No feature code has been written yet. The repository is still the Compose Multiplatform starter template (`androidApp`, `iosApp`, `shared`).
+Status: no feature code yet. The project has the Material 3 Expressive theme and the multi-module setup (`build-logic` convention plugins and the core modules); see [02-architecture.md](02-architecture.md#modules).
 
 ## Decisions so far
 
@@ -19,6 +19,7 @@ Status: documentation only. No feature code has been written yet. The repository
 - One person per install. No teams, clients, projects or billing.
 - Package root: `dev.ridill.bareminimum`.
 - Confirmed stack (2026-12-08): Kotlin Multiplatform libraries only; Room for local storage; Compose Multiplatform for UI; Koin for DI.
+- Multi-module with `build-logic` convention plugins, and Navigation 3 for navigation (2026-12-09).
 - Design system: Material 3 Expressive. The prototype is being revised in Claude Design to match the spec; the spec wins on behaviour.
 
 ## Open questions
