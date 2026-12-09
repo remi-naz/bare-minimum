@@ -58,9 +58,15 @@ Every module's code lives in `src/commonMain/kotlin/dev/ridill/bareminimum/<path
 
 A new module needs a `build.gradle.kts` with one plugin alias (`alias(libs.plugins.bareminimum.kmp.library)`) and an `include(":core:xyz")` line in `settings.gradle.kts`. Module dependencies use type-safe accessors (`projects.core.model`).
 
+### Dependency injection (Koin)
+
+- Each module that provides something has a Koin module in its `di` package: `commonModule` (`DispatcherProvider`, `TimeProvider`), `databaseModule` (the one `BareMinimumDatabase`; DAOs go here) and `dataStoreModule` (the one preferences `DataStore`). Platform parts (database builder, DataStore path) are `expect`/`actual` Koin modules in `androidMain` and `iosMain`.
+- `shared` lists them in `appModules` (`dev.ridill.bareminimum.di`) and starts Koin once with `initKoin()`: from `BareMinimumApplication` on Android (with `androidContext` and `androidLogger`), and from `iOSApp.init` on iOS through `KoinIosKt.startDependencyInjection()`.
+- A new core or feature module applies `bareminimum.koin`, declares its Koin module and is added to `appModules`.
+- Prefer the constructor DSL (`singleOf(::Impl) { bind<Interface>() }`, `viewModelOf(::XxxViewModel)`): the `AppModulesVerifyTest` host test checks constructor parameters, but cannot see `get()` calls inside a lambda.
+
 ### Planned next
 
-- Koin wiring: one Koin module per core and feature module, one `startKoin` in the app.
 - Navigation 3 shell: each feature exposes its route keys and entry provider; the app builds the `NavDisplay` from them.
 - Repository implementations (Room and DataStore backed) in a data module, behind the interfaces in `core:domain`.
 
