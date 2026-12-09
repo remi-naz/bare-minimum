@@ -63,7 +63,7 @@ A new module needs a `build.gradle.kts` with one plugin alias (`alias(libs.plugi
 - Each module that provides something has a Koin module in its `di` package: `commonModule` (`DispatcherProvider`, `TimeProvider`) and `databaseModule` (the one `BareMinimumDatabase`; DAOs go here). Platform parts are `expect`/`actual` modules named `xxxPlatformModule`: `databasePlatformModule` (database builder) and `dataStorePlatformModule` (the one preferences `DataStore`).
 - `shared` (`dev.ridill.bareminimum.di`) includes the common ones in `sharedModule` and the platform ones in `platformModule` (`expect`/`actual`). `initKoin()` starts Koin once with `modules(sharedModule, platformModule)`: from `BareMinimumApplication` on Android (with `androidContext` and `androidLogger`), and from `iOSApp.init` on iOS through `KoinIosKt.startDependencyInjection()`.
 - A new core or feature module applies `bareminimum.koin`, declares its Koin module and is included in `sharedModule` (or its platform part in `platformModule`).
-- Prefer the constructor DSL (`singleOf(::Impl) { bind<Interface>() }`, `viewModelOf(::XxxViewModel)`): the `KoinModulesVerifyTest` host test checks constructor parameters, but cannot see `get()` calls inside a lambda.
+- Use the `xOf` DSL wherever possible (`singleOf(::Impl) { bind<Interface>() }`, `factoryOf`, `viewModelOf(::XxxViewModel)`), not `single { }` lambdas. When a definition needs a call with arguments, reference a small provider function, as `databaseModule` does with `singleOf(::provideDatabase)`. The `KoinModulesVerifyTest` host test checks constructor parameters, but cannot see `get()` calls inside a lambda.
 
 ### Planned next
 
