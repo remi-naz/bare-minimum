@@ -119,7 +119,7 @@ No dark theme is designed yet. The app has a derived one; see [Compose theme](#c
 
 ## Compose theme
 
-Implemented in `shared/src/commonMain/kotlin/dev/ridill/bareminimum/core/ui/theme/`. Feature UI uses `BareMinimumTheme` and reads colours through `MaterialTheme.colorScheme` and `MaterialTheme.extendedColors`, never raw hex values. The palette is shown in light and dark, with contrast ratios, on the [colour roles sheet](https://claude.ai/artifact/PDrbUhKcNFgsD8Djm77dvV).
+Implemented in the `core:designsystem` module, in `core/designsystem/src/commonMain/kotlin/dev/ridill/bareminimum/core/designsystem/theme/`. Feature UI uses `BareMinimumTheme` and reads colours through `MaterialTheme.colorScheme` and `MaterialTheme.extendedColors`, never raw hex values. The palette is shown in light and dark, with contrast ratios, on the [colour roles sheet](https://claude.ai/artifact/PDrbUhKcNFgsD8Djm77dvV).
 
 | File | Holds |
 |---|---|

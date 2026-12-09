@@ -4,10 +4,10 @@ Personal work-hours tracker for Android and iOS, built with Compose Multiplatfor
 
 The docs are the source of truth. Read the relevant one before writing code, and update it in the same branch when the code changes what it says:
 - `docs/01-product-spec.md`: features, rules, edge cases, milestones, open questions
-- `docs/02-architecture.md`: modules, layers, libraries, testing
+- `docs/02-architecture.md`: modules, convention plugins, layers, libraries, testing
 - `docs/03-data-model.md`: models, Room tables, calculations
 - `docs/04-screens.md`: screens, navigation, UI states
-- `docs/design/README.md`: visual design (prototype in `docs/design/prototype/`, tokens, the Compose theme in `core/ui/theme`, open conflicts with the spec). The spec wins where they differ until a conflict is resolved.
+- `docs/design/README.md`: visual design (prototype in `docs/design/prototype/`, tokens, the Compose theme in `core:designsystem`, open conflicts with the spec). The spec wins where they differ until a conflict is resolved.
 
 ## Scope
 
@@ -19,18 +19,19 @@ The docs are the source of truth. Read the relevant one before writing code, and
 ## Stack
 
 - Kotlin Multiplatform libraries only. Confirmed: Room (KMP, bundled SQLite, KSP) for storage, Compose Multiplatform for UI, Koin for DI.
-- Also: `kotlin.time` (`Instant`, `Clock`) with `kotlinx-datetime`, `kotlinx-coroutines`, `androidx.lifecycle` ViewModel, JetBrains Navigation Compose (type-safe `@Serializable` routes), DataStore Preferences, `kotlin-test` and `kotlinx-coroutines-test`.
-- No network stack, separate domain module or design-system module unless a real need appears.
+- Also: `kotlin.time` (`Instant`, `Clock`) with `kotlinx-datetime`, `kotlinx-coroutines`, `androidx.lifecycle` ViewModel, Navigation 3 (multiplatform, `@Serializable` route keys; not added yet), DataStore Preferences, `kotlin-test` and `kotlinx-coroutines-test`.
+- No network stack unless a real need appears.
 - Versions only in `gradle/libs.versions.toml`; pick the latest stable release compatible with the current Kotlin version.
 
 ## Architecture
 
-- All feature code goes in `shared/src/commonMain/kotlin/dev/ridill/bareminimum/`, packaged by feature:
-  - `core/`: `database/`, `time/` (TimeProvider, formatters), `di/`, `ui/` (`theme/` plus shared components), `navigation/`
-  - `feature/`: `tracker/` (Today), `history/`, `entry/` (editor), `schedule/`, `settings/`
-  - `domain/`: `model/`, `calc/` (pure rules), `repository/` (interfaces)
-  - `data/`: `repository/` (Room-backed implementations and mappers)
-- Platform code (`androidMain`, `iosMain`) only for the database builder, notifications and the share sheet.
+- Multi-module. Every module applies a convention plugin from `build-logic` (`bareminimum.kmp.library`, `bareminimum.kmp.compose`, `bareminimum.room`, `bareminimum.koin`); do not copy target or Android settings into module scripts. New modules are added to `settings.gradle.kts` and depended on through `projects.*` accessors.
+- Modules (code in `src/commonMain/kotlin/dev/ridill/bareminimum/<module path>/`):
+  - `shared`: `App()`, iOS `MainViewController`, the iOS `Shared` framework. Later the Navigation 3 shell and Koin start.
+  - `core:common` (dispatchers, `time/TimeProvider`), `core:model` (data classes), `core:domain` (`calc/` pure rules, repository interfaces), `core:database` (Room), `core:datastore` (Preferences), `core:designsystem` (theme and shared components).
+  - `feature:*` (planned): `tracker` (Today), `history`, `entry` (editor), `schedule`, `settings`. Features never depend on each other or on `core:database`/`core:datastore` directly.
+  - Repository implementations (Room and DataStore backed, with mappers) go in a data module behind the `core:domain` interfaces (planned).
+- Platform code (`androidMain`, `iosMain`) only for the database builder, the DataStore path, notifications and the share sheet.
 - Unidirectional data flow:
   - Stateless screen composables take `UiState` and `onEvent: (Event) -> Unit`. A thin `XxxRoute` gets the ViewModel and collects with `collectAsStateWithLifecycle()`.
   - One ViewModel per screen, exposing one immutable `StateFlow<UiState>` built with `stateIn(viewModelScope, WhileSubscribed(5_000), initial)`. One-off effects (snackbar with Undo, navigate back) go through a `Channel` exposed as a `Flow`.
@@ -41,7 +42,7 @@ The docs are the source of truth. Read the relevant one before writing code, and
 
 ## Time and domain rules
 
-- Get "now" only from the injected `TimeProvider`. No `Clock.System` outside `core/time`.
+- Get "now" only from the injected `TimeProvider`. No `Clock.System` outside `core:common`.
 - Store instants as UTC epoch milliseconds plus the IANA zone id where the entry started. Convert to local dates only for display and day grouping.
 - An entry belongs to the local date it started on, in its own zone (`local_date`). An entry crossing midnight counts whole on its start day and shows "+1 day" on its end.
 - Entry duration is `(end ?: now) - start`, never negative. Worked per day merges overlapping intervals so overlap counts once.
@@ -50,10 +51,10 @@ The docs are the source of truth. Read the relevant one before writing code, and
 - Default schedule on first launch: Monday to Friday, 09:00 to 17:00, 30 min break; weekend off; week starts Monday.
 - Only one running entry at a time. Enforce it in the repository inside a transaction (plus a partial unique index if supported).
 - Live timers come from a ticker flow that recomputes from stored instants. Nothing counts in memory.
-- Validation lives in `domain/calc` (`validateEntry`), returning typed problems: `EndBeforeStart`, `TooLong` (over 24 h), `StartsInFuture`, `NoteTooLong` (over 140 characters), and `Overlaps(entryId)` as a warning that still allows saving.
+- Validation lives in `core:domain` `calc` (`validateEntry`), returning typed problems: `EndBeforeStart`, `TooLong` (over 24 h), `StartsInFuture`, `NoteTooLong` (over 140 characters), and `Overlaps(entryId)` as a warning that still allows saving.
 - Deletes are soft (`deleted_at_epoch_ms`) with an Undo snackbar, then purged on next launch. Entries added or changed by hand are marked (`source = MANUAL` or `edited_at`).
 - An entry running longer than 16 hours triggers a prompt to fix or keep it. Clock out always needs a tap.
-- All business rules are pure functions in `domain/calc`, taking `now: Instant` as a parameter, and are unit tested in `commonTest`.
+- All business rules are pure functions in `core:domain` `calc`, taking `now: Instant` as a parameter, and are unit tested in `commonTest`.
 
 ## UI
 
@@ -66,7 +67,7 @@ The docs are the source of truth. Read the relevant one before writing code, and
 
 ## Testing
 
-- `commonTest`: all of `domain/calc` (day attribution, overlaps, schedule versions, time zone cases), and ViewModels with fake repositories and a fake `TimeProvider`.
+- `commonTest`: all of `core:domain` calc (day attribution, overlaps, schedule versions, time zone cases), and ViewModels with fake repositories and a fake `TimeProvider`.
 - Repository tests against an in-memory Room database on Android host and iOS simulator tests.
 
 ## Workflow
@@ -79,4 +80,5 @@ The docs are the source of truth. Read the relevant one before writing code, and
 
 - Android build: `./gradlew :androidApp:assembleDebug`
 - iOS shared compile: `./gradlew :shared:compileKotlinIosSimulatorArm64`
-- Tests: `./gradlew :shared:testAndroidHostTest` and `./gradlew :shared:iosSimulatorArm64Test`
+- iOS compile for every module: `./gradlew compileKotlinIosSimulatorArm64`
+- Tests, all modules: `./gradlew testAndroidHostTest` and `./gradlew iosSimulatorArm64Test` (iOS linking and simulator tests need Xcode)

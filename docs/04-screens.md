@@ -100,7 +100,7 @@ Validation: end must be after start, break shorter than the working span.
 - Export CSV for a date range (share sheet).
 - About and version.
 
-## Shared components (`core/ui`)
+## Shared components (`core:designsystem`)
 
 - `DurationText`: formats `Duration` as `5h 48m`, tabular figures.
 - `ProgressMeter`: worked vs expected bar with overtime segment.
