@@ -39,6 +39,8 @@ kotlin {
             implementation(projects.feature.calendar.impl)
             implementation(projects.feature.settings.api)
             implementation(projects.feature.settings.impl)
+            implementation(projects.feature.entry.api)
+            implementation(projects.feature.entry.impl)
         }
     }
 }

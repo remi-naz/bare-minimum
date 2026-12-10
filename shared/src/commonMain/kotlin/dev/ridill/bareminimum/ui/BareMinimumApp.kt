@@ -1,15 +1,28 @@
 package dev.ridill.bareminimum.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.scene.DialogSceneStrategy
+import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
+import androidx.window.core.layout.WindowSizeClass
 import dev.ridill.bareminimum.feature.calendar.impl.navigation.calendarEntries
+import dev.ridill.bareminimum.feature.entry.api.EntryEditorRoute
+import dev.ridill.bareminimum.feature.entry.impl.navigation.entryEditorEntries
+import dev.ridill.bareminimum.feature.entry.impl.undo.DeletedEntryUndo
 import dev.ridill.bareminimum.feature.settings.api.ScheduleRoute
 import dev.ridill.bareminimum.feature.settings.impl.navigation.settingsEntries
 import dev.ridill.bareminimum.feature.timer.impl.navigation.timerEntries
@@ -23,23 +36,33 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The app shell: the M3 Expressive adaptive navigation (a short bottom bar on phones, a wide
  * navigation rail on wider windows, chosen from the window size class)
- * around a `NavDisplay` that shows the selected tab's back stack.
+ * around a `NavDisplay` that shows the selected tab's back stack. The entry editor opens on top of
+ * the selected tab, full screen on phones and as a dialog on wide windows. App-wide snackbars
+ * (Undo after deleting an entry) show at the bottom of the content.
  */
 @Composable
 fun BareMinimumApp(modifier: Modifier = Modifier) {
     val navigationState = rememberNavigationState()
     val navigator = remember(navigationState) { Navigator(navigationState) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val isWide = currentWindowAdaptiveInfo().windowSizeClass
+        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
 
     val entryProvider = entryProvider {
-        // The entry editor is not built yet, so tapping an entry does nothing for now.
-        timerEntries(onOpenEntry = {})
+        timerEntries(
+            onOpenEntry = { navigator.navigate(EntryEditorRoute(entryId = it)) },
+            onAddEntry = { navigator.navigate(EntryEditorRoute()) },
+        )
         timesheetEntries()
         calendarEntries()
         settingsEntries(
             onOpenSchedule = { navigator.navigate(ScheduleRoute) },
             onBack = navigator::goBack,
         )
+        entryEditorEntries(showAsDialog = isWide, onClose = navigator::goBack)
     }
+
+    DeletedEntryUndo(snackbarHostState)
 
     NavigationSuiteScaffold(
         modifier = modifier,
@@ -54,9 +77,18 @@ fun BareMinimumApp(modifier: Modifier = Modifier) {
             }
         },
     ) {
-        NavDisplay(
-            entries = navigationState.toDecoratedEntries(entryProvider),
-            onBack = navigator::goBack,
-        )
+        Box(modifier = Modifier.fillMaxSize()) {
+            NavDisplay(
+                entries = navigationState.toDecoratedEntries(entryProvider),
+                onBack = navigator::goBack,
+                sceneStrategies = remember {
+                    listOf(DialogSceneStrategy<NavKey>(), SinglePaneSceneStrategy())
+                },
+            )
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
     }
 }
