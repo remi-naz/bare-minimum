@@ -19,7 +19,7 @@ Four tabs, following the design (decided 2026-12-10, replacing the spec's three 
 | Calendar | Days off (scope open, design conflict 3) | `CalendarRoute` |
 | Settings | §5 Settings, with §4 Schedule pushed on top | `SettingsRoute`, `ScheduleRoute` |
 
-Routes are `@Serializable` `NavKey`s in each feature's api module. Planned: `EntryEditor(entryId: Long?, date: String?)`. Timer shows the Today screen (§1). Settings shows the Settings screen (§5), whose "Work schedule" row pushes `ScheduleRoute` (§4) onto the Settings tab's stack. Timesheet and Calendar show placeholder screens for now.
+Routes are `@Serializable` `NavKey`s in each feature's api module. `EntryEditorRoute(entryId: Long?, date: String?)` (feature `entry`) is pushed on top of the selected tab: Timer opens it for an entry tap, Fix end time and Add manually; Timesheet will open it later the same way. Timer shows the Today screen (§1). Settings shows the Settings screen (§5), whose "Work schedule" row pushes `ScheduleRoute` (§4) onto the Settings tab's stack. Timesheet and Calendar show placeholder screens for now.
 
 ## 1. Today (start destination)
 
@@ -48,8 +48,8 @@ Built 2026-12-10 (`feature/timer/impl`, package `today`). How it works:
 - Note: typed before clocking in, it is saved with the new entry. While running, edits are saved to the entry 0.5 s after typing pauses (and right before clocking out) with `updateRunningNote`, which does not mark the entry edited. Capped at 140 characters, with a counter from 120.
 - The schedule hint ("Set your work hours in Settings.") shows while only the default schedule version exists.
 - The long-running banner names the start ("since yesterday 18:40"). Keep running hides it for that entry until the next clock out. An entry that started yesterday counts on yesterday, so today's total does not include it.
-- Tapping an entry or Fix end time sends `TodayEffect.OpenEntry(id)`; nothing opens until the entry editor is built.
-- Not built (design-only, see the design conflicts): browsing other dates, pause/resume, projected finish times, "+ Add manually" (comes with the editor).
+- Tapping an entry or Fix end time sends `TodayEffect.OpenEntry(id)`, which opens the entry editor (§3) for that entry. "+ Add manually" (a text button beside the "Today’s entries" heading, as in the design's sessions header) sends `TodayEffect.AddEntry`, which opens the editor to add an entry for today.
+- Not built (design-only, see the design conflicts): browsing other dates, pause/resume, projected finish times.
 
 UiState:
 ```kotlin
@@ -66,8 +66,8 @@ data class TodayUiState(
     val showScheduleHint: Boolean,
     val isBusy: Boolean,                   // a clock in/out is being saved
 )
-sealed interface TodayEvent { ClockIn, ClockOut, NoteChanged(text), OpenEntry(id), FixLongRunning, DismissLongRunning }
-sealed interface TodayEffect { OpenEntry(id) }
+sealed interface TodayEvent { ClockIn, ClockOut, NoteChanged(text), OpenEntry(id), AddEntry, FixLongRunning, DismissLongRunning }
+sealed interface TodayEffect { OpenEntry(id), AddEntry }
 ```
 
 ## 2. History
@@ -101,6 +101,42 @@ Validation is shown inline as the user types (from `validateEntry`):
 - Overlaps another entry: warning naming its times, saving still allowed.
 
 Actions: **Save** (disabled while there are errors), **Cancel**, and **Delete** (edit only, with Undo snackbar after returning). Back with unsaved changes asks to discard.
+
+Built 2026-12-10 (`feature/entry/impl`, package `editor`, route `EntryEditorRoute`). How it works:
+- Layout follows the design's Edit entry sheet, but full screen on phones (a dialog on wide windows, 560 dp at most) as the spec says: a centred top bar with **Cancel**, the title and **Save**; a list card with Date, Start and End rows (each opens a Material date or 24-hour time picker; the value sits in a small field on the right); the note field; "Worked 5h 15m"; "Edited by hand" when the entry was added by hand or changed after punching; and **Delete entry** in the error container colour (edit only). The design's breaks are not built (design conflict 2).
+- Edit: the entry is loaded once and shown in its own zone (an entry recorded in another zone keeps it). Times keep their seconds until changed, so saving without touching a time does not move it. Save calls `update`, which marks the entry edited and moves it to the day of its new start.
+- Add: the date comes from the route (today when none), in the device zone. Start and end are prefilled with that weekday's scheduled hours from the version in force on that date (09:00 to 17:00 when nothing applies). Save calls `addManual` (`source = MANUAL`).
+- Running entry (an entry tap while running, or Fix end time): End reads "Running" until a time is picked; **Keep running** clears it again. Worked counts up to when the editor opened. A finished entry cannot be made running.
+- Validation runs on every change with `validateEntry` against the entries from the day before to the day after the date (anything it could overlap). Blocking problems show under the card in the error colour and the field involved turns red: "End is before start. If it ended after midnight, turn on Ends next day.", "An entry can’t be longer than 24 hours.", "A running entry can’t start in the future." Overlaps are a warning in the tertiary colour naming the other entry's times ("Overlaps the entry 09:00 – 12:30. Overlapping time counts once.", with "Dec 8" in front when it is on another day), and saving is still allowed.
+- **Ends next day** is a switch row shown when the end is not after the start; it adds a day to the end. It turns itself off once the end is after the start again.
+- Save is enabled when there are no blocking problems, something changed (or it is a new entry), and the entry has an end (or is the running one).
+- Delete soft-deletes the entry and closes the editor; the screen underneath shows "Entry deleted" with **Undo** (long snackbar). Undo restores it; if the deleted entry was running and another one has started since, a snackbar says it could not be restored. Deleted entries are purged on the next launch.
+- Back (Cancel or system back) with unsaved changes asks "Discard changes?" (Discard, Keep editing). A failed save or delete shows a snackbar and keeps the edits.
+- An entry that no longer exists shows "This entry no longer exists." with Cancel.
+
+UiState:
+```kotlin
+data class EntryEditorUiState(
+    val isLoading: Boolean = true,
+    val isNew: Boolean,
+    val notFound: Boolean,
+    val date: LocalDate,
+    val start: LocalTime,
+    val end: LocalTime?,                // null while running
+    val endsNextDay: Boolean,
+    val canBeRunning: Boolean,          // editing the running entry
+    val note: String,
+    val worked: Duration,
+    val isEdited: Boolean,
+    val problems: List<EntryProblem>,   // blocking only
+    val overlaps: List<OverlapUi>,      // id, start, end?, date? (when on another day)
+    val hasChanges: Boolean,
+    val isSaving: Boolean,
+    val showDiscardDialog: Boolean,
+) { val showEndsNextDay: Boolean; val canSave: Boolean }
+sealed interface EntryEditorEvent { SetDate, SetStart, SetEnd, ClearEnd, SetEndsNextDay, NoteChanged, Save, Delete, Back, ConfirmDiscard, DismissDiscard }
+sealed interface EntryEditorEffect { Close, SaveFailed, DeleteFailed }
+```
 
 ## 4. Schedule
 

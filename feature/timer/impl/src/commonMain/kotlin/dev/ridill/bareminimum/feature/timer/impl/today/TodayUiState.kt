@@ -58,6 +58,9 @@ internal sealed interface TodayEvent {
     data class NoteChanged(val text: String) : TodayEvent
     data class OpenEntry(val id: Long) : TodayEvent
 
+    /** "Add manually" above today's entries. */
+    data object AddEntry : TodayEvent
+
     /** "Fix end time" on the long-running banner. */
     data object FixLongRunning : TodayEvent
 
@@ -68,4 +71,7 @@ internal sealed interface TodayEvent {
 internal sealed interface TodayEffect {
     /** Open the entry editor for [id]. */
     data class OpenEntry(val id: Long) : TodayEffect
+
+    /** Open the entry editor to add an entry by hand for today. */
+    data object AddEntry : TodayEffect
 }

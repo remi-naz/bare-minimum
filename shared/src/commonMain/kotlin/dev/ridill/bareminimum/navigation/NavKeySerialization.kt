@@ -3,6 +3,7 @@ package dev.ridill.bareminimum.navigation
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
 import dev.ridill.bareminimum.feature.calendar.api.calendarNavKeys
+import dev.ridill.bareminimum.feature.entry.api.entryNavKeys
 import dev.ridill.bareminimum.feature.settings.api.settingsNavKeys
 import dev.ridill.bareminimum.feature.timer.api.timerNavKeys
 import dev.ridill.bareminimum.feature.timesheet.api.timesheetNavKeys
@@ -20,6 +21,7 @@ internal val navSavedStateConfiguration = SavedStateConfiguration {
             timesheetNavKeys()
             calendarNavKeys()
             settingsNavKeys()
+            entryNavKeys()
         }
     }
 }

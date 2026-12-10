@@ -84,6 +84,10 @@ import kotlinx.datetime.format
 import kotlinx.datetime.format.char
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.material3.Icon
+import org.jetbrains.compose.resources.painterResource
+import dev.ridill.bareminimum.feature.timer.impl.generated.resources.ic_add
+import dev.ridill.bareminimum.feature.timer.impl.generated.resources.today_add_manually
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -93,15 +97,18 @@ import kotlin.time.Duration.Companion.minutes
 @Composable
 internal fun TodayRoute(
     onOpenEntry: (Long) -> Unit,
+    onAddEntry: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: TodayViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnOpenEntry by rememberUpdatedState(onOpenEntry)
+    val currentOnAddEntry by rememberUpdatedState(onAddEntry)
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 is TodayEffect.OpenEntry -> currentOnOpenEntry(effect.id)
+                TodayEffect.AddEntry -> currentOnAddEntry()
             }
         }
     }
@@ -172,6 +179,7 @@ internal fun TodayScreen(
             TodayEntries(
                 entries = uiState.todayEntries,
                 onOpenEntry = { onEvent(TodayEvent.OpenEntry(it)) },
+                onAddEntry = { onEvent(TodayEvent.AddEntry) },
             )
         }
     }
@@ -395,14 +403,29 @@ private fun Difference(
 private fun TodayEntries(
     entries: List<TodayEntryUi>,
     onOpenEntry: (Long) -> Unit,
+    onAddEntry: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            text = stringResource(Res.string.today_entries_title),
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(Res.string.today_entries_title),
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            // "+ Add manually", as in the design's sessions header.
+            TextButton(onClick = onAddEntry, modifier = Modifier.heightIn(min = 48.dp)) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_add),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(Res.string.today_add_manually))
+            }
+        }
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,

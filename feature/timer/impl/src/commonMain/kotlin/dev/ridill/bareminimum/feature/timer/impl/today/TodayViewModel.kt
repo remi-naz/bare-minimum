@@ -105,6 +105,7 @@ internal class TodayViewModel(
             TodayEvent.ClockOut -> clockOut()
             is TodayEvent.NoteChanged -> changeNote(event.text)
             is TodayEvent.OpenEntry -> effectChannel.trySend(TodayEffect.OpenEntry(event.id))
+            TodayEvent.AddEntry -> effectChannel.trySend(TodayEffect.AddEntry)
             TodayEvent.FixLongRunning -> uiState.value.running?.let {
                 effectChannel.trySend(TodayEffect.OpenEntry(it.id))
             }
