@@ -34,6 +34,12 @@ interface TimeEntryRepository {
     /** Ends the running entry at [end]. Returns the stopped entry, or null if none was running. */
     suspend fun clockOut(end: Instant): TimeEntry?
 
+    /**
+     * Sets the note of the running entry without marking it edited (the note field on Today).
+     * Does nothing when no entry is running. Throws [InvalidEntryException] when the note is too long.
+     */
+    suspend fun updateRunningNote(note: String)
+
     /** Adds a finished entry by hand (`source = MANUAL`). Returns its id. */
     suspend fun addManual(start: Instant, end: Instant, zone: TimeZone, note: String, now: Instant): Long
 

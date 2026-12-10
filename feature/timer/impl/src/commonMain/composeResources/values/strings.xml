@@ -1,4 +1,24 @@
 <resources>
-    <string name="timer_title">Timer</string>
-    <string name="timer_placeholder">Clock in and out, and see today and this week. Coming soon.</string>
+    <string name="today_status_off">Off the clock</string>
+    <string name="today_status_on">On the clock since %1$s</string>
+    <string name="today_since_yesterday">yesterday %1$s</string>
+    <string name="today_since_date">%1$s %2$s</string>
+    <string name="today_clock_in">Clock in</string>
+    <string name="today_clock_out">Clock out</string>
+    <string name="today_note_label">What are you working on?</string>
+    <string name="today_note_counter">%1$d/%2$d</string>
+    <string name="today_schedule_hint">Set your work hours in Settings.</string>
+    <string name="today_meter_today">Today</string>
+    <string name="today_meter_week">This week</string>
+    <string name="today_meter_of_expected">of %1$s</string>
+    <string name="today_to_go">%1$s to go</string>
+    <string name="today_over">%1$s over</string>
+    <string name="today_target_met">Target met</string>
+    <string name="today_no_hours_today">No hours scheduled today</string>
+    <string name="today_no_hours_week">No hours scheduled this week</string>
+    <string name="today_entries_title">Today’s entries</string>
+    <string name="today_entries_empty">Clock in to start tracking.</string>
+    <string name="today_long_running">Still clocked in since %1$s?</string>
+    <string name="today_fix_end_time">Fix end time</string>
+    <string name="today_keep_running">Keep running</string>
 </resources>

@@ -19,7 +19,7 @@ Four tabs, following the design (decided 2026-12-10, replacing the spec's three 
 | Calendar | Days off (scope open, design conflict 3) | `CalendarRoute` |
 | Settings | §4 Schedule and §5 Settings | `SettingsRoute` |
 
-Routes are `@Serializable` `NavKey`s in each feature's api module. Planned: `EntryEditor(entryId: Long?, date: String?)`. All four tabs show placeholder screens for now.
+Routes are `@Serializable` `NavKey`s in each feature's api module. Planned: `EntryEditor(entryId: Long?, date: String?)`. Timer shows the Today screen (§1). Timesheet, Calendar and Settings show placeholder screens for now.
 
 ## 1. Today (start destination)
 
@@ -35,24 +35,39 @@ Content, top to bottom:
 7. **Today's entries**: compact list (start, end or "Running", duration). Tap opens the editor.
 
 States:
-- First launch: default schedule already set. A one-line hint under the button: "Set your work hours in Schedule."
+- First launch: default schedule already set. A one-line hint under the button: "Set your work hours in Settings." (the schedule lives under the Settings tab).
 - Running more than 16 hours: a banner "Still clocked in since yesterday 18:40?" with **Fix end time** (opens editor) and **Keep running**.
 - Day off with no hours scheduled: meter reads "No hours scheduled today". Clocking in still works.
 
-UiState sketch:
+Built 2026-12-10 (`feature/timer/impl`, package `today`). How it works:
+- Layout follows the design's Timer tab in the spec's order: a hero card (status pill, worked today, clock button, schedule hint, note field), then Today and This week meter cards side by side, then "Today’s entries" in a list card. Content is at most 600 dp wide and centred on wide windows.
+- Worked today shows as `5h 48m` (the spec), not the design's `HH:MM:SS`. The totals are recomputed every second while running, so the minute changes on time.
+- The status pill is a polite live region, so screen readers hear clock in and clock out; the ticking time is not announced. Durations are read in words.
+- Meter text: "2h 12m to go", "35m over", "Target met" (compared in whole minutes), or "No hours scheduled today / this week". The bar is ink below expected, primary once met, and overtime is a segment in the attention (error) colour.
+- Clock out is in the error colour, clock in in primary (the spec, where the design uses ink for both).
+- Note: typed before clocking in, it is saved with the new entry. While running, edits are saved to the entry 0.5 s after typing pauses (and right before clocking out) with `updateRunningNote`, which does not mark the entry edited. Capped at 140 characters, with a counter from 120.
+- The schedule hint ("Set your work hours in Settings.") shows while only the default schedule version exists.
+- The long-running banner names the start ("since yesterday 18:40"). Keep running hides it for that entry until the next clock out. An entry that started yesterday counts on yesterday, so today's total does not include it.
+- Tapping an entry or Fix end time sends `TodayEffect.OpenEntry(id)`; nothing opens until the entry editor is built.
+- Not built (design-only, see the design conflicts): browsing other dates, pause/resume, projected finish times, "+ Add manually" (comes with the editor).
+
+UiState:
 ```kotlin
 data class TodayUiState(
-    val running: TimeEntry?,
+    val isLoading: Boolean = true,
+    val running: RunningEntryUi?,          // id, since: LocalTime, sinceDay: Today | Yesterday | Earlier(date)
     val todayWorked: Duration,
     val todayExpected: Duration,
     val weekWorked: Duration,
     val weekExpected: Duration,
-    val todayEntries: List<TimeEntry>,
+    val todayEntries: List<TodayEntryUi>,  // id, start, end?, endsNextDay, duration, note, isEdited
     val note: String,
     val showLongRunningPrompt: Boolean,
-    val isLoading: Boolean,
+    val showScheduleHint: Boolean,
+    val isBusy: Boolean,                   // a clock in/out is being saved
 )
-sealed interface TodayEvent { ClockIn, ClockOut, NoteChanged(text), OpenEntry(id), DismissLongRunning }
+sealed interface TodayEvent { ClockIn, ClockOut, NoteChanged(text), OpenEntry(id), FixLongRunning, DismissLongRunning }
+sealed interface TodayEffect { OpenEntry(id) }
 ```
 
 ## 2. History
