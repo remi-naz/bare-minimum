@@ -5,7 +5,7 @@ import org.koin.dsl.KoinAppDeclaration
 
 /**
  * Starts Koin once per process. Android calls it from `BareMinimumApplication` (passing
- * `androidContext`), iOS from `iOSApp.init` through `startDependencyInjection()`.
+ * `androidContext`), iOS from the `configure` block of `MainViewController`.
  */
 fun initKoin(config: KoinAppDeclaration? = null) {
     startKoin {
