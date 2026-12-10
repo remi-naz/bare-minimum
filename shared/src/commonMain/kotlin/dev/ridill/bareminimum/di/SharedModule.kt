@@ -1,7 +1,10 @@
 package dev.ridill.bareminimum.di
 
 import dev.ridill.bareminimum.core.common.di.commonModule
+import dev.ridill.bareminimum.core.data.di.dataModule
 import dev.ridill.bareminimum.core.database.di.databaseModule
+import dev.ridill.bareminimum.core.datastore.di.dataStoreModule
+import dev.ridill.bareminimum.core.domain.di.domainModule
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -10,6 +13,9 @@ val sharedModule: Module = module {
     includes(
         commonModule,
         databaseModule,
+        dataStoreModule,
+        dataModule,
+        domainModule,
     )
 }
 
