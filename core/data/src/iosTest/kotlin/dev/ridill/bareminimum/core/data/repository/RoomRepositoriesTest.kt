@@ -54,6 +54,18 @@ class RoomRepositoriesTest {
     }
 
     @Test
+    fun runningNoteChangesWithoutMarkingTheEntryEdited() = runTest {
+        entries.clockIn(at("2026-12-08", 9), zone, "Planning")
+
+        entries.updateRunningNote("Review")
+
+        val running = assertNotNull(entries.observeRunning().first())
+        assertEquals("Review", running.note)
+        assertNull(running.editedAt)
+        assertFailsWith<InvalidEntryException> { entries.updateRunningNote("x".repeat(141)) }
+    }
+
+    @Test
     fun onlyOneEntryRuns() = runTest {
         entries.clockIn(at("2026-12-08", 9), zone)
 

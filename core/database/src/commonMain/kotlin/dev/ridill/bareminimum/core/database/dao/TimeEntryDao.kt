@@ -44,6 +44,10 @@ abstract class TimeEntryDao {
     @Update
     abstract suspend fun update(entry: TimeEntryEntity)
 
+    /** Sets the note of the running entry, if there is one. */
+    @Query("UPDATE time_entry SET note = :note WHERE end_epoch_ms IS NULL AND deleted_at_epoch_ms IS NULL")
+    abstract suspend fun updateRunningNote(note: String)
+
     @Query("UPDATE time_entry SET deleted_at_epoch_ms = :deletedAtEpochMs WHERE id = :id")
     abstract suspend fun markDeleted(id: Long, deletedAtEpochMs: Long?)
 

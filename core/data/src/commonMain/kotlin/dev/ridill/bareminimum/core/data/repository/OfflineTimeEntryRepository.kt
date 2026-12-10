@@ -3,6 +3,8 @@ package dev.ridill.bareminimum.core.data.repository
 import dev.ridill.bareminimum.core.data.mapper.toEntity
 import dev.ridill.bareminimum.core.data.mapper.toModel
 import dev.ridill.bareminimum.core.database.dao.TimeEntryDao
+import dev.ridill.bareminimum.core.domain.calc.EntryProblem
+import dev.ridill.bareminimum.core.domain.calc.EntryRules
 import dev.ridill.bareminimum.core.domain.calc.canSave
 import dev.ridill.bareminimum.core.domain.calc.validateEntry
 import dev.ridill.bareminimum.core.domain.repository.EntryAlreadyRunningException
@@ -50,6 +52,13 @@ class OfflineTimeEntryRepository(
 
     override suspend fun clockOut(end: Instant): TimeEntry? =
         dao.stopRunning(end.toEpochMilliseconds())?.toModel()
+
+    override suspend fun updateRunningNote(note: String) {
+        if (note.length > EntryRules.MAX_NOTE_LENGTH) {
+            throw InvalidEntryException(listOf(EntryProblem.NoteTooLong))
+        }
+        dao.updateRunningNote(note)
+    }
 
     override suspend fun addManual(
         start: Instant,
