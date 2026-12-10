@@ -117,6 +117,7 @@ Read and written by `SettingsDataSource` in `core:datastore`. Missing or invalid
 - `observeRunning(): Flow<TimeEntryEntity?>`
 - `observeBetween(fromDate, toDate): Flow<List<TimeEntryEntity>>` on `local_date`, both inclusive, ordered by start
 - `observeById(id)`, `observeEarliestDate(): Flow<String?>` (history pages back by date range until this date)
+- `updateRunningNote(note)`: sets the note of the running entry, if any
 - Transactions that keep at most one running entry: `insertKeepingOneRunning`, `updateKeepingOneRunning`, `stopRunning`, `restoreKeepingOneRunning`
 - `markDeleted(id, deletedAt)`, `purgeDeleted()`
 
@@ -130,7 +131,7 @@ Read and written by `SettingsDataSource` in `core:datastore`. Missing or invalid
 
 Interfaces in `core:domain` (`repository` package), Room and DataStore implementations in `core:data`. Reads are `Flow`s of domain models, writes are `suspend`.
 
-- `TimeEntryRepository`: `observeRunning`, `observeEntriesBetween(from, toInclusive)`, `observeEntry(id)`, `observeEarliestDate`, `clockIn(start, zone, note)`, `clockOut(end)`, `addManual(start, end, zone, note, now)`, `update(entry, now)` (sets `editedAt`), `delete(id, now)` (soft), `restore(id)` (Undo), `purgeDeleted()`. Writes run `validateEntry` and throw `InvalidEntryException` with the blocking problems; overlap warnings are for the editor to show. A write that would leave two running entries throws `EntryAlreadyRunningException`. `local_date` is derived from the start in the entry's zone on every write.
+- `TimeEntryRepository`: `observeRunning`, `observeEntriesBetween(from, toInclusive)`, `observeEntry(id)`, `observeEarliestDate`, `clockIn(start, zone, note)`, `clockOut(end)`, `updateRunningNote(note)` (the Today note field; does not set `editedAt`), `addManual(start, end, zone, note, now)`, `update(entry, now)` (sets `editedAt`), `delete(id, now)` (soft), `restore(id)` (Undo), `purgeDeleted()`. Writes run `validateEntry` and throw `InvalidEntryException` with the blocking problems; overlap warnings are for the editor to show. A write that would leave two running entries throws `EntryAlreadyRunningException`. `local_date` is derived from the start in the entry's zone on every write.
 - `WorkScheduleRepository`: `observeSchedules`, `saveSchedule(days, today)` (all 7 days, each passing `validateWorkDay`, else `InvalidScheduleException`), `ensureDefaultSchedule()`.
 - `SettingsRepository`: `observeSettings`, `setWeekStart`, `setClockInReminder(minutes?)`, `setClockOutReminder(minutes?)`.
 - `InitializeAppDataUseCase` (`usecase` package): seeds the default schedule and purges soft-deleted entries on launch.

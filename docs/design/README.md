@@ -178,7 +178,7 @@ Typography (Geist and Geist Mono) is not wired into the theme yet.
 
 | Spec / screens doc | Design | Status |
 |---|---|---|
-| Today screen (04 §1) | Timer tab | Matches in purpose. Design adds date browsing, pause/resume, projected finish times, HH:MM:SS display. |
+| Today screen (04 §1) | Timer tab | Matches in purpose. Design adds date browsing, pause/resume, projected finish times, HH:MM:SS display. Built 2026-12-10 with the design's card layout and the spec's behaviour, order and `5h 48m` format; see 04 §1 for the differences. |
 | History (04 §2) | Timesheet tab | Matches in purpose. Design adds a Day range and drill-down; week chart and per-day rows match. |
 | Entry editor (04 §3) | Edit entry sheet | Matches, plus breaks; lacks note, validation messages, overlap warning, undo. |
 | Schedule (04 §4) | Settings → Target hours, Working days, Week start | Different model (flat targets instead of per-weekday times). |

@@ -62,13 +62,13 @@ Every module's code lives in `src/commonMain/kotlin/dev/ridill/bareminimum/<path
 | `bareminimum.room` | `bareminimum.kmp.library`, KSP, Room | Room runtime (`api`), bundled SQLite driver, Room compiler for every target, schemas exported to `schemas/` |
 | `bareminimum.koin` | `bareminimum.kmp.library` | Koin core through the BOM, `koin-test` in `commonTest` |
 | `bareminimum.feature.api` | `bareminimum.kmp.library`, Kotlin serialization | `navigation3-runtime` and `kotlinx-serialization-core` as `api` |
-| `bareminimum.feature.impl` | `bareminimum.kmp.compose` | The sibling `:api` module (`api`), `core:designsystem`, `core:domain`, `navigation3-runtime`, lifecycle ViewModel and runtime Compose; Compose resources in `<namespace>.generated.resources` (every impl module is named `impl`) |
+| `bareminimum.feature.impl` | `bareminimum.kmp.compose`, `bareminimum.koin` | The sibling `:api` module (`api`), `core:designsystem`, `core:domain`, `navigation3-runtime`, lifecycle ViewModel and runtime Compose, `koin-compose-viewmodel` (`koinViewModel()`); Compose resources in `<namespace>.generated.resources` (every impl module is named `impl`) |
 
 A new module needs a `build.gradle.kts` with one plugin alias (`alias(libs.plugins.bareminimum.kmp.library)`) and an `include(":core:xyz")` line in `settings.gradle.kts`. Module dependencies use type-safe accessors (`projects.core.model`).
 
 ### Dependency injection (Koin)
 
-- Each module that provides something has a Koin module in its `di` package: `commonModule` (`DispatcherProvider`, `TimeProvider`), `databaseModule` (the one `BareMinimumDatabase` and its DAOs), `dataStoreModule` (`SettingsDataSource`), `dataModule` (repositories bound to their `core:domain` interfaces) and `domainModule` (use cases). Platform parts are `expect`/`actual` modules named `xxxPlatformModule`: `databasePlatformModule` (database builder) and `dataStorePlatformModule` (the one preferences `DataStore`).
+- Each module that provides something has a Koin module in its `di` package: `commonModule` (`DispatcherProvider`, `TimeProvider`), `databaseModule` (the one `BareMinimumDatabase` and its DAOs), `dataStoreModule` (`SettingsDataSource`), `dataModule` (repositories bound to their `core:domain` interfaces), `domainModule` (use cases) and one module per feature impl with its ViewModels (`timerModule`: `viewModelOf(::TodayViewModel)`). Platform parts are `expect`/`actual` modules named `xxxPlatformModule`: `databasePlatformModule` (database builder) and `dataStorePlatformModule` (the one preferences `DataStore`).
 - `shared` (`dev.ridill.bareminimum.di`) includes the common ones in `sharedModule` and the platform ones in `platformModule` (`expect`/`actual`). `initKoin()` starts Koin once with `modules(sharedModule, platformModule)`, then runs `InitializeAppDataUseCase` in the background (default schedule, purge of soft-deleted entries). It is called from `BareMinimumApplication` on Android (with `androidContext` and `androidLogger`), and on iOS from the `configure` block of `ComposeUIViewController` in `MainViewController`.
 - A new core or feature module applies `bareminimum.koin`, declares its Koin module and is included in `sharedModule` (or its platform part in `platformModule`).
 - Use the `xOf` DSL wherever possible (`singleOf(::Impl) bind Interface::class`, `factoryOf`, `viewModelOf(::XxxViewModel)`), not `single { }` lambdas. When a definition needs a call with arguments, reference a small provider function, as `databaseModule` does with `singleOf(::provideDatabase)`. The `KoinModulesVerifyTest` host test checks constructor parameters, but cannot see `get()` calls inside a lambda.
@@ -99,7 +99,9 @@ feature/settings/        Work schedule (spec "Schedule"), week start, reminders 
 feature/entry/           Add / edit entry editor (planned)
 ```
 
-The api module holds only route keys. The impl module holds its screen composables, `XxxRoute`, ViewModel, UI state and events, and its navigation entries.
+The api module holds only route keys. The impl module holds its screen composables, `XxxRoute`, ViewModel, UI state and events, its Koin module (`di/`) and its navigation entries.
+
+Timer (built 2026-12-10), in `feature/timer/impl/.../today/`: `TodayUiState` (with `TodayEvent`, `TodayEffect`), `TodayViewModel`, `TodayScreen` (stateless, with previews for loading, first launch, running, dark, overtime, day off and long running) and `TodayRoute`. `timerEntries(onOpenEntry)` takes the callback that will open the entry editor; the shell passes a no-op until the editor exists. Shared pieces live in `core:designsystem` `component/`: `DurationText` (plus `formatDuration` and `speakDuration`), `ProgressMeter` and `EntryRow`; the design system's strings are in its own `Res` (`dev.ridill.bareminimum.core.designsystem.generated.resources`).
 
 ## Layers and data flow
 
@@ -122,7 +124,7 @@ Use cases are not a separate layer by default. Add one only where logic spans se
 
 - Every "now" comes from an injected `TimeProvider` (`Clock` + current `TimeZone`, in `core:common`). No direct `Clock.System` calls outside `core:common`. Tests use a fake.
 - Store instants (epoch milliseconds, UTC) plus the IANA zone id where the entry was recorded. Convert to local dates only for display and day grouping.
-- Live timers: the Today ViewModel runs a ticker flow (every second while an entry is running, otherwise none) and recomputes totals from stored instants. Nothing counts in memory, so process death changes nothing.
+- Live timers: `TimeProvider.ticker(period)` (`core:common`) emits "now" at once and then on each whole period of the clock. The Today ViewModel ticks every second while an entry is running and every minute otherwise (so the day and week roll over at midnight), and recomputes totals from stored instants on each tick. Nothing counts in memory, so process death changes nothing.
 
 ## Errors and validation
 
