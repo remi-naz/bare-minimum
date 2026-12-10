@@ -1,4 +1,53 @@
 <resources>
+    <!-- Settings -->
     <string name="settings_title">Settings</string>
-    <string name="settings_placeholder">Work schedule and app settings. Coming soon.</string>
+    <string name="settings_section_work_hours">Work hours</string>
+    <string name="settings_schedule_title">Work schedule</string>
+    <string name="settings_schedule_summary">%1$s a week · %2$s</string>
+    <plurals name="settings_working_days">
+        <item quantity="one">%1$d working day</item>
+        <item quantity="other">%1$d working days</item>
+    </plurals>
+    <string name="settings_schedule_none">No working days</string>
+    <string name="settings_section_week">Week</string>
+    <string name="settings_week_starts_on">Week starts on</string>
+
+    <!-- Schedule -->
+    <string name="schedule_title">Work schedule</string>
+    <string name="schedule_back">Back</string>
+    <string name="schedule_save">Save</string>
+    <string name="schedule_day_off">Day off</string>
+    <string name="schedule_start">Start</string>
+    <string name="schedule_end">End</string>
+    <string name="schedule_break">Break</string>
+    <string name="schedule_break_suffix">min</string>
+    <string name="schedule_total">Total per week</string>
+    <string name="schedule_copy_monday">Copy Monday to all weekdays</string>
+    <string name="schedule_footnote">Changes apply from today. Past days keep the hours that applied then.</string>
+    <string name="schedule_error_end_before_start">End must be after start.</string>
+    <string name="schedule_error_break_too_long">Break must be shorter than the working time.</string>
+    <string name="schedule_error_negative_break">Break can’t be negative.</string>
+    <string name="schedule_time_ok">OK</string>
+    <string name="schedule_time_cancel">Cancel</string>
+    <string name="schedule_discard_title">Discard changes?</string>
+    <string name="schedule_discard_text">Your changes to the schedule will be lost.</string>
+    <string name="schedule_discard">Discard</string>
+    <string name="schedule_keep_editing">Keep editing</string>
+    <string name="schedule_save_failed">Couldn’t save the schedule. Try again.</string>
+
+    <!-- Weekdays -->
+    <string name="day_monday">Monday</string>
+    <string name="day_tuesday">Tuesday</string>
+    <string name="day_wednesday">Wednesday</string>
+    <string name="day_thursday">Thursday</string>
+    <string name="day_friday">Friday</string>
+    <string name="day_saturday">Saturday</string>
+    <string name="day_sunday">Sunday</string>
+    <string name="day_short_monday">Mon</string>
+    <string name="day_short_tuesday">Tue</string>
+    <string name="day_short_wednesday">Wed</string>
+    <string name="day_short_thursday">Thu</string>
+    <string name="day_short_friday">Fri</string>
+    <string name="day_short_saturday">Sat</string>
+    <string name="day_short_sunday">Sun</string>
 </resources>
