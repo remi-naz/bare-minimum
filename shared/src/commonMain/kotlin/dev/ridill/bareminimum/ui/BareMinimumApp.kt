@@ -30,7 +30,8 @@ fun BareMinimumApp(modifier: Modifier = Modifier) {
     val navigator = remember(navigationState) { Navigator(navigationState) }
 
     val entryProvider = entryProvider {
-        timerEntries()
+        // The entry editor is not built yet, so tapping an entry does nothing for now.
+        timerEntries(onOpenEntry = {})
         timesheetEntries()
         calendarEntries()
         settingsEntries()
