@@ -8,7 +8,7 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
 
 @OptIn(ExperimentalForeignApi::class)
-fun createPreferencesDataStore(): DataStore<Preferences> = createPreferencesDataStore {
+fun createPreferencesDataStore(): DataStore<Preferences> = preferencesDataStoreAt {
     val directory = NSFileManager.defaultManager.URLForDirectory(
         directory = NSDocumentDirectory,
         inDomain = NSUserDomainMask,

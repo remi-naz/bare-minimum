@@ -9,7 +9,7 @@ import okio.Path.Companion.toPath
 const val PREFERENCES_FILE_NAME = "bareminimum.preferences_pb"
 
 /** Creates the preferences DataStore at the path the platform gives (see `createPreferencesDataStore`). */
-internal fun createPreferencesDataStore(producePath: () -> String): DataStore<Preferences> =
+internal fun preferencesDataStoreAt(producePath: () -> String): DataStore<Preferences> =
     PreferenceDataStoreFactory.createWithPath(
         produceFile = { producePath().toPath() },
     )

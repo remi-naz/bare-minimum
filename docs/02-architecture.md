@@ -58,9 +58,15 @@ Every module's code lives in `src/commonMain/kotlin/dev/ridill/bareminimum/<path
 
 A new module needs a `build.gradle.kts` with one plugin alias (`alias(libs.plugins.bareminimum.kmp.library)`) and an `include(":core:xyz")` line in `settings.gradle.kts`. Module dependencies use type-safe accessors (`projects.core.model`).
 
+### Dependency injection (Koin)
+
+- Each module that provides something has a Koin module in its `di` package: `commonModule` (`DispatcherProvider`, `TimeProvider`) and `databaseModule` (the one `BareMinimumDatabase`; DAOs go here). Platform parts are `expect`/`actual` modules named `xxxPlatformModule`: `databasePlatformModule` (database builder) and `dataStorePlatformModule` (the one preferences `DataStore`).
+- `shared` (`dev.ridill.bareminimum.di`) includes the common ones in `sharedModule` and the platform ones in `platformModule` (`expect`/`actual`). `initKoin()` starts Koin once with `modules(sharedModule, platformModule)`: from `BareMinimumApplication` on Android (with `androidContext` and `androidLogger`), and on iOS from the `configure` block of `ComposeUIViewController` in `MainViewController`.
+- A new core or feature module applies `bareminimum.koin`, declares its Koin module and is included in `sharedModule` (or its platform part in `platformModule`).
+- Use the `xOf` DSL wherever possible (`singleOf(::Impl) bind Interface::class`, `factoryOf`, `viewModelOf(::XxxViewModel)`), not `single { }` lambdas. When a definition needs a call with arguments, reference a small provider function, as `databaseModule` does with `singleOf(::provideDatabase)`. The `KoinModulesVerifyTest` host test checks constructor parameters, but cannot see `get()` calls inside a lambda.
+
 ### Planned next
 
-- Koin wiring: one Koin module per core and feature module, one `startKoin` in the app.
 - Navigation 3 shell: each feature exposes its route keys and entry provider; the app builds the `NavDisplay` from them.
 - Repository implementations (Room and DataStore backed) in a data module, behind the interfaces in `core:domain`.
 

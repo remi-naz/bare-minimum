@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.bareminimum.kmp.library)
+    alias(libs.plugins.bareminimum.koin)
 }
 
 kotlin {

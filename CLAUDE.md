@@ -27,11 +27,12 @@ The docs are the source of truth. Read the relevant one before writing code, and
 
 - Multi-module. Every module applies a convention plugin from `build-logic` (`bareminimum.kmp.library`, `bareminimum.kmp.compose`, `bareminimum.room`, `bareminimum.koin`); do not copy target or Android settings into module scripts. New modules are added to `settings.gradle.kts` and depended on through `projects.*` accessors.
 - Modules (code in `src/commonMain/kotlin/dev/ridill/bareminimum/<module path>/`):
-  - `shared`: `App()`, iOS `MainViewController`, the iOS `Shared` framework. Later the Navigation 3 shell and Koin start.
+  - `shared`: `App()`, iOS `MainViewController`, the iOS `Shared` framework, `initKoin()` with `sharedModule` and `platformModule`. Later the Navigation 3 shell.
   - `core:common` (dispatchers, `time/TimeProvider`), `core:model` (data classes), `core:domain` (`calc/` pure rules, repository interfaces), `core:database` (Room), `core:datastore` (Preferences), `core:designsystem` (theme and shared components).
   - `feature:*` (planned): `tracker` (Today), `history`, `entry` (editor), `schedule`, `settings`. Features never depend on each other or on `core:database`/`core:datastore` directly.
   - Repository implementations (Room and DataStore backed, with mappers) go in a data module behind the `core:domain` interfaces (planned).
 - Platform code (`androidMain`, `iosMain`) only for the database builder, the DataStore path, notifications and the share sheet.
+- Koin: each module declares its Koin module in a `di` package. Common definitions are included in `sharedModule`, platform ones (`expect`/`actual`, named `xxxPlatformModule`) in `platformModule`, both in `shared` (`dev.ridill.bareminimum.di`). `initKoin()` starts Koin once with `modules(sharedModule, platformModule)` (Android `BareMinimumApplication`, iOS the `configure` block of `MainViewController`). Always use the `xOf` DSL (`singleOf(::Impl) bind Interface::class`, `factoryOf`, `viewModelOf`), not `single { }` lambdas; when a definition needs a call with arguments, reference a small provider function (`singleOf(::provideDatabase)`). `KoinModulesVerifyTest` checks constructor parameters (not provider functions).
 - Unidirectional data flow:
   - Stateless screen composables take `UiState` and `onEvent: (Event) -> Unit`. A thin `XxxRoute` gets the ViewModel and collects with `collectAsStateWithLifecycle()`.
   - One ViewModel per screen, exposing one immutable `StateFlow<UiState>` built with `stateIn(viewModelScope, WhileSubscribed(5_000), initial)`. One-off effects (snackbar with Undo, navigate back) go through a `Channel` exposed as a `Flow`.

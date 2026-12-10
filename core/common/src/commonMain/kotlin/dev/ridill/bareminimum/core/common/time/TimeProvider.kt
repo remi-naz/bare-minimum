@@ -13,9 +13,8 @@ interface TimeProvider {
     fun timeZone(): TimeZone
 }
 
-class SystemTimeProvider(
-    private val clock: Clock = Clock.System,
-) : TimeProvider {
-    override fun now(): Instant = clock.now()
+/** Reads the system clock and zone. Tests use a fake [TimeProvider] instead. */
+class SystemTimeProvider : TimeProvider {
+    override fun now(): Instant = Clock.System.now()
     override fun timeZone(): TimeZone = TimeZone.currentSystemDefault()
 }
