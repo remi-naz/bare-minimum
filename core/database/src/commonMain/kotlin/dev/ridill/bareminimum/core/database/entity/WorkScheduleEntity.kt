@@ -1,10 +1,12 @@
 package dev.ridill.bareminimum.core.database.entity
 
 import androidx.room.ColumnInfo
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import androidx.room.Relation
 
 /** A schedule version (`work_schedule`). [effectiveFrom] is an ISO date. */
 @Entity(
@@ -45,4 +47,12 @@ data class WorkDayEntity(
     val endMinute: Int,
     @ColumnInfo(name = "break_minutes")
     val breakMinutes: Int,
+)
+
+/** A schedule version with its 7 weekdays. */
+data class ScheduleWithDays(
+    @Embedded
+    val schedule: WorkScheduleEntity,
+    @Relation(parentColumn = "id", entityColumn = "schedule_id")
+    val days: List<WorkDayEntity>,
 )
