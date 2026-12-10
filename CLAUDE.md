@@ -28,9 +28,9 @@ The docs are the source of truth. Read the relevant one before writing code, and
 - Multi-module. Every module applies a convention plugin from `build-logic` (`bareminimum.kmp.library`, `bareminimum.kmp.compose`, `bareminimum.room`, `bareminimum.koin`); do not copy target or Android settings into module scripts. New modules are added to `settings.gradle.kts` and depended on through `projects.*` accessors.
 - Modules (code in `src/commonMain/kotlin/dev/ridill/bareminimum/<module path>/`):
   - `shared`: `App()`, iOS `MainViewController`, the iOS `Shared` framework, `initKoin()` with `sharedModule` and `platformModule`, and the Navigation 3 shell (`navigation/`: `TopLevelDestination`, `NavigationState`, `Navigator`, `navSavedStateConfiguration`; `ui/BareMinimumApp`).
-  - `core:common` (dispatchers, `time/TimeProvider`), `core:model` (data classes), `core:domain` (`calc/` pure rules, repository interfaces), `core:database` (Room), `core:datastore` (Preferences), `core:designsystem` (theme and shared components).
+  - `core:common` (dispatchers, `time/TimeProvider`), `core:model` (data classes), `core:domain` (`calc/` pure rules, `repository/` interfaces, `usecase/`), `core:data` (repository implementations and mappers), `core:database` (Room entities and DAOs), `core:datastore` (Preferences, `SettingsDataSource`), `core:designsystem` (theme and shared components).
   - `feature:<name>:api` and `feature:<name>:impl` for `timer`, `timesheet`, `calendar`, `settings` (placeholder screens so far). The api module (`bareminimum.feature.api`) holds only `@Serializable` `NavKey` routes and an `xxxNavKeys()` serializer registration; the impl module (`bareminimum.feature.impl`) holds screens, ViewModels and `EntryProviderScope<NavKey>.xxxEntries()`. Features never depend on each other's impl or on `core:database`/`core:datastore` directly. The entry editor gets its own feature later.
-  - Repository implementations (Room and DataStore backed, with mappers) go in a data module behind the `core:domain` interfaces (planned).
+  - Repository implementations (Room and DataStore backed, with mappers) live in `core:data` behind the `core:domain` interfaces. Only `core:data` and `shared` depend on `core:database` and `core:datastore`.
 - Platform code (`androidMain`, `iosMain`) only for the database builder, the DataStore path, notifications and the share sheet.
 - Koin: each module declares its Koin module in a `di` package. Common definitions are included in `sharedModule`, platform ones (`expect`/`actual`, named `xxxPlatformModule`) in `platformModule`, both in `shared` (`dev.ridill.bareminimum.di`). `initKoin()` starts Koin once with `modules(sharedModule, platformModule)` (Android `BareMinimumApplication`, iOS the `configure` block of `MainViewController`). Always use the `xOf` DSL (`singleOf(::Impl) bind Interface::class`, `factoryOf`, `viewModelOf`), not `single { }` lambdas; when a definition needs a call with arguments, reference a small provider function (`singleOf(::provideDatabase)`). `KoinModulesVerifyTest` checks constructor parameters (not provider functions).
 - Unidirectional data flow:
@@ -69,7 +69,7 @@ The docs are the source of truth. Read the relevant one before writing code, and
 ## Testing
 
 - `commonTest`: all of `core:domain` calc (day attribution, overlaps, schedule versions, time zone cases), and ViewModels with fake repositories and a fake `TimeProvider`.
-- Repository tests against an in-memory Room database on Android host and iOS simulator tests.
+- Repository tests against an in-memory Room database in iOS simulator tests (`core/data/src/iosTest`).
 
 ## Workflow
 

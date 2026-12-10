@@ -10,7 +10,7 @@ BareMinimum is a personal work-hours tracker for Android and iOS, built with Com
 | [04-screens.md](04-screens.md) | Screens, navigation, states and user flows |
 | [design/README.md](design/README.md) | Visual design reference: the prototype, design tokens, and where it differs from the spec |
 
-Status: no feature code yet. The project has the Material 3 Expressive theme the multi-module setup (`build-logic` convention plugins and the core modules), Koin, and the Navigation 3 shell with four placeholder tabs; see [02-architecture.md](02-architecture.md#modules).
+Status: no feature code yet. The project has the Material 3 Expressive theme, the multi-module setup (`build-logic` convention plugins and the core modules), Koin, the Navigation 3 shell with four placeholder tabs, and the data foundation (domain rules in `core:domain` `calc`, Room DAOs, DataStore settings and repositories in `core:data`); see [02-architecture.md](02-architecture.md#modules) and [03-data-model.md](03-data-model.md).
 
 ## Decisions so far
 

@@ -1,0 +1,28 @@
+package dev.ridill.bareminimum.core.domain.calc
+
+import dev.ridill.bareminimum.core.model.WorkDay
+import dev.ridill.bareminimum.core.model.WorkSchedule
+import kotlinx.datetime.LocalDate
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+/** `(end - start) - break` on a working day, zero on a day off. Never negative. */
+fun WorkDay.expected(): Duration {
+    if (!isWorking) return Duration.ZERO
+    val span = (end.toSecondOfDay() - start.toSecondOfDay()).seconds
+    return (span - breakMinutes.minutes).coerceAtLeast(Duration.ZERO)
+}
+
+/**
+ * The schedule version in force on [date]: the one with the latest `effectiveFrom` on or before
+ * it. Null if every version starts later (or there are none).
+ */
+fun scheduleOn(date: LocalDate, schedules: List<WorkSchedule>): WorkSchedule? =
+    schedules
+        .filter { it.effectiveFrom <= date }
+        .maxByOrNull { it.effectiveFrom }
+
+/** Expected time on [date] from the version in force then. Zero when no version applies. */
+fun expectedOn(date: LocalDate, schedules: List<WorkSchedule>): Duration =
+    scheduleOn(date, schedules)?.days?.get(date.dayOfWeek)?.expected() ?: Duration.ZERO

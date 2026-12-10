@@ -5,6 +5,8 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import dev.ridill.bareminimum.core.database.dao.TimeEntryDao
+import dev.ridill.bareminimum.core.database.dao.WorkScheduleDao
 import dev.ridill.bareminimum.core.database.entity.TimeEntryEntity
 import dev.ridill.bareminimum.core.database.entity.WorkDayEntity
 import dev.ridill.bareminimum.core.database.entity.WorkScheduleEntity
@@ -21,6 +23,9 @@ import kotlin.coroutines.CoroutineContext
 )
 @ConstructedBy(BareMinimumDatabaseConstructor::class)
 abstract class BareMinimumDatabase : RoomDatabase() {
+    abstract fun timeEntryDao(): TimeEntryDao
+    abstract fun workScheduleDao(): WorkScheduleDao
+
     companion object {
         const val NAME = "bareminimum.db"
     }

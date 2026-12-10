@@ -46,6 +46,12 @@ data class PeriodSummary(            // a week or a month
     val worked: Duration,
     val expected: Duration,
 )
+
+data class UserSettings(             // DataStore preferences
+    val weekStart: DayOfWeek = DayOfWeek.MONDAY,
+    val remindClockInAfterMinutes: Int? = null,   // null = off
+    val remindClockOutAfterMinutes: Int? = null,
+)
 ```
 
 ## Database (Room)
@@ -90,7 +96,7 @@ Constraint: at most one row with `end_epoch_ms IS NULL AND deleted_at_epoch_ms I
 
 Primary key: (`schedule_id`, `day_of_week`). Every schedule has exactly 7 rows.
 
-On first launch, insert one schedule with `effective_from` = a fixed early date (for example 2000-01-01) and the default days from the spec.
+On first launch, insert one schedule with `effective_from` = 2000-01-01 (`ScheduleDefaults.EffectiveFrom`) and the default days from the spec (`ScheduleDefaults.days()`). `initKoin()` runs `InitializeAppDataUseCase` in the background, which does this when the table is empty and then purges soft-deleted entries. Until it finishes, no version applies and expected time is zero.
 
 **Editing the schedule:** if a version with `effective_from` = today exists, update it. Otherwise insert a new version effective from today. Past versions are never changed, so past expected hours stay correct.
 
@@ -98,28 +104,51 @@ On first launch, insert one schedule with `effective_from` = a fixed early date 
 
 | Key | Type | Default |
 |---|---|---|
-| `week_start` | DayOfWeek | Monday |
+| `week_start` | Int (ISO day number, 1 = Monday) | Monday |
 | `remind_clock_in_after_min` | Int? | null (off) |
 | `remind_clock_out_after_min` | Int? | null (off) |
 
-## Key DAO queries
+Read and written by `SettingsDataSource` in `core:datastore`. Missing or invalid values fall back to the defaults in `UserSettings`.
+
+## DAOs
+
+`TimeEntryDao` (reads skip soft-deleted rows):
 
 - `observeRunning(): Flow<TimeEntryEntity?>`
-- `observeEntriesBetween(fromDate, toDate): Flow<List<TimeEntryEntity>>` using `local_date`
-- `pagedDays(beforeDate, limit)` for history paging
-- `observeSchedules(): Flow<List<ScheduleWithDays>>` (few rows, load all and resolve in memory)
+- `observeBetween(fromDate, toDate): Flow<List<TimeEntryEntity>>` on `local_date`, both inclusive, ordered by start
+- `observeById(id)`, `observeEarliestDate(): Flow<String?>` (history pages back by date range until this date)
+- Transactions that keep at most one running entry: `insertKeepingOneRunning`, `updateKeepingOneRunning`, `stopRunning`, `restoreKeepingOneRunning`
+- `markDeleted(id, deletedAt)`, `purgeDeleted()`
+
+`WorkScheduleDao`:
+
+- `observeAll(): Flow<List<ScheduleWithDays>>` ordered by `effective_from` (few rows, load all and resolve in memory)
+- `saveVersion(effectiveFrom, days)`: updates the version with that date or inserts one, in a transaction
+- `insertIfEmpty(effectiveFrom, days)`: seeds the default schedule
+
+## Repositories
+
+Interfaces in `core:domain` (`repository` package), Room and DataStore implementations in `core:data`. Reads are `Flow`s of domain models, writes are `suspend`.
+
+- `TimeEntryRepository`: `observeRunning`, `observeEntriesBetween(from, toInclusive)`, `observeEntry(id)`, `observeEarliestDate`, `clockIn(start, zone, note)`, `clockOut(end)`, `addManual(start, end, zone, note, now)`, `update(entry, now)` (sets `editedAt`), `delete(id, now)` (soft), `restore(id)` (Undo), `purgeDeleted()`. Writes run `validateEntry` and throw `InvalidEntryException` with the blocking problems; overlap warnings are for the editor to show. A write that would leave two running entries throws `EntryAlreadyRunningException`. `local_date` is derived from the start in the entry's zone on every write.
+- `WorkScheduleRepository`: `observeSchedules`, `saveSchedule(days, today)` (all 7 days, each passing `validateWorkDay`, else `InvalidScheduleException`), `ensureDefaultSchedule()`.
+- `SettingsRepository`: `observeSettings`, `setWeekStart`, `setClockInReminder(minutes?)`, `setClockOutReminder(minutes?)`.
+- `InitializeAppDataUseCase` (`usecase` package): seeds the default schedule and purges soft-deleted entries on launch.
 
 ## Calculations (`core:domain`, `calc` package)
 
-All are pure functions with `now: Instant` passed in.
+All are pure functions with `now: Instant` passed in where it matters. Tests are in `core/domain/src/commonTest`.
 
-- **Entry duration**: `(end ?: now) - start`, never negative.
-- **Day attribution**: an entry belongs to `local_date` (start date in its own zone). An entry crossing midnight is counted whole on its start day.
-- **Worked per day**: merge the day's entry intervals so overlapping time is counted once, then sum.
-- **Expected per day**: find the schedule version with the latest `effective_from` that is on or before the date, then take that weekday's `expected`.
-- **Week range**: from the most recent `week_start` day on or before the date, 7 days.
-- **Difference**: `worked - expected`. Positive is overtime, negative is time remaining.
-- **Validation** returns typed problems: `EndBeforeStart`, `TooLong` (> 24 h), `StartsInFuture` (for running entries), `NoteTooLong`, and `Overlaps(entryId)` as a warning only.
+- **Entry duration** (`TimeEntry.duration(now)`): `(end ?: now) - start`, never negative.
+- **Day attribution** (`TimeEntry.attributedDate()`, `localDateOf(instant, zoneId)`): an entry belongs to the start date in its own zone, the same value stored in `local_date`. An entry crossing midnight is counted whole on its start day.
+- **Worked per day** (`workedTime(entries, now)`): merge the entry intervals so overlapping time is counted once, then sum. A running entry counts up to `now`.
+- **Expected per weekday** (`WorkDay.expected()`): `(end - start) - break` on a working day, zero on a day off, never negative.
+- **Expected per date** (`scheduleOn(date, schedules)`, `expectedOn(date, schedules)`): the schedule version with the latest `effective_from` on or before the date, then that weekday's expected time. Zero when no version applies.
+- **Week and month range** (`weekContaining(date, weekStart)`, `monthContaining(date)`): a `LocalDateRange`; the week starts on the most recent `week_start` day on or before the date and has 7 days.
+- **Summaries** (`summarizeDay(date, entries, schedules, now)`, `summarizePeriod(range, entries, schedules, now)`): `DaySummary` per date, including days with no entries, and the period totals. **Difference** is `worked - expected`: positive is overtime, negative is time remaining.
+- **Long-running entry** (`TimeEntry.isRunningTooLong(now)`): running for more than 16 hours.
+- **Validation** (`validateEntry(start, end, note, now, others, entryId)`) returns typed `EntryProblem`s: `EndBeforeStart`, `TooLong` (> 24 h, a running entry measured to now), `StartsInFuture` (running entries only), `NoteTooLong` (> 140 characters), and `Overlaps(entryId)` as a warning only (`blocksSave = false`, check with `canSave`). `validateWorkDay(day)` returns `WorkDayProblem`s: `EndNotAfterStart`, `NegativeBreak`, and `BreakTooLong` (a working day's break fills its whole span).
+- Limits and defaults live in `EntryRules` and `ScheduleDefaults`.
 
 ## CSV export format (Milestone 2)
 

@@ -1,0 +1,45 @@
+package dev.ridill.bareminimum.core.data.repository
+
+import dev.ridill.bareminimum.core.data.mapper.toEntity
+import dev.ridill.bareminimum.core.data.mapper.toModel
+import dev.ridill.bareminimum.core.database.dao.WorkScheduleDao
+import dev.ridill.bareminimum.core.domain.calc.ScheduleDefaults
+import dev.ridill.bareminimum.core.domain.calc.validateWorkDay
+import dev.ridill.bareminimum.core.domain.repository.InvalidScheduleException
+import dev.ridill.bareminimum.core.domain.repository.WorkScheduleRepository
+import dev.ridill.bareminimum.core.model.WorkDay
+import dev.ridill.bareminimum.core.model.WorkSchedule
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+
+/** [WorkScheduleRepository] backed by Room. */
+class OfflineWorkScheduleRepository(
+    private val dao: WorkScheduleDao,
+) : WorkScheduleRepository {
+
+    override fun observeSchedules(): Flow<List<WorkSchedule>> =
+        dao.observeAll().map { versions -> versions.map { it.toModel() } }
+
+    override suspend fun saveSchedule(days: Map<DayOfWeek, WorkDay>, today: LocalDate) {
+        val problems = DayOfWeek.entries.associateWith { day ->
+            days[day]?.let(::validateWorkDay)
+        }
+        val invalid = problems.filterValues { it == null || it.isNotEmpty() }
+        if (invalid.isNotEmpty()) {
+            throw InvalidScheduleException(invalid.mapValues { (_, value) -> value.orEmpty() })
+        }
+        dao.saveVersion(
+            effectiveFrom = today.toString(),
+            days = DayOfWeek.entries.map { day -> days.getValue(day).copy(dayOfWeek = day).toEntity() },
+        )
+    }
+
+    override suspend fun ensureDefaultSchedule() {
+        dao.insertIfEmpty(
+            effectiveFrom = ScheduleDefaults.EffectiveFrom.toString(),
+            days = ScheduleDefaults.days().values.map { it.toEntity() },
+        )
+    }
+}

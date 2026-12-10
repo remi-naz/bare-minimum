@@ -39,6 +39,7 @@ include(":core:designsystem")
 include(":core:database")
 include(":core:datastore")
 include(":core:domain")
+include(":core:data")
 
 include(":feature:timer:api")
 include(":feature:timer:impl")
