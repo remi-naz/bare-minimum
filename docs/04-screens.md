@@ -19,7 +19,7 @@ Four tabs, following the design (decided 2026-12-10, replacing the spec's three 
 | Calendar | Days off (scope open, design conflict 3) | `CalendarRoute` |
 | Settings | §5 Settings, with §4 Schedule pushed on top | `SettingsRoute`, `ScheduleRoute` |
 
-Routes are `@Serializable` `NavKey`s in each feature's api module. `EntryEditorRoute(entryId: Long?, date: String?)` (feature `entry`) is pushed on top of the selected tab: Timer opens it for an entry tap, Fix end time and Add manually; Timesheet will open it later the same way. Timer shows the Today screen (§1). Settings shows the Settings screen (§5), whose "Work schedule" row pushes `ScheduleRoute` (§4) onto the Settings tab's stack. Timesheet and Calendar show placeholder screens for now.
+Routes are `@Serializable` `NavKey`s in each feature's api module. `EntryEditorRoute(entryId: Long?, date: String?)` (feature `entry`) is pushed on top of the selected tab: Timer opens it for an entry tap, Fix end time and Add manually; Timesheet opens it for an entry tap and Add entry (with the selected day as `date`). Timer shows the Today screen (§1), Timesheet the History screen (§2). Settings shows the Settings screen (§5), whose "Work schedule" row pushes `ScheduleRoute` (§4) onto the Settings tab's stack. Calendar shows a placeholder screen for now.
 
 ## 1. Today (start destination)
 
@@ -84,6 +84,40 @@ Content:
 Interactions: tap an entry to edit it. Swipe an entry to delete it, with a snackbar Undo. Load older days as the list scrolls.
 
 Empty state: "No entries yet. Clock in on Today, or add time you already worked."
+
+Built 2026-12-10 (`feature/timesheet/impl`, package `history`, route `TimesheetRoute`, the Timesheet tab). How it works:
+- Layout follows the design's Timesheet tab: the title "Timesheet", a Week / Month segmented button, previous and next arrows around the range ("Dec 1 to 7, 2026", or "December 2026"), then a summary card, then the day list. Content is at most 600 dp wide and centred on wide windows. The design's Day range, drill-down and Export Excel are not built (design-only, and export is Milestone 2).
+- Summary card: "Worked" with the period total and "of 37h 30m", a `ProgressMeter`, and the difference as on Today ("2h 12m to go", "35m over", "Target met", or "No hours scheduled"). Expected is the whole period's schedule, including days still to come, as on Today's week meter.
+- Per-day bars (`DayBar`, below the summary in the same card): one per day of the period, the scheduled time as an outline and the worked time as a fill (ink below expected, primary once met, overtime in the error colour), all on one scale (the tallest day, at least 1 h). Weeks label each bar with its weekday ("Mo"), months label the 1st, 8th, 15th, 22nd and 29th. Each bar reads as "Monday, Dec 8: 6 hours 10 minutes of 7 hours 30 minutes". Tapping a bar selects that day (its label turns bold and primary) and scrolls the list to it.
+- Day list: from the end of the period (or today, if the period is the current one) back in time, newest first. Each day has a sticky header ("Monday, Dec 8", with the year when it is not the selected year; "6h 10m of 7h 30m", or only the worked time on a day with no hours) and a list card with its entries (`EntryRow`: times in the entry's own zone, "Running", "+1 day", note, "Edited by hand"). A day with hours scheduled and no entries shows "No time tracked"; days off with no entries are left out. The list never goes before the oldest entry.
+- Paging: the list starts with the selected period's days and loads 28 more days each time its end comes near (4 items from the bottom), until the oldest entry. Moving to another period starts over from that period.
+- Previous and next: previous is disabled once the period starts on or before the oldest entry; next is disabled at the current week or month. Switching Week and Month keeps the date being looked at (the month or week that contains it).
+- Live: totals recompute every second while an entry runs, every minute otherwise (so the day rolls over at midnight).
+- Add entry (an extended floating action button) opens the entry editor to add an entry on the selected day: the tapped bar's day, else today in the current period, else the period's last day. Tapping an entry opens the editor for it.
+- Swipe an entry from the end to delete it (an error-container background with a delete icon). It is soft-deleted, and the app's snackbar shows "Entry deleted" with **Undo** (long); Undo restores it, or says "Couldn’t restore the entry because another one is running." A failed delete shows "Couldn’t delete the entry. Try again." Screen readers get a "Delete entry" action on each row instead of the swipe.
+- Empty state: with no entries at all, the summary still shows the week's scheduled hours and the list is replaced by "No entries yet. Clock in on Today, or add time you already worked." A period with nothing to list shows "No time tracked in this period."
+
+UiState:
+```kotlin
+data class TimesheetUiState(
+    val isLoading: Boolean = true,
+    val periodType: PeriodType,             // WEEK or MONTH
+    val periodStart: LocalDate?,
+    val periodEnd: LocalDate?,
+    val canGoBack: Boolean,
+    val canGoForward: Boolean,
+    val worked: Duration,                   // the whole period
+    val expected: Duration,
+    val bars: List<DayBarUi>,               // date, worked, expected, isToday, isFuture
+    val barScale: Duration,
+    val days: List<HistoryDayUi>,           // date, worked, expected, entries: List<HistoryEntryUi>
+    val canLoadMore: Boolean,
+    val hasNoEntries: Boolean,
+    val selectedDate: LocalDate?,           // what Add entry prefills
+)
+sealed interface TimesheetEvent { SelectPeriodType(type), PreviousPeriod, NextPeriod, SelectDay(date), LoadMore, OpenEntry(id), AddEntry, DeleteEntry(id), UndoDelete(id) }
+sealed interface TimesheetEffect { OpenEntry(id), AddEntry(date), ScrollToDay(date), EntryDeleted(id), DeleteFailed, RestoreFailed }
+```
 
 ## 3. Entry editor
 
@@ -190,9 +224,9 @@ Milestone 2 adds:
 
 - `DurationText`: formats `Duration` as `5h 48m`, tabular figures.
 - `ProgressMeter`: worked vs expected bar with overtime segment.
-- `DayBar`: scheduled outline plus worked fill, used in History.
+- `DayBar`: scheduled outline plus worked fill, used in History. Built: ink fill below expected, primary once met, overtime in the error colour, drawn against a shared scale; a short stub for a day with nothing.
 - `EntryRow`: start, end or Running, duration, note, edited marker.
-- `EmptyState`: icon, message, optional action.
+- `EmptyState`: icon, message, optional action. Not built yet: Today and History show their empty messages in a list card.
 
 ## Accessibility
 

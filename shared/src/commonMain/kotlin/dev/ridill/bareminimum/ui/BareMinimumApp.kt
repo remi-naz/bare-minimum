@@ -38,7 +38,8 @@ import org.jetbrains.compose.resources.stringResource
  * navigation rail on wider windows, chosen from the window size class)
  * around a `NavDisplay` that shows the selected tab's back stack. The entry editor opens on top of
  * the selected tab, full screen on phones and as a dialog on wide windows. App-wide snackbars
- * (Undo after deleting an entry) show at the bottom of the content.
+ * (Undo after deleting an entry in the editor or with a swipe on Timesheet) show at the bottom of
+ * the content.
  */
 @Composable
 fun BareMinimumApp(modifier: Modifier = Modifier) {
@@ -53,7 +54,11 @@ fun BareMinimumApp(modifier: Modifier = Modifier) {
             onOpenEntry = { navigator.navigate(EntryEditorRoute(entryId = it)) },
             onAddEntry = { navigator.navigate(EntryEditorRoute()) },
         )
-        timesheetEntries()
+        timesheetEntries(
+            snackbarHostState = snackbarHostState,
+            onOpenEntry = { navigator.navigate(EntryEditorRoute(entryId = it)) },
+            onAddEntry = { navigator.navigate(EntryEditorRoute(date = it.toString())) },
+        )
         calendarEntries()
         settingsEntries(
             onOpenSchedule = { navigator.navigate(ScheduleRoute) },

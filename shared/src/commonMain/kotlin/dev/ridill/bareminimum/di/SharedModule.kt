@@ -8,6 +8,7 @@ import dev.ridill.bareminimum.core.domain.di.domainModule
 import dev.ridill.bareminimum.feature.entry.impl.di.entryModule
 import dev.ridill.bareminimum.feature.settings.impl.di.settingsModule
 import dev.ridill.bareminimum.feature.timer.impl.di.timerModule
+import dev.ridill.bareminimum.feature.timesheet.impl.di.timesheetModule
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -20,6 +21,7 @@ val sharedModule: Module = module {
         dataModule,
         domainModule,
         timerModule,
+        timesheetModule,
         settingsModule,
         entryModule,
     )

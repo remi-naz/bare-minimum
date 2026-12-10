@@ -1,4 +1,81 @@
 <resources>
     <string name="timesheet_title">Timesheet</string>
-    <string name="timesheet_placeholder">Your worked time by day, week and month. Coming soon.</string>
+    <string name="timesheet_period_week">Week</string>
+    <string name="timesheet_period_month">Month</string>
+    <string name="timesheet_previous_week">Previous week</string>
+    <string name="timesheet_next_week">Next week</string>
+    <string name="timesheet_previous_month">Previous month</string>
+    <string name="timesheet_next_month">Next month</string>
+    <!-- "Dec 1 to 7, 2026" -->
+    <string name="timesheet_range_same_month">%1$s %2$d to %3$d, %4$d</string>
+    <!-- "Nov 30 to Dec 6, 2026" -->
+    <string name="timesheet_range_same_year">%1$s %2$d to %3$s %4$d, %5$d</string>
+    <!-- "Dec 29, 2025 to Jan 4, 2026" -->
+    <string name="timesheet_range_across_years">%1$s %2$d, %3$d to %4$s %5$d, %6$d</string>
+    <!-- "December 2026" -->
+    <string name="timesheet_month_year">%1$s %2$d</string>
+    <string name="timesheet_worked">Worked</string>
+    <string name="timesheet_of_expected">of %1$s</string>
+    <string name="timesheet_to_go">%1$s to go</string>
+    <string name="timesheet_over">%1$s over</string>
+    <string name="timesheet_target_met">Target met</string>
+    <string name="timesheet_no_hours">No hours scheduled</string>
+    <!-- Spoken description of one bar: "Monday, Dec 8: 6 hours 10 minutes of 7 hours 30 minutes" -->
+    <string name="timesheet_bar_description">%1$s: %2$s of %3$s</string>
+    <string name="timesheet_bar_description_no_hours">%1$s: %2$s, no hours scheduled</string>
+    <!-- "Monday, Dec 8" -->
+    <string name="timesheet_day_header">%1$s, %2$s %3$d</string>
+    <!-- "Monday, Dec 8, 2025" for days in another year -->
+    <string name="timesheet_day_header_year">%1$s, %2$s %3$d, %4$d</string>
+    <string name="timesheet_today">Today</string>
+    <string name="timesheet_day_worked_of_expected">%1$s of %2$s</string>
+    <string name="timesheet_no_time_tracked">No time tracked</string>
+    <string name="timesheet_period_empty">No time tracked in this period.</string>
+    <string name="timesheet_empty">No entries yet. Clock in on Today, or add time you already worked.</string>
+    <string name="timesheet_add_entry">Add entry</string>
+    <string name="timesheet_delete_entry">Delete entry</string>
+    <string name="timesheet_entry_deleted">Entry deleted</string>
+    <string name="timesheet_undo">Undo</string>
+    <string name="timesheet_delete_failed">Couldn’t delete the entry. Try again.</string>
+    <string name="timesheet_restore_failed">Couldn’t restore the entry because another one is running.</string>
+
+    <string name="day_monday">Monday</string>
+    <string name="day_tuesday">Tuesday</string>
+    <string name="day_wednesday">Wednesday</string>
+    <string name="day_thursday">Thursday</string>
+    <string name="day_friday">Friday</string>
+    <string name="day_saturday">Saturday</string>
+    <string name="day_sunday">Sunday</string>
+    <!-- Two-letter weekday labels under the week's bars, as in the design. -->
+    <string name="day_narrow_monday">Mo</string>
+    <string name="day_narrow_tuesday">Tu</string>
+    <string name="day_narrow_wednesday">We</string>
+    <string name="day_narrow_thursday">Th</string>
+    <string name="day_narrow_friday">Fr</string>
+    <string name="day_narrow_saturday">Sa</string>
+    <string name="day_narrow_sunday">Su</string>
+    <string name="month_short_1">Jan</string>
+    <string name="month_short_2">Feb</string>
+    <string name="month_short_3">Mar</string>
+    <string name="month_short_4">Apr</string>
+    <string name="month_short_5">May</string>
+    <string name="month_short_6">Jun</string>
+    <string name="month_short_7">Jul</string>
+    <string name="month_short_8">Aug</string>
+    <string name="month_short_9">Sep</string>
+    <string name="month_short_10">Oct</string>
+    <string name="month_short_11">Nov</string>
+    <string name="month_short_12">Dec</string>
+    <string name="month_1">January</string>
+    <string name="month_2">February</string>
+    <string name="month_3">March</string>
+    <string name="month_4">April</string>
+    <string name="month_5">May</string>
+    <string name="month_6">June</string>
+    <string name="month_7">July</string>
+    <string name="month_8">August</string>
+    <string name="month_9">September</string>
+    <string name="month_10">October</string>
+    <string name="month_11">November</string>
+    <string name="month_12">December</string>
 </resources>
