@@ -195,7 +195,7 @@ Decisions needed (the design's choice is listed first):
 2. **Breaks.** Design: Pause/Resume records breaks inside an entry and subtracts them. Spec: a fixed unpaid break in the schedule, and gaps between entries. Adopting the design means a `time_break` table and changes to the worked-time calculation.
 3. **Days off.** Design has typed days off (public holiday, vacation, sick, personal) that can lower targets. The spec has none. Needs a `day_off` table and target rules.
 4. **Export format.** Design: Excel `.xlsx`. Spec: CSV. Writing xlsx in Kotlin Multiplatform needs a small writer (xlsx is a zip of XML, as the prototype does) or a library.
-5. **Navigation.** Design: 4 tabs (Timer, Timesheet, Calendar, Settings). Spec: 3 tabs (Today, History, Schedule) with Settings behind a gear.
+5. **Navigation.** Decided 2026-12-10: the design's 4 tabs (Timer, Timesheet, Calendar, Settings). The schedule lives under Settings. What Calendar shows is still tied to conflict 3.
 6. **Defaults.** Design: week starts Sunday and works Sunday to Thursday. Spec: Monday and Monday to Friday. Best taken from the device locale with the user able to change it.
 7. **Monthly target.** In the prototype's data but not in its UI. Decide whether months have a target or just show average per day.
 

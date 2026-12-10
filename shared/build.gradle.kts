@@ -24,6 +24,20 @@ kotlin {
             implementation(projects.core.designsystem)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
+            implementation(libs.androidx.lifecycle.viewmodelNavigation3)
+            implementation(libs.navigation3.runtime)
+            implementation(libs.navigation3.ui)
+            implementation(libs.kotlinx.serialization.core)
+            implementation(libs.compose.material3.adaptiveNavigationSuite)
+
+            implementation(projects.feature.timer.api)
+            implementation(projects.feature.timer.impl)
+            implementation(projects.feature.timesheet.api)
+            implementation(projects.feature.timesheet.impl)
+            implementation(projects.feature.calendar.api)
+            implementation(projects.feature.calendar.impl)
+            implementation(projects.feature.settings.api)
+            implementation(projects.feature.settings.impl)
         }
     }
 }

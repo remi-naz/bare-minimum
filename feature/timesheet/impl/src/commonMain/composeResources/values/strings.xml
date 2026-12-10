@@ -1,0 +1,4 @@
+<resources>
+    <string name="timesheet_title">Timesheet</string>
+    <string name="timesheet_placeholder">Your worked time by day, week and month. Coming soon.</string>
+</resources>

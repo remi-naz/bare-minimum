@@ -4,16 +4,22 @@ Material 3 Expressive, light and dark themes, following the system setting. Layo
 
 ## Navigation
 
-Bottom navigation with three destinations. The entry editor opens on top of any of them.
+Four tabs, following the design (decided 2026-12-10, replacing the spec's three tabs with Settings behind a gear). Each tab keeps its own back stack. Back pops the current tab's stack, then returns to Timer, then leaves the app. Phones show a short bottom bar; wide windows show a navigation rail. The entry editor opens on top of any tab.
 
 ```
-[ Today ]   [ History ]   [ Schedule ]
-     \           |
+[ Timer ]   [ Timesheet ]   [ Calendar ]   [ Settings ]
+     \            |
       '---> Entry editor (add / edit) <---'
-Schedule ---> Settings (gear icon, Milestone 2)
 ```
 
-Routes (type-safe, `@Serializable`): `Today`, `History`, `Schedule`, `EntryEditor(entryId: Long?, date: String?)`, `Settings`.
+| Tab | Covers | Route |
+|---|---|---|
+| Timer (start) | §1 Today | `TimerRoute` |
+| Timesheet | §2 History | `TimesheetRoute` |
+| Calendar | Days off (scope open, design conflict 3) | `CalendarRoute` |
+| Settings | §4 Schedule and §5 Settings | `SettingsRoute` |
+
+Routes are `@Serializable` `NavKey`s in each feature's api module. Planned: `EntryEditor(entryId: Long?, date: String?)`. All four tabs show placeholder screens for now.
 
 ## 1. Today (start destination)
 
