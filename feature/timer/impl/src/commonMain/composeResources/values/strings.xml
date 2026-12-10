@@ -17,6 +17,7 @@
     <string name="today_no_hours_today">No hours scheduled today</string>
     <string name="today_no_hours_week">No hours scheduled this week</string>
     <string name="today_entries_title">Today’s entries</string>
+    <string name="today_add_manually">Add manually</string>
     <string name="today_entries_empty">Clock in to start tracking.</string>
     <string name="today_long_running">Still clocked in since %1$s?</string>
     <string name="today_fix_end_time">Fix end time</string>

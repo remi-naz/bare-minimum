@@ -157,6 +157,22 @@ class TodayViewModelTest {
     }
 
     @Test
+    fun entryTapAndAddManuallyOpenTheEditor() = runTest {
+        val id = entries.add(at("2026-12-09", "09:00"), at("2026-12-09", "12:00"), zone)
+        val viewModel = viewModel()
+
+        val opened = async { viewModel.effects.first() }
+        viewModel.onEvent(TodayEvent.OpenEntry(id))
+        runCurrent()
+        assertEquals(TodayEffect.OpenEntry(id), opened.await())
+
+        val added = async { viewModel.effects.first() }
+        viewModel.onEvent(TodayEvent.AddEntry)
+        runCurrent()
+        assertEquals(TodayEffect.AddEntry, added.await())
+    }
+
+    @Test
     fun dayOffHasNoExpectedHours() = runTest {
         time.current = at("2026-12-12", "10:00") // Saturday
 
