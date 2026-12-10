@@ -21,3 +21,7 @@ fun monthContaining(date: LocalDate): LocalDateRange {
     val end = start.plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY)
     return start..end
 }
+
+/** The seven weekdays in order, starting with [weekStart]. */
+fun daysOfWeekFrom(weekStart: DayOfWeek): List<DayOfWeek> =
+    List(7) { offset -> DayOfWeek.entries[(weekStart.ordinal + offset) % 7] }

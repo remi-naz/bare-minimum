@@ -70,4 +70,16 @@ class SchedulesTest {
         assertEquals(Duration.ZERO, expectedOn(LocalDate(2026, 12, 8), schedules))
         assertEquals(Duration.ZERO, expectedOn(LocalDate(2026, 12, 8), emptyList()))
     }
+
+    @Test
+    fun weeklyExpectedSumsTheDays() {
+        assertEquals(37.hours + 30.minutes, weeklyExpected(ScheduleDefaults.days()))
+
+        val shorterFridays = ScheduleDefaults.days() +
+            (DayOfWeek.FRIDAY to workDay(DayOfWeek.FRIDAY, "09:00", "13:00", breakMinutes = 0))
+        assertEquals(34.hours, weeklyExpected(shorterFridays))
+
+        val allOff = DayOfWeek.entries.associateWith { workDay(it, isWorking = false) }
+        assertEquals(Duration.ZERO, weeklyExpected(allOff))
+    }
 }

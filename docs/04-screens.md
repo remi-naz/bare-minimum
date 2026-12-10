@@ -17,9 +17,9 @@ Four tabs, following the design (decided 2026-12-10, replacing the spec's three 
 | Timer (start) | §1 Today | `TimerRoute` |
 | Timesheet | §2 History | `TimesheetRoute` |
 | Calendar | Days off (scope open, design conflict 3) | `CalendarRoute` |
-| Settings | §4 Schedule and §5 Settings | `SettingsRoute` |
+| Settings | §5 Settings, with §4 Schedule pushed on top | `SettingsRoute`, `ScheduleRoute` |
 
-Routes are `@Serializable` `NavKey`s in each feature's api module. Planned: `EntryEditor(entryId: Long?, date: String?)`. Timer shows the Today screen (§1). Timesheet, Calendar and Settings show placeholder screens for now.
+Routes are `@Serializable` `NavKey`s in each feature's api module. Planned: `EntryEditor(entryId: Long?, date: String?)`. Timer shows the Today screen (§1). Settings shows the Settings screen (§5), whose "Work schedule" row pushes `ScheduleRoute` (§4) onto the Settings tab's stack. Timesheet and Calendar show placeholder screens for now.
 
 ## 1. Today (start destination)
 
@@ -114,9 +114,38 @@ Content:
 
 Validation: end must be after start, break shorter than the working span.
 
-## 5. Settings (Milestone 2)
+Built 2026-12-10 (`feature/settings/impl`, package `schedule`, route `ScheduleRoute`). How it works:
+- Opens from the "Work schedule" row on the Settings tab, pushed on the Settings tab's stack. A top app bar has Back and **Save**; Save is enabled only when something changed and every row is valid.
+- Starts from the schedule version in force today (`scheduleOn`). Edits are a draft in the ViewModel until saved. Save calls `saveSchedule(days, today)`, which updates today's version or inserts one effective today, so past days keep their hours. Then the editor closes and the Settings summary and the Today meters update from the stored schedule.
+- Rows (in a list card, ordered from the week start with `daysOfWeekFrom`): the weekday, its resulting hours ("7h 30m") or "Day off", and a switch. The whole header row toggles the day (role Switch, at least 56 dp). Below it, on working days: Start and End (tap opens a 24-hour Material time picker dialog) and Break in minutes (number field, digits only, at most 3; empty counts as 0).
+- Problems from `validateWorkDay` show under the row in the error colour, and the fields involved get an error outline: "End must be after start.", "Break must be shorter than the working time." A day switched off keeps its times; if they are out of order the fields stay visible so they can be fixed (the repository checks the times of every day).
+- Below the rows: "Total per week" (`weeklyExpected`), the "Copy Monday to all weekdays" button (copies Monday's switch, times and break to Tuesday to Friday; the weekend is untouched), and the footnote.
+- Back (arrow or system back) with unsaved changes asks "Discard changes?" (Discard, Keep editing). A failed save shows a snackbar "Couldn’t save the schedule. Try again." and keeps the edits.
+- Times are 24-hour (`09:00`), as on Today. The design's flat daily and weekly targets, keypad sheet and 12-hour setting are not built (design conflict 1).
 
-- First day of week.
+UiState:
+```kotlin
+data class ScheduleUiState(
+    val isLoading: Boolean = true,
+    val days: List<ScheduleDayUi>,   // dayOfWeek, isWorking, start, end, breakText, expected, problems; showTimes
+    val weekTotal: Duration,
+    val hasChanges: Boolean,
+    val isSaving: Boolean,
+    val showDiscardDialog: Boolean,
+) { val canSave: Boolean }           // hasChanges, no problems, not saving
+sealed interface ScheduleEvent { SetWorking(day, on), SetStart(day, time), SetEnd(day, time), SetBreak(day, text), CopyMondayToWeekdays, Save, Back, ConfirmDiscard, DismissDiscard }
+sealed interface ScheduleEffect { Close, SaveFailed }
+```
+
+## 5. Settings
+
+The Settings tab's start screen. Built 2026-12-10 (`feature/settings/impl`, package `home`, route `SettingsRoute`) with the Milestone 1 parts:
+- Title "Settings", then sections with small uppercase headers, as in the design's Settings tab.
+- **Work hours**: a "Work schedule" row with a summary of the version in force today, "37h 30m a week · 5 working days" (or "No working days"), and a chevron. Tapping it opens Schedule (§4).
+- **Week**: "Week starts on" with a chip per weekday (single choice, read as radio buttons). Saved with `setWeekStart`; it reorders the schedule rows and changes the week used on Today.
+- State: `SettingsUiState(isLoading, weekStart, workingDays, weeklyExpected)`; events `SetWeekStart(day)`, `OpenSchedule`; effect `OpenSchedule`.
+
+Milestone 2 adds:
 - Reminders: remind to clock in N minutes after scheduled start; remind to clock out N minutes after scheduled end.
 - Export CSV for a date range (share sheet).
 - About and version.

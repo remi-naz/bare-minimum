@@ -181,7 +181,7 @@ Typography (Geist and Geist Mono) is not wired into the theme yet.
 | Today screen (04 §1) | Timer tab | Matches in purpose. Design adds date browsing, pause/resume, projected finish times, HH:MM:SS display. Built 2026-12-10 with the design's card layout and the spec's behaviour, order and `5h 48m` format; see 04 §1 for the differences. |
 | History (04 §2) | Timesheet tab | Matches in purpose. Design adds a Day range and drill-down; week chart and per-day rows match. |
 | Entry editor (04 §3) | Edit entry sheet | Matches, plus breaks; lacks note, validation messages, overlap warning, undo. |
-| Schedule (04 §4) | Settings → Target hours, Working days, Week start | Different model (flat targets instead of per-weekday times). |
+| Schedule (04 §4) | Settings → Target hours, Working days, Week start | Different model (flat targets instead of per-weekday times). Built 2026-12-10 to the spec: per-weekday start, end and break in an editor opened from Settings; week start chips on the Settings tab as in the design. Conflict 1 still open. |
 | Settings (04 §5) | Settings tab | Design has week start and time format; reminders and CSV export are not designed. |
 | Not in spec | Calendar tab and day-off types | New feature. Answers spec open question 3 (paid days off). |
 | F6 CSV export | Export Excel (.xlsx) | Different format. |

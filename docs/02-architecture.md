@@ -21,7 +21,7 @@ Keep the list short. Each one earns its place:
 | Design system | Compose Material 3 (Material 3 Expressive components and theming) | The chosen design system; see `docs/design/README.md`. |
 | Async | `kotlinx-coroutines` | `Flow` and `StateFlow` throughout. |
 | State holders | `androidx.lifecycle` ViewModel (already in the template) | Multiplatform ViewModel with `viewModelScope`. |
-| Navigation | Navigation 3: `androidx.navigation3:navigation3-runtime`, JetBrains `navigation3-ui` (`NavDisplay`), `androidx.lifecycle:lifecycle-viewmodel-navigation3`, `kotlinx-serialization-core` | Back stack owned by the app as plain state; `@Serializable` route keys; each feature contributes its own entries. Chosen 2026-12-09 in place of Navigation Compose. |
+| Navigation | Navigation 3: `androidx.navigation3:navigation3-runtime`, JetBrains `navigation3-ui` (`NavDisplay`), `androidx.lifecycle:lifecycle-viewmodel-navigation3`, `kotlinx-serialization-core`, JetBrains `navigationevent-compose` (`NavigationBackHandler`) | Back stack owned by the app as plain state; `@Serializable` route keys; each feature contributes its own entries. Chosen 2026-12-09 in place of Navigation Compose. Screens that intercept system back (the schedule editor's unsaved-changes prompt) use `NavigationBackHandler`; Compose Multiplatform 1.13 no longer provides `androidx.compose.ui.backhandler.BackHandler`. |
 | Adaptive navigation | Compose Material 3 adaptive navigation suite | `NavigationSuiteScaffold` picks a short bottom bar or a wide rail from the window size class. |
 | Dependency injection | Koin | No code generation, works in common code. |
 | Settings | DataStore Preferences (KMP) | Week start day, reminder options. |
@@ -95,13 +95,15 @@ Built 2026-12-10. Interfaces in `core:domain` (`repository`), implementations in
 feature/timer/           Clock in/out, today and week totals (spec "Today")
 feature/timesheet/       Day-grouped history, week and month summaries (spec "History")
 feature/calendar/        Month view (scope open, see docs/design/README.md)
-feature/settings/        Work schedule (spec "Schedule"), week start, reminders and export (Milestone 2)
+feature/settings/        Settings tab and work schedule editor (spec "Schedule"), week start; reminders and export (Milestone 2)
 feature/entry/           Add / edit entry editor (planned)
 ```
 
 The api module holds only route keys. The impl module holds its screen composables, `XxxRoute`, ViewModel, UI state and events, its Koin module (`di/`) and its navigation entries.
 
 Timer (built 2026-12-10), in `feature/timer/impl/.../today/`: `TodayUiState` (with `TodayEvent`, `TodayEffect`), `TodayViewModel`, `TodayScreen` (stateless, with previews for loading, first launch, running, dark, overtime, day off and long running) and `TodayRoute`. `timerEntries(onOpenEntry)` takes the callback that will open the entry editor; the shell passes a no-op until the editor exists. Shared pieces live in `core:designsystem` `component/`: `DurationText` (plus `formatDuration` and `speakDuration`), `ProgressMeter` and `EntryRow`; the design system's strings are in its own `Res` (`dev.ridill.bareminimum.core.designsystem.generated.resources`).
+
+Settings (built 2026-12-10), in `feature/settings/impl/`: `home/` (`SettingsUiState`, `SettingsViewModel`, `SettingsScreen` with `SettingsHomeRoute`) for the tab's start screen, and `schedule/` (`ScheduleUiState`, `ScheduleViewModel`, `ScheduleScreen` with `ScheduleEditorRoute`) for the schedule editor; `ui/DayNames.kt` has weekday names and the `09:00` time format. The api module has `SettingsRoute` and `ScheduleRoute`. `settingsEntries(onOpenSchedule, onBack)` takes the navigation callbacks; the shell passes `navigator.navigate(ScheduleRoute)` and `navigator::goBack`. `settingsModule` declares both ViewModels with `viewModelOf`. The ViewModel tests use fakes in the module's `commonTest` (a copy of the Timer tests' fakes; a shared test module can replace them later).
 
 ## Layers and data flow
 

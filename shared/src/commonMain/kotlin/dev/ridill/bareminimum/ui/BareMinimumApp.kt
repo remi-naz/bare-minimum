@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import dev.ridill.bareminimum.feature.calendar.impl.navigation.calendarEntries
+import dev.ridill.bareminimum.feature.settings.api.ScheduleRoute
 import dev.ridill.bareminimum.feature.settings.impl.navigation.settingsEntries
 import dev.ridill.bareminimum.feature.timer.impl.navigation.timerEntries
 import dev.ridill.bareminimum.feature.timesheet.impl.navigation.timesheetEntries
@@ -34,7 +35,10 @@ fun BareMinimumApp(modifier: Modifier = Modifier) {
         timerEntries(onOpenEntry = {})
         timesheetEntries()
         calendarEntries()
-        settingsEntries()
+        settingsEntries(
+            onOpenSchedule = { navigator.navigate(ScheduleRoute) },
+            onBack = navigator::goBack,
+        )
     }
 
     NavigationSuiteScaffold(
