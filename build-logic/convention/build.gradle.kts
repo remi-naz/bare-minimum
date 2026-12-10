@@ -44,5 +44,13 @@ gradlePlugin {
             id = libs.plugins.bareminimum.koin.get().pluginId
             implementationClass = "KoinConventionPlugin"
         }
+        register("featureApi") {
+            id = libs.plugins.bareminimum.feature.api.get().pluginId
+            implementationClass = "FeatureApiConventionPlugin"
+        }
+        register("featureImpl") {
+            id = libs.plugins.bareminimum.feature.impl.get().pluginId
+            implementationClass = "FeatureImplConventionPlugin"
+        }
     }
 }

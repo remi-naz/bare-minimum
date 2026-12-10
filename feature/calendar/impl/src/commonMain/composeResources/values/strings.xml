@@ -1,0 +1,4 @@
+<resources>
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_placeholder">Your month at a glance. Coming soon.</string>
+</resources>

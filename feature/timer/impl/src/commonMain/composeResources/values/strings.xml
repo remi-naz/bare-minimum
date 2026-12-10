@@ -1,0 +1,4 @@
+<resources>
+    <string name="timer_title">Timer</string>
+    <string name="timer_placeholder">Clock in and out, and see today and this week. Coming soon.</string>
+</resources>
