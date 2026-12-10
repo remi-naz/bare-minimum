@@ -48,4 +48,18 @@ class PeriodsTest {
         assertEquals(LocalDate(2026, 12, 31), monthContaining(date).endInclusive)
         assertEquals(LocalDate(2028, 2, 29), monthContaining(LocalDate(2028, 2, 10)).endInclusive)
     }
+
+    @Test
+    fun daysOfWeekStartWithTheWeekStart() {
+        assertEquals(DayOfWeek.entries, daysOfWeekFrom(DayOfWeek.MONDAY))
+        assertEquals(
+            listOf(
+                DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
+                DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY,
+            ),
+            daysOfWeekFrom(DayOfWeek.SUNDAY),
+        )
+        assertEquals(DayOfWeek.SATURDAY, daysOfWeekFrom(DayOfWeek.SATURDAY).first())
+        assertEquals(DayOfWeek.FRIDAY, daysOfWeekFrom(DayOfWeek.SATURDAY).last())
+    }
 }

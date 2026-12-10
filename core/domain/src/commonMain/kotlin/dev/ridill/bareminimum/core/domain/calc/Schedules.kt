@@ -2,6 +2,7 @@ package dev.ridill.bareminimum.core.domain.calc
 
 import dev.ridill.bareminimum.core.model.WorkDay
 import dev.ridill.bareminimum.core.model.WorkSchedule
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -26,3 +27,7 @@ fun scheduleOn(date: LocalDate, schedules: List<WorkSchedule>): WorkSchedule? =
 /** Expected time on [date] from the version in force then. Zero when no version applies. */
 fun expectedOn(date: LocalDate, schedules: List<WorkSchedule>): Duration =
     scheduleOn(date, schedules)?.days?.get(date.dayOfWeek)?.expected() ?: Duration.ZERO
+
+/** Expected time for a whole week of [days]: the sum of each day's [expected]. */
+fun weeklyExpected(days: Map<DayOfWeek, WorkDay>): Duration =
+    days.values.fold(Duration.ZERO) { total, day -> total + day.expected() }
