@@ -14,12 +14,12 @@ The docs are the source of truth. Read the relevant one before writing code, and
 - Milestone 1 (core loop): F1 work schedule, F2 clock in/out, F3 today and week totals, F4 edit/add/delete entries, F5 day-grouped history.
 - Milestone 2: F6 CSV export, F7 reminders, month summary, home screen widget (Android first), Settings screen.
 - Not in v1: accounts, sync, multiple devices, projects, clients, tags, billing, teams, desktop or web. Do not add them, and do not block them in the architecture either.
-- Design-only features (pause/resume breaks, typed days off, Excel export, 4 tabs, flat targets) are open conflicts. Do not build them until the person decides; see "Gaps and conflicts" in `docs/design/README.md`.
+- Navigation follows the design's 4 tabs (Timer, Timesheet, Calendar, Settings), decided 2026-12-10. The other design-only features (pause/resume breaks, typed days off, Excel export, flat targets) are open conflicts. Do not build them until the person decides; see "Gaps and conflicts" in `docs/design/README.md`.
 
 ## Stack
 
 - Kotlin Multiplatform libraries only. Confirmed: Room (KMP, bundled SQLite, KSP) for storage, Compose Multiplatform for UI, Koin for DI.
-- Also: `kotlin.time` (`Instant`, `Clock`) with `kotlinx-datetime`, `kotlinx-coroutines`, `androidx.lifecycle` ViewModel, Navigation 3 (multiplatform, `@Serializable` route keys; not added yet), DataStore Preferences, `kotlin-test` and `kotlinx-coroutines-test`.
+- Also: `kotlin.time` (`Instant`, `Clock`) with `kotlinx-datetime`, `kotlinx-coroutines`, `androidx.lifecycle` ViewModel, Navigation 3 (`androidx.navigation3` runtime, JetBrains `navigation3-ui`, `lifecycle-viewmodel-navigation3`, `@Serializable` route keys), Material 3 adaptive navigation suite, DataStore Preferences, `kotlin-test` and `kotlinx-coroutines-test`.
 - No network stack unless a real need appears.
 - Versions only in `gradle/libs.versions.toml`; pick the latest stable release compatible with the current Kotlin version.
 
@@ -27,9 +27,9 @@ The docs are the source of truth. Read the relevant one before writing code, and
 
 - Multi-module. Every module applies a convention plugin from `build-logic` (`bareminimum.kmp.library`, `bareminimum.kmp.compose`, `bareminimum.room`, `bareminimum.koin`); do not copy target or Android settings into module scripts. New modules are added to `settings.gradle.kts` and depended on through `projects.*` accessors.
 - Modules (code in `src/commonMain/kotlin/dev/ridill/bareminimum/<module path>/`):
-  - `shared`: `App()`, iOS `MainViewController`, the iOS `Shared` framework, `initKoin()` with `sharedModule` and `platformModule`. Later the Navigation 3 shell.
+  - `shared`: `App()`, iOS `MainViewController`, the iOS `Shared` framework, `initKoin()` with `sharedModule` and `platformModule`, and the Navigation 3 shell (`navigation/`: `TopLevelDestination`, `NavigationState`, `Navigator`, `navSavedStateConfiguration`; `ui/BareMinimumApp`).
   - `core:common` (dispatchers, `time/TimeProvider`), `core:model` (data classes), `core:domain` (`calc/` pure rules, repository interfaces), `core:database` (Room), `core:datastore` (Preferences), `core:designsystem` (theme and shared components).
-  - `feature:*` (planned): `tracker` (Today), `history`, `entry` (editor), `schedule`, `settings`. Features never depend on each other or on `core:database`/`core:datastore` directly.
+  - `feature:<name>:api` and `feature:<name>:impl` for `timer`, `timesheet`, `calendar`, `settings` (placeholder screens so far). The api module (`bareminimum.feature.api`) holds only `@Serializable` `NavKey` routes and an `xxxNavKeys()` serializer registration; the impl module (`bareminimum.feature.impl`) holds screens, ViewModels and `EntryProviderScope<NavKey>.xxxEntries()`. Features never depend on each other's impl or on `core:database`/`core:datastore` directly. The entry editor gets its own feature later.
   - Repository implementations (Room and DataStore backed, with mappers) go in a data module behind the `core:domain` interfaces (planned).
 - Platform code (`androidMain`, `iosMain`) only for the database builder, the DataStore path, notifications and the share sheet.
 - Koin: each module declares its Koin module in a `di` package. Common definitions are included in `sharedModule`, platform ones (`expect`/`actual`, named `xxxPlatformModule`) in `platformModule`, both in `shared` (`dev.ridill.bareminimum.di`). `initKoin()` starts Koin once with `modules(sharedModule, platformModule)` (Android `BareMinimumApplication`, iOS the `configure` block of `MainViewController`). Always use the `xOf` DSL (`singleOf(::Impl) bind Interface::class`, `factoryOf`, `viewModelOf`), not `single { }` lambdas; when a definition needs a call with arguments, reference a small provider function (`singleOf(::provideDatabase)`). `KoinModulesVerifyTest` checks constructor parameters (not provider functions).
@@ -61,7 +61,7 @@ The docs are the source of truth. Read the relevant one before writing code, and
 
 - Material 3 Expressive, light and dark themes following the system setting. Wrap screens in `BareMinimumTheme`.
 - Use theme roles (`MaterialTheme.colorScheme`, `MaterialTheme.shapes`, `MaterialTheme.extendedColors`), never raw colours or radii in feature code. Do not redesign the visual design; the prototype is being revised in Claude Design.
-- Spec navigation: bottom bar with Today (start), History, Schedule; the entry editor opens on top; Settings sits behind a gear (Milestone 2).
+- Navigation: 4 tabs, Timer (start), Timesheet, Calendar, Settings, each with its own back stack; back leaves a tab's stack, then returns to Timer, then exits. `NavigationSuiteScaffold` shows a short bottom bar on phones and a rail on wide windows. The entry editor opens on top. A new route is a `NavKey` in the feature's api module, registered in its `xxxNavKeys()`.
 - Layouts adapt to phone and tablet widths with window size classes. The entry editor is full screen on phones and a dialog on wide screens.
 - Accessibility: touch targets at least 48 dp, durations have spoken descriptions ("5 hours 48 minutes"), the live timer announces only on clock in and out, and colour is never the only signal.
 - Every screen has Compose previews for its states, including loading and empty states.

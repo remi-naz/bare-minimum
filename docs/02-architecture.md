@@ -21,7 +21,8 @@ Keep the list short. Each one earns its place:
 | Design system | Compose Material 3 (Material 3 Expressive components and theming) | The chosen design system; see `docs/design/README.md`. |
 | Async | `kotlinx-coroutines` | `Flow` and `StateFlow` throughout. |
 | State holders | `androidx.lifecycle` ViewModel (already in the template) | Multiplatform ViewModel with `viewModelScope`. |
-| Navigation | Navigation 3 (multiplatform) | Back stack owned by the app as plain state; `@Serializable` route keys; each feature contributes its own entries. Chosen 2026-12-09 in place of Navigation Compose. Not added yet. |
+| Navigation | Navigation 3: `androidx.navigation3:navigation3-runtime`, JetBrains `navigation3-ui` (`NavDisplay`), `androidx.lifecycle:lifecycle-viewmodel-navigation3`, `kotlinx-serialization-core` | Back stack owned by the app as plain state; `@Serializable` route keys; each feature contributes its own entries. Chosen 2026-12-09 in place of Navigation Compose. |
+| Adaptive navigation | Compose Material 3 adaptive navigation suite | `NavigationSuiteScaffold` picks a short bottom bar or a wide rail from the window size class. |
 | Dependency injection | Koin | No code generation, works in common code. |
 | Settings | DataStore Preferences (KMP) | Week start day, reminder options. |
 | Tests | `kotlin-test`, `kotlinx-coroutines-test` | Already set up in `commonTest`. |
@@ -32,7 +33,7 @@ Not used on purpose: a network stack. Add one only when a real need appears.
 
 ```
 build-logic/convention   Convention plugins (Gradle included build)
-shared                   App(), MainViewController, iOS "Shared" framework; depends on every core module
+shared                   App(), MainViewController, iOS "Shared" framework, Navigation 3 shell; depends on every core and feature module
 core/
   common                 DispatcherProvider; time/TimeProvider (the only place that reads Clock.System)
   model                  Plain data classes: TimeEntry, WorkDay, WorkSchedule, DaySummary, PeriodSummary
@@ -40,10 +41,14 @@ core/
   database               Room database, entities, DAOs, platform databaseBuilder()
   datastore              Preferences DataStore, platform createPreferencesDataStore()
   designsystem           BareMinimumTheme and shared components (see docs/design/README.md)
-feature/                 Planned: one module per screen (tracker, history, entry, schedule, settings)
+feature/
+  timer/api, timer/impl            Timer tab (spec: Today)
+  timesheet/api, timesheet/impl    Timesheet tab (spec: History)
+  calendar/api, calendar/impl      Calendar tab (days off; scope still open)
+  settings/api, settings/impl      Settings tab (work schedule, week start, later reminders and export)
 ```
 
-Dependencies point one way: `shared` → `feature:*` → `core:domain` → `core:model`, `core:common`. Data modules (`core:database`, `core:datastore`) are used only by repository implementations, never by feature UI. Features never depend on each other; the app shell connects them through navigation.
+Dependencies point one way: `shared` → `feature:*` → `core:domain` → `core:model`, `core:common`. Data modules (`core:database`, `core:datastore`) are used only by repository implementations, never by feature UI. Feature impl modules never depend on each other; a feature that needs to open another depends only on that feature's api module (its route keys). The app shell connects them through navigation.
 
 Every module's code lives in `src/commonMain/kotlin/dev/ridill/bareminimum/<path>/`, where `<path>` is the module path, for example `core/database`. Platform code (`androidMain`, `iosMain`) is limited to: database builder (file path), DataStore file path, notifications (Milestone 2), share sheet for CSV export.
 
@@ -55,6 +60,8 @@ Every module's code lives in `src/commonMain/kotlin/dev/ridill/bareminimum/<path
 | `bareminimum.kmp.compose` | `bareminimum.kmp.library`, Compose Multiplatform, Compose compiler | Compose runtime, foundation, Material 3, UI, resources, previews; Android resources on |
 | `bareminimum.room` | `bareminimum.kmp.library`, KSP, Room | Room runtime (`api`), bundled SQLite driver, Room compiler for every target, schemas exported to `schemas/` |
 | `bareminimum.koin` | `bareminimum.kmp.library` | Koin core through the BOM, `koin-test` in `commonTest` |
+| `bareminimum.feature.api` | `bareminimum.kmp.library`, Kotlin serialization | `navigation3-runtime` and `kotlinx-serialization-core` as `api` |
+| `bareminimum.feature.impl` | `bareminimum.kmp.compose` | The sibling `:api` module (`api`), `core:designsystem`, `core:domain`, `navigation3-runtime`, lifecycle ViewModel and runtime Compose; Compose resources in `<namespace>.generated.resources` (every impl module is named `impl`) |
 
 A new module needs a `build.gradle.kts` with one plugin alias (`alias(libs.plugins.bareminimum.kmp.library)`) and an `include(":core:xyz")` line in `settings.gradle.kts`. Module dependencies use type-safe accessors (`projects.core.model`).
 
@@ -65,22 +72,33 @@ A new module needs a `build.gradle.kts` with one plugin alias (`alias(libs.plugi
 - A new core or feature module applies `bareminimum.koin`, declares its Koin module and is included in `sharedModule` (or its platform part in `platformModule`).
 - Use the `xOf` DSL wherever possible (`singleOf(::Impl) bind Interface::class`, `factoryOf`, `viewModelOf(::XxxViewModel)`), not `single { }` lambdas. When a definition needs a call with arguments, reference a small provider function, as `databaseModule` does with `singleOf(::provideDatabase)`. The `KoinModulesVerifyTest` host test checks constructor parameters, but cannot see `get()` calls inside a lambda.
 
+### Navigation (Navigation 3)
+
+Built 2026-12-10. Code in `shared` (`dev.ridill.bareminimum.navigation` and `.ui`):
+
+- `TopLevelDestination`: the four tabs in order (route, label, icon). `Timer` is the start tab.
+- `NavigationState` (from `rememberNavigationState()`): one `NavBackStack` per tab plus the selected tab, saved across configuration changes and process death. The visible entries are the start tab's stack, then the selected tab's stack ("exit through home"). Each stack has its own saveable-state and ViewModel-store decorators, so a hidden tab keeps its state and a ViewModel is scoped to its entry.
+- `Navigator`: `navigate(route)` selects a tab, or pushes onto the selected tab's stack; `goBack()` pops the selected stack, then returns to the start tab. At the root of the start tab the system handles back (the app closes on Android).
+- `navSavedStateConfiguration`: a `SerializersModule` with every `NavKey`. iOS has no reflection, so each feature api module exposes `PolymorphicModuleBuilder<NavKey>.xxxNavKeys()` and the shell calls it.
+- `BareMinimumApp`: `NavigationSuiteScaffold` (M3 Expressive `NavigationSuiteItem`s) around a `NavDisplay` built from each feature's `xxxEntries()`.
+
+Adding a feature: create `feature/<name>/api` and `feature/<name>/impl` with the two convention plugins, include both in `settings.gradle.kts`, add the dependencies to `shared`, call `<name>NavKeys()` in `navSavedStateConfiguration` and `<name>Entries()` in `BareMinimumApp`. `NavigatorTest` covers tab switching and back.
+
 ### Planned next
 
-- Navigation 3 shell: each feature exposes its route keys and entry provider; the app builds the `NavDisplay` from them.
 - Repository implementations (Room and DataStore backed) in a data module, behind the interfaces in `core:domain`.
 
-### Packages inside a feature module (planned)
+### Inside a feature
 
 ```
-feature/tracker/         Today screen: clock in/out, today and week totals
-feature/history/         Day-grouped history, week and month summaries
-feature/entry/           Add / edit entry editor
-feature/schedule/        Weekday work-hours settings
-feature/settings/        Week start, reminders, export (Milestone 2)
+feature/timer/           Clock in/out, today and week totals (spec "Today")
+feature/timesheet/       Day-grouped history, week and month summaries (spec "History")
+feature/calendar/        Month view (scope open, see docs/design/README.md)
+feature/settings/        Work schedule (spec "Schedule"), week start, reminders and export (Milestone 2)
+feature/entry/           Add / edit entry editor (planned)
 ```
 
-Each holds its screen composables, `XxxRoute`, ViewModel, UI state and events, and its navigation entries.
+The api module holds only route keys. The impl module holds its screen composables, `XxxRoute`, ViewModel, UI state and events, and its navigation entries.
 
 ## Layers and data flow
 
