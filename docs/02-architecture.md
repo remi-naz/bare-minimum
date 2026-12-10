@@ -36,10 +36,11 @@ build-logic/convention   Convention plugins (Gradle included build)
 shared                   App(), MainViewController, iOS "Shared" framework, Navigation 3 shell; depends on every core and feature module
 core/
   common                 DispatcherProvider; time/TimeProvider (the only place that reads Clock.System)
-  model                  Plain data classes: TimeEntry, WorkDay, WorkSchedule, DaySummary, PeriodSummary
-  domain                 Pure business rules in calc/ (tested in commonTest); repository interfaces later
+  model                  Plain data classes: TimeEntry, WorkDay, WorkSchedule, DaySummary, PeriodSummary, UserSettings
+  domain                 Pure business rules in calc/ (tested in commonTest), repository interfaces, use cases
+  data                   Repository implementations over Room and DataStore, with entity mappers
   database               Room database, entities, DAOs, platform databaseBuilder()
-  datastore              Preferences DataStore, platform createPreferencesDataStore()
+  datastore              Preferences DataStore, SettingsDataSource, platform createPreferencesDataStore()
   designsystem           BareMinimumTheme and shared components (see docs/design/README.md)
 feature/
   timer/api, timer/impl            Timer tab (spec: Today)
@@ -48,7 +49,7 @@ feature/
   settings/api, settings/impl      Settings tab (work schedule, week start, later reminders and export)
 ```
 
-Dependencies point one way: `shared` → `feature:*` → `core:domain` → `core:model`, `core:common`. Data modules (`core:database`, `core:datastore`) are used only by repository implementations, never by feature UI. Feature impl modules never depend on each other; a feature that needs to open another depends only on that feature's api module (its route keys). The app shell connects them through navigation.
+Dependencies point one way: `shared` → `feature:*` → `core:domain` → `core:model`, `core:common`. `core:data` implements the `core:domain` repository interfaces on top of `core:database` and `core:datastore`; only `core:data` and `shared` (for Koin) depend on those two, never feature UI. Feature impl modules never depend on each other; a feature that needs to open another depends only on that feature's api module (its route keys). The app shell connects them through navigation.
 
 Every module's code lives in `src/commonMain/kotlin/dev/ridill/bareminimum/<path>/`, where `<path>` is the module path, for example `core/database`. Platform code (`androidMain`, `iosMain`) is limited to: database builder (file path), DataStore file path, notifications (Milestone 2), share sheet for CSV export.
 
@@ -67,8 +68,8 @@ A new module needs a `build.gradle.kts` with one plugin alias (`alias(libs.plugi
 
 ### Dependency injection (Koin)
 
-- Each module that provides something has a Koin module in its `di` package: `commonModule` (`DispatcherProvider`, `TimeProvider`) and `databaseModule` (the one `BareMinimumDatabase`; DAOs go here). Platform parts are `expect`/`actual` modules named `xxxPlatformModule`: `databasePlatformModule` (database builder) and `dataStorePlatformModule` (the one preferences `DataStore`).
-- `shared` (`dev.ridill.bareminimum.di`) includes the common ones in `sharedModule` and the platform ones in `platformModule` (`expect`/`actual`). `initKoin()` starts Koin once with `modules(sharedModule, platformModule)`: from `BareMinimumApplication` on Android (with `androidContext` and `androidLogger`), and on iOS from the `configure` block of `ComposeUIViewController` in `MainViewController`.
+- Each module that provides something has a Koin module in its `di` package: `commonModule` (`DispatcherProvider`, `TimeProvider`), `databaseModule` (the one `BareMinimumDatabase` and its DAOs), `dataStoreModule` (`SettingsDataSource`), `dataModule` (repositories bound to their `core:domain` interfaces) and `domainModule` (use cases). Platform parts are `expect`/`actual` modules named `xxxPlatformModule`: `databasePlatformModule` (database builder) and `dataStorePlatformModule` (the one preferences `DataStore`).
+- `shared` (`dev.ridill.bareminimum.di`) includes the common ones in `sharedModule` and the platform ones in `platformModule` (`expect`/`actual`). `initKoin()` starts Koin once with `modules(sharedModule, platformModule)`, then runs `InitializeAppDataUseCase` in the background (default schedule, purge of soft-deleted entries). It is called from `BareMinimumApplication` on Android (with `androidContext` and `androidLogger`), and on iOS from the `configure` block of `ComposeUIViewController` in `MainViewController`.
 - A new core or feature module applies `bareminimum.koin`, declares its Koin module and is included in `sharedModule` (or its platform part in `platformModule`).
 - Use the `xOf` DSL wherever possible (`singleOf(::Impl) bind Interface::class`, `factoryOf`, `viewModelOf(::XxxViewModel)`), not `single { }` lambdas. When a definition needs a call with arguments, reference a small provider function, as `databaseModule` does with `singleOf(::provideDatabase)`. The `KoinModulesVerifyTest` host test checks constructor parameters, but cannot see `get()` calls inside a lambda.
 
@@ -84,9 +85,9 @@ Built 2026-12-10. Code in `shared` (`dev.ridill.bareminimum.navigation` and `.ui
 
 Adding a feature: create `feature/<name>/api` and `feature/<name>/impl` with the two convention plugins, include both in `settings.gradle.kts`, add the dependencies to `shared`, call `<name>NavKeys()` in `navSavedStateConfiguration` and `<name>Entries()` in `BareMinimumApp`. `NavigatorTest` covers tab switching and back.
 
-### Planned next
+### Data layer
 
-- Repository implementations (Room and DataStore backed) in a data module, behind the interfaces in `core:domain`.
+Built 2026-12-10. Interfaces in `core:domain` (`repository`), implementations in `core:data` (`OfflineTimeEntryRepository`, `OfflineWorkScheduleRepository`, `OfflineSettingsRepository`). See [03-data-model.md](03-data-model.md#repositories). The one-running-entry rule is enforced in DAO transactions. Repository tests run against an in-memory Room database in `core:data` `iosTest`.
 
 ### Inside a feature
 
@@ -131,7 +132,8 @@ Use cases are not a separate layer by default. Add one only where logic spans se
 ## Testing
 
 - `commonTest` in each module: all of `core:domain` calc (day attribution, overlaps, schedule versions, time zone cases); ViewModels in their feature module with a fake repository and fake `TimeProvider`.
-- Repository tests against an in-memory Room database on Android host tests and iOS simulator tests.
+- Repository tests against an in-memory Room database in iOS simulator tests (`core/data/src/iosTest`). Android host tests would need Robolectric for a `Context`, so they are not set up.
+- `core:datastore` tests `SettingsDataSource` against a temporary preferences file in `commonTest`.
 - All Android host tests: `./gradlew testAndroidHostTest`. All iOS simulator tests: `./gradlew iosSimulatorArm64Test` (needs Xcode installed; compiling for iOS does not).
 - UI: Compose previews for each screen state; screenshot or UI tests only for the Today screen in Milestone 1.
 
