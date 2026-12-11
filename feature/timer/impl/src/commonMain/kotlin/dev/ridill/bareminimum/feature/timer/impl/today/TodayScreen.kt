@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -55,6 +54,7 @@ import dev.ridill.bareminimum.core.designsystem.component.ProgressMeter
 import dev.ridill.bareminimum.core.designsystem.component.formatDuration
 import dev.ridill.bareminimum.core.designsystem.component.speakDuration
 import dev.ridill.bareminimum.core.designsystem.theme.BareMinimumTheme
+import dev.ridill.bareminimum.core.designsystem.theme.pill
 import dev.ridill.bareminimum.core.domain.calc.EntryRules
 import dev.ridill.bareminimum.feature.timer.impl.generated.resources.Res
 import dev.ridill.bareminimum.feature.timer.impl.generated.resources.today_clock_in
@@ -240,7 +240,7 @@ private fun StatusPill(running: RunningEntryUi?) {
     }
     Surface(
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        shape = CircleShape,
+        shape = MaterialTheme.shapes.pill,
         color = if (running != null) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
@@ -259,7 +259,7 @@ private fun StatusPill(running: RunningEntryUi?) {
             Box(
                 modifier = Modifier
                     .size(8.dp)
-                    .background(LocalContentColor.current, CircleShape),
+                    .background(LocalContentColor.current, MaterialTheme.shapes.pill),
             )
             Spacer(Modifier.width(8.dp))
             Text(text = text, style = MaterialTheme.typography.labelLarge)
