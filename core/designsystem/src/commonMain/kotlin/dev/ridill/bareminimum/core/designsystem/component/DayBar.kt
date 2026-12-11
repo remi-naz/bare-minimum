@@ -20,7 +20,8 @@ import kotlin.time.Duration
  * both measured against [scale] (the chart's tallest value, drawn at full height). The fill is
  * ink below the expected time and primary once met; time over expected is drawn in the
  * attention (error) colour. Decorative like [ProgressMeter]: callers give the numbers as text.
- * Size it with [modifier] (the design's bars are at most 30 dp wide).
+ * Size it with [modifier] (the design's bars are at most 30 dp wide). Corners use the theme's
+ * extraSmall shape.
  */
 @Composable
 fun DayBar(
@@ -34,10 +35,11 @@ fun DayBar(
     val progress = MaterialTheme.colorScheme.onSurface
     val met = MaterialTheme.colorScheme.primary
     val over = MaterialTheme.colorScheme.error
+    val corner = MaterialTheme.shapes.extraSmall.topStart
 
     Canvas(modifier = modifier.then(Modifier.fillMaxSize())) {
         if (scale <= Duration.ZERO) return@Canvas
-        val radius = CornerRadius(7.dp.toPx().coerceAtMost(size.width / 2))
+        val radius = CornerRadius(corner.toPx(size, this).coerceAtMost(size.width / 2))
         fun heightOf(duration: Duration): Float =
             (size.height * (duration / scale).toFloat()).coerceIn(0f, size.height)
 

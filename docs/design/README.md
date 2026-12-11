@@ -155,16 +155,19 @@ Contrast: every text pair reaches 4.5:1 except three kept from the prototype: wh
 
 | M3 shape | Radius | Used for |
 |---|---|---|
-| `extraSmall` | 10 dp | Text inputs |
-| `small` | 12 dp | Chips, segmented control |
-| `medium` | 18 dp | Stat cards, input groups (default card shape) |
-| `large` | 22 dp | List cards |
-| `largeIncreased` | 24 dp | |
-| `extraLarge` | 28 dp | Hero and summary cards, bottom sheets |
-| `extraLargeIncreased` | 32 dp | |
-| `extraExtraLarge` | 48 dp | |
+| `extraSmall` | 12 dp | Text inputs, chart day bars |
+| `small` | 14 dp | Chips, segmented control |
+| `medium` | 20 dp | Stat cards, input groups (default card shape) |
+| `large` | 24 dp | List cards |
+| `largeIncreased` | 26 dp | |
+| `extraLarge` | 30 dp | Hero and summary cards, the entry editor dialog, bottom sheets |
+| `extraLargeIncreased` | 34 dp | |
+| `extraExtraLarge` | 50 dp | |
+| `pill` (extension in `Shape.kt`) | fully round | Status pills, dots, the progress meter |
 
-Buttons and pills are fully round. The prototype's sheet radius is 30; set it on the sheet itself if the 28 dp default is not close enough.
+Each radius is 2 dp rounder than the prototype's (listed under "Shape and spacing"), decided 2026-12-11 so inputs and cards feel a little softer. The chart's day bars take their corners from `extraSmall` instead of the prototype's 7. Buttons are fully round through M3 Expressive's own button shapes.
+
+Feature code and shared components never hard-code a radius or `CircleShape`: they read `MaterialTheme.shapes` (including `MaterialTheme.shapes.pill`). `RectangleShape` is fine where a surface must have no corners, such as the full-screen entry editor.
 
 ### Motion
 
