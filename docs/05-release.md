@@ -82,7 +82,7 @@ Google Play needs a public privacy policy URL. The policy lives in `docs/privacy
 
 https://remi-naz.github.io/bare-minimum/privacy/
 
-- Only `docs/privacy/` is published. The workflow `.github/workflows/pages.yml` copies it into a small site and deploys that, so the internal docs in the rest of `docs/` do not become a website. (Serving Pages from the `/docs` folder of `main` would publish all of them, with `docs/README.md` as the home page.)
-- One-time setup: in the repository's **Settings > Pages**, set **Source** to **GitHub Actions**. The workflow runs on every push to `main` that touches `docs/privacy/`, or by hand from the Actions tab (**Pages > Run workflow**).
+- Only `docs/privacy/` is published. The workflow `.github/workflows/static.yml` copies it into a small site and deploys that, so the internal docs in the rest of `docs/` do not become a website. (Serving Pages from the `/docs` folder of `main` would publish all of them, with `docs/README.md` as the home page.)
+- One-time setup: in the repository's **Settings > Pages**, set **Source** to **GitHub Actions**. The workflow runs on every push to `main` that touches `docs/privacy/`, or by hand from the Actions tab (**Deploy static content to Pages > Run workflow**).
 - Keep the policy true to the app. Update the page and its "Last updated" date when the app starts storing, sending or asking for anything new, for example notification permission for the Milestone 2 reminders, CSV export through the share sheet, or any network access.
 - Paste the URL into Play Console under **Policy and programs > App content > Privacy policy**, and into the store listing. App Store Connect asks for the same URL.
