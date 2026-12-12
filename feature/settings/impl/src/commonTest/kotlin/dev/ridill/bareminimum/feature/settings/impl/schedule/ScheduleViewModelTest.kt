@@ -28,6 +28,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -176,23 +178,122 @@ class ScheduleViewModelTest {
     }
 
     @Test
-    fun copiesMondayToTheOtherWeekdaysOnly() = runTest {
+    fun openingCopyTicksTheOtherWorkingDays() = runTest {
         val viewModel = viewModel()
-        viewModel.onEvent(ScheduleEvent.SetStart(DayOfWeek.MONDAY, LocalTime(8, 0)))
-        viewModel.onEvent(ScheduleEvent.SetEnd(DayOfWeek.MONDAY, LocalTime(16, 30)))
-        viewModel.onEvent(ScheduleEvent.SetBreak(DayOfWeek.MONDAY, "45"))
 
-        viewModel.onEvent(ScheduleEvent.CopyMondayToWeekdays)
+        viewModel.onEvent(ScheduleEvent.OpenCopy(DayOfWeek.WEDNESDAY))
 
-        listOf(DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY).forEach { day ->
+        val dialog = assertNotNull(viewModel.uiState.value.copyDialog)
+        assertEquals(DayOfWeek.WEDNESDAY, dialog.source)
+        assertEquals(DayOfWeek.entries - DayOfWeek.WEDNESDAY, dialog.targets)
+        assertEquals(setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY), dialog.selected)
+        assertTrue(dialog.canCopy)
+    }
+
+    @Test
+    fun copyTargetsFollowTheWeekStart() = runTest {
+        settings.settings.value = settings.settings.value.copy(weekStart = DayOfWeek.SUNDAY)
+        val viewModel = viewModel()
+
+        viewModel.onEvent(ScheduleEvent.OpenCopy(DayOfWeek.MONDAY))
+
+        val targets = assertNotNull(viewModel.uiState.value.copyDialog).targets
+        assertEquals(DayOfWeek.SUNDAY, targets.first())
+        assertEquals(DayOfWeek.SATURDAY, targets.last())
+    }
+
+    @Test
+    fun openingCopyOnADayOffTicksNothing() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onEvent(ScheduleEvent.OpenCopy(DayOfWeek.SUNDAY))
+
+        val dialog = assertNotNull(viewModel.uiState.value.copyDialog)
+        assertEquals(emptySet(), dialog.selected)
+        assertFalse(dialog.canCopy)
+    }
+
+    @Test
+    fun copiesTheSourceRowToTheTickedDaysOnly() = runTest {
+        val viewModel = viewModel()
+        viewModel.onEvent(ScheduleEvent.SetStart(DayOfWeek.TUESDAY, LocalTime(8, 0)))
+        viewModel.onEvent(ScheduleEvent.SetEnd(DayOfWeek.TUESDAY, LocalTime(16, 30)))
+        viewModel.onEvent(ScheduleEvent.SetBreak(DayOfWeek.TUESDAY, "45"))
+
+        viewModel.onEvent(ScheduleEvent.OpenCopy(DayOfWeek.TUESDAY))
+        viewModel.onEvent(ScheduleEvent.SetCopyTarget(DayOfWeek.FRIDAY, false))
+        viewModel.onEvent(ScheduleEvent.SetCopyTarget(DayOfWeek.SATURDAY, true))
+        viewModel.onEvent(ScheduleEvent.ConfirmCopy)
+
+        assertNull(viewModel.uiState.value.copyDialog)
+        listOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.SATURDAY).forEach { day ->
             val row = viewModel.day(day)
+            assertTrue(row.isWorking, "$day")
             assertEquals(LocalTime(8, 0), row.start, "$day")
             assertEquals(LocalTime(16, 30), row.end, "$day")
             assertEquals("45", row.breakText, "$day")
         }
-        assertFalse(viewModel.day(DayOfWeek.SATURDAY).isWorking)
+        assertEquals(LocalTime(17, 0), viewModel.day(DayOfWeek.FRIDAY).end)
         assertFalse(viewModel.day(DayOfWeek.SUNDAY).isWorking)
-        assertEquals(5 * (7.hours + 45.minutes), viewModel.uiState.value.weekTotal)
+        assertEquals(5 * (7.hours + 45.minutes) + 7.hours + 30.minutes, viewModel.uiState.value.weekTotal)
+        assertTrue(viewModel.uiState.value.hasChanges)
+    }
+
+    @Test
+    fun copyingADayOffTurnsTheTickedDaysOff() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onEvent(ScheduleEvent.OpenCopy(DayOfWeek.SUNDAY))
+        viewModel.onEvent(ScheduleEvent.SetCopyTarget(DayOfWeek.FRIDAY, true))
+        viewModel.onEvent(ScheduleEvent.ConfirmCopy)
+
+        assertFalse(viewModel.day(DayOfWeek.FRIDAY).isWorking)
+        assertEquals(30.hours, viewModel.uiState.value.weekTotal)
+    }
+
+    @Test
+    fun presetsReplaceTheTickedDaysAndSkipTheSource() = runTest {
+        val viewModel = viewModel()
+        viewModel.onEvent(ScheduleEvent.OpenCopy(DayOfWeek.MONDAY))
+
+        viewModel.onEvent(ScheduleEvent.SelectCopyPreset(CopyPreset.AllDays))
+        assertEquals(
+            (DayOfWeek.entries - DayOfWeek.MONDAY).toSet(),
+            assertNotNull(viewModel.uiState.value.copyDialog).selected,
+        )
+
+        viewModel.onEvent(ScheduleEvent.SelectCopyPreset(CopyPreset.Weekdays))
+        assertEquals(
+            setOf(DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
+            assertNotNull(viewModel.uiState.value.copyDialog).selected,
+        )
+
+        // The source day can't be ticked.
+        viewModel.onEvent(ScheduleEvent.SetCopyTarget(DayOfWeek.MONDAY, true))
+        assertFalse(DayOfWeek.MONDAY in assertNotNull(viewModel.uiState.value.copyDialog).selected)
+    }
+
+    @Test
+    fun dismissingCopyChangesNothing() = runTest {
+        val viewModel = viewModel()
+        viewModel.onEvent(ScheduleEvent.SetBreak(DayOfWeek.MONDAY, "60"))
+        viewModel.onEvent(ScheduleEvent.OpenCopy(DayOfWeek.MONDAY))
+
+        viewModel.onEvent(ScheduleEvent.DismissCopy)
+
+        assertNull(viewModel.uiState.value.copyDialog)
+        assertEquals("30", viewModel.day(DayOfWeek.TUESDAY).breakText)
+    }
+
+    @Test
+    fun copyingWithNothingTickedChangesNothing() = runTest {
+        val viewModel = viewModel()
+        viewModel.onEvent(ScheduleEvent.OpenCopy(DayOfWeek.SUNDAY))
+
+        viewModel.onEvent(ScheduleEvent.ConfirmCopy)
+
+        assertNull(viewModel.uiState.value.copyDialog)
+        assertFalse(viewModel.uiState.value.hasChanges)
     }
 
     @Test

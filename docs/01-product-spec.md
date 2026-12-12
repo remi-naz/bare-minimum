@@ -35,6 +35,7 @@ It borrows the familiar timer-and-timesheet mechanics of tracker apps, but stays
 - Default on first launch: Monday to Friday, 09:00 to 17:00, 30 min break. Saturday and Sunday off.
 - Changing the schedule applies from today onward. Past days keep the schedule that was in force at the time (see versioned schedules in the data model).
 - The user chooses the first day of the week (Monday by default).
+- Any day's settings (working or not, times, break) can be copied to other chosen days in one step, so days that share hours are set once.
 
 ### F2. Clock in and clock out
 

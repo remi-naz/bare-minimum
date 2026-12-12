@@ -22,7 +22,11 @@
     <string name="schedule_break">Break</string>
     <string name="schedule_break_suffix">min</string>
     <string name="schedule_total">Total per week</string>
-    <string name="schedule_copy_monday">Copy Monday to all weekdays</string>
+    <string name="schedule_copy_day">Copy %1$s to other days</string>
+    <string name="schedule_copy_title">Copy %1$s to</string>
+    <string name="schedule_copy_weekdays">Weekdays</string>
+    <string name="schedule_copy_all">All days</string>
+    <string name="schedule_copy_confirm">Copy</string>
     <string name="schedule_footnote">Changes apply from today. Past days keep the hours that applied then.</string>
     <string name="schedule_error_end_before_start">End must be after start.</string>
     <string name="schedule_error_break_too_long">Break must be shorter than the working time.</string>

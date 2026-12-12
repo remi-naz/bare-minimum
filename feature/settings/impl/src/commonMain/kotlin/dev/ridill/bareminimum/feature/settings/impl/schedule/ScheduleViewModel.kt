@@ -50,6 +50,7 @@ internal class ScheduleViewModel(
     private val draft = MutableStateFlow<Map<DayOfWeek, DayDraft>?>(null)
     private val isSaving = MutableStateFlow(false)
     private val showDiscardDialog = MutableStateFlow(false)
+    private val copy = MutableStateFlow<CopySelection?>(null)
 
     /** The stored days last seen, so the first edit starts from them. */
     private var lastSaved: Map<DayOfWeek, DayDraft>? = null
@@ -61,15 +62,15 @@ internal class ScheduleViewModel(
         saved,
         draft,
         settingsRepository.observeSettings().map { it.weekStart }.distinctUntilChanged(),
-        isSaving,
-        showDiscardDialog,
-    ) { saved, draft, weekStart, isSaving, showDiscardDialog ->
+        combine(isSaving, showDiscardDialog, copy, ::Triple),
+    ) { saved, draft, weekStart, (isSaving, showDiscardDialog, copy) ->
         lastSaved = saved
         val days = draft ?: saved
         val workDays = days.toWorkDays()
+        val order = daysOfWeekFrom(weekStart)
         ScheduleUiState(
             isLoading = false,
-            days = daysOfWeekFrom(weekStart).map { day ->
+            days = order.map { day ->
                 val row = days.getValue(day)
                 val workDay = workDays.getValue(day)
                 ScheduleDayUi(
@@ -86,6 +87,13 @@ internal class ScheduleViewModel(
             hasChanges = workDays != saved.toWorkDays(),
             isSaving = isSaving,
             showDiscardDialog = showDiscardDialog,
+            copyDialog = copy?.let { selection ->
+                CopyDialogUi(
+                    source = selection.source,
+                    targets = order - selection.source,
+                    selected = selection.selected,
+                )
+            },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ScheduleUiState())
 
@@ -97,7 +105,17 @@ internal class ScheduleViewModel(
             is ScheduleEvent.SetBreak -> edit(event.day) {
                 it.copy(breakText = event.text.filter(Char::isDigit).take(MAX_BREAK_DIGITS))
             }
-            ScheduleEvent.CopyMondayToWeekdays -> copyMondayToWeekdays()
+            is ScheduleEvent.OpenCopy -> openCopy(event.day)
+            is ScheduleEvent.SetCopyTarget -> copy.update { selection ->
+                selection?.takeIf { event.day != it.source }?.let {
+                    it.copy(selected = if (event.selected) it.selected + event.day else it.selected - event.day)
+                } ?: selection
+            }
+            is ScheduleEvent.SelectCopyPreset -> copy.update { selection ->
+                selection?.copy(selected = event.preset.days() - selection.source)
+            }
+            ScheduleEvent.ConfirmCopy -> confirmCopy()
+            ScheduleEvent.DismissCopy -> copy.value = null
             ScheduleEvent.Save -> save()
             ScheduleEvent.Back -> if (uiState.value.hasChanges) {
                 showDiscardDialog.value = true
@@ -120,11 +138,26 @@ internal class ScheduleViewModel(
         }
     }
 
-    private fun copyMondayToWeekdays() {
+    private fun openCopy(source: DayOfWeek) {
+        val days = draft.value ?: lastSaved ?: return
+        val row = days.getValue(source)
+        // Start from the other working days: copying one day's hours to the rest is the common case.
+        val selected = if (row.isWorking) {
+            days.filter { (day, draft) -> day != source && draft.isWorking }.keys
+        } else {
+            emptySet()
+        }
+        copy.value = CopySelection(source, selected)
+    }
+
+    private fun confirmCopy() {
+        val selection = copy.value ?: return
+        copy.value = null
+        if (selection.selected.isEmpty()) return
         draft.update { current ->
             val days = current ?: lastSaved ?: return@update current
-            val monday = days.getValue(DayOfWeek.MONDAY)
-            days + Weekdays.associateWith { monday }
+            val row = days.getValue(selection.source)
+            days + selection.selected.associateWith { row }
         }
     }
 
@@ -152,10 +185,23 @@ internal class ScheduleViewModel(
     private companion object {
         const val MAX_BREAK_DIGITS = 3
 
-        /** The days "Copy Monday to all weekdays" writes to. */
-        val Weekdays = listOf(DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
+        val Weekdays = setOf(
+            DayOfWeek.MONDAY,
+            DayOfWeek.TUESDAY,
+            DayOfWeek.WEDNESDAY,
+            DayOfWeek.THURSDAY,
+            DayOfWeek.FRIDAY,
+        )
+
+        fun CopyPreset.days(): Set<DayOfWeek> = when (this) {
+            CopyPreset.Weekdays -> Weekdays
+            CopyPreset.AllDays -> DayOfWeek.entries.toSet()
+        }
     }
 }
+
+/** The open copy dialog: the day being copied and the days ticked to receive it. */
+private data class CopySelection(val source: DayOfWeek, val selected: Set<DayOfWeek>)
 
 /** One weekday as edited. The break is kept as typed so the field can be cleared. */
 internal data class DayDraft(
