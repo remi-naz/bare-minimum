@@ -179,7 +179,7 @@ Purpose: set expected hours per weekday.
 Content:
 - Seven rows, ordered from the chosen week start. Each row: a switch (working or off), start time, end time, break minutes, and the resulting hours.
 - Total scheduled per week at the bottom.
-- Quick action: "Copy Monday to all weekdays".
+- Quick action: copy the first working day's hours to other days (a copy icon on that row).
 - Footnote: "Changes apply from today. Past days keep the hours that applied then."
 
 Validation: end must be after start, break shorter than the working span.
@@ -189,7 +189,8 @@ Built 2026-12-10 (`feature/settings/impl`, package `schedule`, route `ScheduleRo
 - Starts from the schedule version in force today (`scheduleOn`). Edits are a draft in the ViewModel until saved. Save calls `saveSchedule(days, today)`, which updates today's version or inserts one effective today, so past days keep their hours. Then the editor closes and the Settings summary and the Today meters update from the stored schedule.
 - Rows (in a list card, ordered from the week start with `daysOfWeekFrom`): the weekday, its resulting hours ("7h 30m") or "Day off", and a switch. The whole header row toggles the day (role Switch, at least 56 dp). Below it, on working days: Start and End (tap opens a 24-hour Material time picker dialog) and Break in minutes (number field, digits only, at most 3; empty counts as 0).
 - Problems from `validateWorkDay` show under the row in the error colour, and the fields involved get an error outline: "End must be after start.", "Break must be shorter than the working time." A day switched off keeps its times; if they are out of order the fields stay visible so they can be fixed (the repository checks the times of every day).
-- Below the rows: "Total per week" (`weeklyExpected`), the "Copy Monday to all weekdays" button (copies Monday's switch, times and break to Tuesday to Friday; the weekend is untouched), and the footnote.
+- The first working day from the week start (`copySource`, usually Monday) has a copy icon at the end of its header ("Copy Monday to other days", 48 dp, outside the switch's touch area). The icon shows only while that day's hours are valid; no other row has one, and with no working day there is none. It opens a "Copy Monday to" dialog listing the other six days with checkboxes, ordered from the week start, with the other working days ticked. "Weekdays" (Monday to Friday) and "All days" chips replace the ticks. **Copy** (enabled when at least one day is ticked) copies the source's switch, times and break to the ticked days in the draft; Cancel changes nothing. Nothing is saved until Save. Added 2026-12-12; it replaced the old "Copy Monday to all weekdays" button below the rows. Limited to the first working day the same day at the person's request, instead of an icon on every row.
+- Below the rows: "Total per week" (`weeklyExpected`) and the footnote.
 - Back (arrow or system back) with unsaved changes asks "Discard changes?" (Discard, Keep editing). A failed save shows a snackbar "Couldn’t save the schedule. Try again." and keeps the edits.
 - Times are 24-hour (`09:00`), as on Today. The design's flat daily and weekly targets, keypad sheet and 12-hour setting are not built (design conflict 1).
 
@@ -202,8 +203,11 @@ data class ScheduleUiState(
     val hasChanges: Boolean,
     val isSaving: Boolean,
     val showDiscardDialog: Boolean,
+    val copySource: DayOfWeek?,      // first working day from the week start, if valid; the only row with the copy icon
+    val copyDialog: CopyDialogUi?,   // source, targets (other days from the week start), selected; canCopy
 ) { val canSave: Boolean }           // hasChanges, no problems, not saving
-sealed interface ScheduleEvent { SetWorking(day, on), SetStart(day, time), SetEnd(day, time), SetBreak(day, text), CopyMondayToWeekdays, Save, Back, ConfirmDiscard, DismissDiscard }
+enum class CopyPreset { Weekdays, AllDays }
+sealed interface ScheduleEvent { SetWorking(day, on), SetStart(day, time), SetEnd(day, time), SetBreak(day, text), OpenCopy(day), SetCopyTarget(day, selected), SelectCopyPreset(preset), ConfirmCopy, DismissCopy, Save, Back, ConfirmDiscard, DismissDiscard }
 sealed interface ScheduleEffect { Close, SaveFailed }
 ```
 

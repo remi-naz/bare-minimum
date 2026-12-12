@@ -17,6 +17,13 @@ internal data class ScheduleUiState(
     val isSaving: Boolean = false,
     /** Back was pressed with unsaved changes. */
     val showDiscardDialog: Boolean = false,
+    /**
+     * The only day that offers "Copy to other days": the first working day from the week start,
+     * and only while its hours are valid. Null hides the action.
+     */
+    val copySource: DayOfWeek? = null,
+    /** The "Copy to other days" dialog, or null when it is closed. */
+    val copyDialog: CopyDialogUi? = null,
 ) {
     /** Save is enabled when something changed, nothing is invalid and no save is running. */
     val canSave: Boolean
@@ -40,6 +47,25 @@ internal data class ScheduleDayUi(
     val showTimes: Boolean get() = isWorking || problems.isNotEmpty()
 }
 
+/** Copy one day's switch, times and break to the days ticked in [selected]. */
+internal data class CopyDialogUi(
+    val source: DayOfWeek,
+    /** Every other day, ordered from the user's week start. */
+    val targets: List<DayOfWeek>,
+    val selected: Set<DayOfWeek>,
+) {
+    val canCopy: Boolean get() = selected.isNotEmpty()
+}
+
+/** Shortcuts in the copy dialog. */
+internal enum class CopyPreset {
+    /** Monday to Friday, except the source day. */
+    Weekdays,
+
+    /** Every other day. */
+    AllDays,
+}
+
 internal sealed interface ScheduleEvent {
     data class SetWorking(val day: DayOfWeek, val isWorking: Boolean) : ScheduleEvent
     data class SetStart(val day: DayOfWeek, val time: LocalTime) : ScheduleEvent
@@ -48,8 +74,16 @@ internal sealed interface ScheduleEvent {
     /** Non-digits are dropped and the text is capped at 3 digits. */
     data class SetBreak(val day: DayOfWeek, val text: String) : ScheduleEvent
 
-    /** "Copy Monday to all weekdays": Monday's row is copied to Tuesday to Friday. */
-    data object CopyMondayToWeekdays : ScheduleEvent
+    /** Opens the copy dialog for [day] (ignored unless it is the copy source), with the other working days ticked. */
+    data class OpenCopy(val day: DayOfWeek) : ScheduleEvent
+    data class SetCopyTarget(val day: DayOfWeek, val selected: Boolean) : ScheduleEvent
+
+    /** Replaces the ticked days with a shortcut's days. */
+    data class SelectCopyPreset(val preset: CopyPreset) : ScheduleEvent
+
+    /** Copies the source day's row to every ticked day and closes the dialog. */
+    data object ConfirmCopy : ScheduleEvent
+    data object DismissCopy : ScheduleEvent
     data object Save : ScheduleEvent
 
     /** The back arrow or system back. Asks first when there are unsaved changes. */

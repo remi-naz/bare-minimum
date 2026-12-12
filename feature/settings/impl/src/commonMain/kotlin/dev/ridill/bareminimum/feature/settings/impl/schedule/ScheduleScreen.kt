@@ -5,16 +5,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
@@ -22,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -63,10 +66,15 @@ import dev.ridill.bareminimum.core.designsystem.theme.BareMinimumTheme
 import dev.ridill.bareminimum.core.domain.calc.WorkDayProblem
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.Res
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.ic_arrow_back
+import dev.ridill.bareminimum.feature.settings.impl.generated.resources.ic_content_copy
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_back
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_break
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_break_suffix
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_copy_monday
+import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_copy_all
+import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_copy_confirm
+import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_copy_day
+import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_copy_title
+import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_copy_weekdays
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_day_off
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_discard
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_discard_text
@@ -234,6 +242,7 @@ private fun ScheduleContent(
                     }
                     DayRow(
                         day = day,
+                        canCopy = day.dayOfWeek == uiState.copySource,
                         onEvent = onEvent,
                         onPickStart = { picking = TimeTarget(day.dayOfWeek, isStart = true) },
                         onPickEnd = { picking = TimeTarget(day.dayOfWeek, isStart = false) },
@@ -242,20 +251,14 @@ private fun ScheduleContent(
             }
         }
         WeekTotal(total = uiState.weekTotal)
-        OutlinedButton(
-            onClick = { onEvent(ScheduleEvent.CopyMondayToWeekdays) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(Res.string.schedule_copy_monday))
-        }
         Text(
             text = stringResource(Res.string.schedule_footnote),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+
+    uiState.copyDialog?.let { dialog -> CopyDaysDialog(dialog = dialog, onEvent = onEvent) }
 
     val target = picking
     val targetDay = target?.let { t -> uiState.days.firstOrNull { it.dayOfWeek == t.day } }
@@ -282,45 +285,65 @@ private fun ScheduleContent(
 @Composable
 private fun DayRow(
     day: ScheduleDayUi,
+    canCopy: Boolean,
     onEvent: (ScheduleEvent) -> Unit,
     onPickStart: () -> Unit,
     onPickEnd: () -> Unit,
 ) {
     Column(modifier = Modifier.padding(vertical = 4.dp)) {
-        // The whole header toggles the day, so the touch target is the full row.
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .toggleable(
-                    value = day.isWorking,
-                    role = Role.Switch,
-                    onValueChange = { onEvent(ScheduleEvent.SetWorking(day.dayOfWeek, it)) },
-                )
-                .padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = dayName(day.dayOfWeek),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (day.isWorking) {
-                DurationText(
-                    duration = day.expected,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
+            // The header up to the switch toggles the day, so the touch target is most of the row.
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 56.dp)
+                    .toggleable(
+                        value = day.isWorking,
+                        role = Role.Switch,
+                        onValueChange = { onEvent(ScheduleEvent.SetWorking(day.dayOfWeek, it)) },
+                    )
+                    .padding(start = 16.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Text(
-                    text = stringResource(Res.string.schedule_day_off),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = dayName(day.dayOfWeek),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
+                if (day.isWorking) {
+                    DurationText(
+                        duration = day.expected,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Text(
+                        text = stringResource(Res.string.schedule_day_off),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = day.isWorking, onCheckedChange = null)
             }
-            Switch(checked = day.isWorking, onCheckedChange = null)
+            if (canCopy) {
+                IconButton(
+                    onClick = { onEvent(ScheduleEvent.OpenCopy(day.dayOfWeek)) },
+                    modifier = Modifier.padding(end = 4.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_content_copy),
+                        contentDescription = stringResource(Res.string.schedule_copy_day, dayName(day.dayOfWeek)),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                Spacer(Modifier.width(12.dp))
+            }
         }
         if (day.showTimes) {
             Row(
@@ -412,6 +435,64 @@ private fun TimeField(
     }
 }
 
+/** Tick the days that get [CopyDialogUi.source]'s switch, times and break. */
+@Composable
+private fun CopyDaysDialog(
+    dialog: CopyDialogUi,
+    onEvent: (ScheduleEvent) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = { onEvent(ScheduleEvent.DismissCopy) },
+        title = { Text(stringResource(Res.string.schedule_copy_title, dayName(dialog.source))) },
+        text = {
+            Column {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AssistChip(
+                        onClick = { onEvent(ScheduleEvent.SelectCopyPreset(CopyPreset.Weekdays)) },
+                        label = { Text(stringResource(Res.string.schedule_copy_weekdays)) },
+                    )
+                    AssistChip(
+                        onClick = { onEvent(ScheduleEvent.SelectCopyPreset(CopyPreset.AllDays)) },
+                        label = { Text(stringResource(Res.string.schedule_copy_all)) },
+                    )
+                }
+                dialog.targets.forEach { day ->
+                    val checked = day in dialog.selected
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(
+                                value = checked,
+                                role = Role.Checkbox,
+                                onValueChange = { onEvent(ScheduleEvent.SetCopyTarget(day, it)) },
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Checkbox(checked = checked, onCheckedChange = null)
+                        Text(
+                            text = dayName(day),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onEvent(ScheduleEvent.ConfirmCopy) }, enabled = dialog.canCopy) {
+                Text(stringResource(Res.string.schedule_copy_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { onEvent(ScheduleEvent.DismissCopy) }) {
+                Text(stringResource(Res.string.schedule_time_cancel))
+            }
+        },
+    )
+}
+
 @Composable
 private fun WeekTotal(total: Duration) {
     Surface(
@@ -492,6 +573,7 @@ private val DefaultState = ScheduleUiState(
         previewDay(day, isWorking = day != DayOfWeek.SATURDAY && day != DayOfWeek.SUNDAY)
     },
     weekTotal = 37.hours + 30.minutes,
+    copySource = DayOfWeek.MONDAY,
 )
 
 private val EditedState = DefaultState.copy(
@@ -532,6 +614,23 @@ private fun ScheduleScreenDefaultPreview() {
 @Composable
 private fun ScheduleScreenEditedPreview() {
     BareMinimumTheme { ScheduleScreen(uiState = EditedState, onEvent = {}) }
+}
+
+@Preview
+@Composable
+private fun ScheduleScreenCopyPreview() {
+    BareMinimumTheme {
+        ScheduleScreen(
+            uiState = DefaultState.copy(
+                copyDialog = CopyDialogUi(
+                    source = DayOfWeek.MONDAY,
+                    targets = DayOfWeek.entries - DayOfWeek.MONDAY,
+                    selected = setOf(DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
+                ),
+            ),
+            onEvent = {},
+        )
+    }
 }
 
 @Preview
