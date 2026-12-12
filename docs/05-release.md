@@ -13,6 +13,10 @@ How to version, sign, tag and build a release of BareMinimum.
 |---|---|---|
 | 1.0.0-alpha01 | 1.0.0-alpha01 / 1 | 1.0.0 / 1 |
 
+## Shrinking
+
+The Android release build runs R8 (`isMinifyEnabled = true`) and resource shrinking (`isShrinkResources = true`). The libraries we use (Room, Koin, kotlinx-serialization, Compose) ship their own keep rules, so `androidApp/proguard-rules.pro` is empty. If a release build crashes where debug does not, add a keep rule there and decode stack traces with `androidApp/build/outputs/mapping/release/mapping.txt` (Play Console takes this file with each upload). Smoke test every release build on a device: clock in and out, all four tabs, the schedule editor, the entry editor, and a rotation.
+
 ## Android upload keystore (one time)
 
 Google Play App Signing holds the real app signing key. We sign uploads with an upload key that we keep ourselves.
