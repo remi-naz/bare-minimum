@@ -7,7 +7,8 @@ The docs are the source of truth. Read the relevant one before writing code, and
 - `docs/02-architecture.md`: modules, convention plugins, layers, libraries, testing
 - `docs/03-data-model.md`: models, Room tables, calculations
 - `docs/04-screens.md`: screens, navigation, UI states
-- `docs/05-release.md`: versioning, tags, Android upload keystore and release signing
+- `docs/05-release.md`: versioning, tags, Android upload keystore and release signing, the privacy policy page
+- `docs/privacy/index.html`: the public privacy policy, published to GitHub Pages by `.github/workflows/pages.yml`. Update it when the app starts collecting, sending or asking for anything new.
 - `docs/design/README.md`: visual design (prototype in `docs/design/prototype/`, tokens, the Compose theme in `core:designsystem`, open conflicts with the spec). The spec wins where they differ until a conflict is resolved.
 
 ## Scope
