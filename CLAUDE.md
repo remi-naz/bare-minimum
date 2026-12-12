@@ -48,7 +48,7 @@ The docs are the source of truth. Read the relevant one before writing code, and
 - An entry belongs to the local date it started on, in its own zone (`local_date`). An entry crossing midnight counts whole on its start day and shows "+1 day" on its end.
 - Entry duration is `(end ?: now) - start`, never negative. Worked per day merges overlapping intervals so overlap counts once.
 - Expected per day comes from the schedule version with the latest `effective_from` on or before that date: `(end - start) - break` on a working day, 0 on a day off.
-- Schedules are versioned: editing updates today's version if one exists, otherwise inserts a new version effective today. Past versions are never changed.
+- Schedules are versioned: a save takes effect from the first day of the current week (`scheduleEditEffectiveFrom(today, weekStart)`). It updates the version with that date if one exists, otherwise inserts one, and deletes versions that start after it. Versions from earlier weeks are never changed.
 - Default schedule on first launch: Monday to Friday, 09:00 to 17:00, 30 min break; weekend off; week starts Monday.
 - Only one running entry at a time. Enforce it in the repository inside a transaction (plus a partial unique index if supported).
 - Live timers come from `TimeProvider.ticker(period)` and recompute from stored instants. Nothing counts in memory.

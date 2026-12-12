@@ -22,7 +22,7 @@ class OfflineWorkScheduleRepository(
     override fun observeSchedules(): Flow<List<WorkSchedule>> =
         dao.observeAll().map { versions -> versions.map { it.toModel() } }
 
-    override suspend fun saveSchedule(days: Map<DayOfWeek, WorkDay>, today: LocalDate) {
+    override suspend fun saveSchedule(days: Map<DayOfWeek, WorkDay>, effectiveFrom: LocalDate) {
         val problems = DayOfWeek.entries.associateWith { day ->
             days[day]?.let(::validateWorkDay)
         }
@@ -31,7 +31,7 @@ class OfflineWorkScheduleRepository(
             throw InvalidScheduleException(invalid.mapValues { (_, value) -> value.orEmpty() })
         }
         dao.saveVersion(
-            effectiveFrom = today.toString(),
+            effectiveFrom = effectiveFrom.toString(),
             days = DayOfWeek.entries.map { day -> days.getValue(day).copy(dayOfWeek = day).toEntity() },
         )
     }

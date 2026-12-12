@@ -28,6 +28,14 @@ fun scheduleOn(date: LocalDate, schedules: List<WorkSchedule>): WorkSchedule? =
 fun expectedOn(date: LocalDate, schedules: List<WorkSchedule>): Duration =
     scheduleOn(date, schedules)?.days?.get(date.dayOfWeek)?.expected() ?: Duration.ZERO
 
+/**
+ * The date a schedule saved on [today] takes effect: the first day of the week containing
+ * [today]. Earlier days of the current week use the new hours too, so the week total matches
+ * the schedule; earlier weeks keep the version that was in force then.
+ */
+fun scheduleEditEffectiveFrom(today: LocalDate, weekStart: DayOfWeek): LocalDate =
+    weekContaining(today, weekStart).start
+
 /** Expected time for a whole week of [days]: the sum of each day's [expected]. */
 fun weeklyExpected(days: Map<DayOfWeek, WorkDay>): Duration =
     days.values.fold(Duration.ZERO) { total, day -> total + day.expected() }

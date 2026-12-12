@@ -55,6 +55,38 @@ class SchedulesTest {
     }
 
     @Test
+    fun editsTakeEffectFromTheStartOfTheCurrentWeek() {
+        val saturday = LocalDate(2026, 12, 12)
+
+        assertEquals(LocalDate(2026, 12, 7), scheduleEditEffectiveFrom(saturday, DayOfWeek.MONDAY))
+        assertEquals(LocalDate(2026, 12, 6), scheduleEditEffectiveFrom(saturday, DayOfWeek.SUNDAY))
+        assertEquals(saturday, scheduleEditEffectiveFrom(saturday, DayOfWeek.SATURDAY))
+        // Saving on the first day of the week starts that day.
+        assertEquals(LocalDate(2026, 12, 7), scheduleEditEffectiveFrom(LocalDate(2026, 12, 7), DayOfWeek.MONDAY))
+    }
+
+    @Test
+    fun aMidWeekEditGivesTheWholeWeekTheNewTotal() {
+        // Monday to Saturday, 09:00 to 17:00 with no break: 48h a week.
+        val sixDays = DayOfWeek.entries.associateWith { day ->
+            workDay(day, "09:00", "17:00", breakMinutes = 0, isWorking = day != DayOfWeek.SUNDAY)
+        }
+        val saturday = LocalDate(2026, 12, 12)
+        val schedules = listOf(
+            schedule(1, "2000-01-01"),
+            schedule(2, scheduleEditEffectiveFrom(saturday, DayOfWeek.MONDAY).toString(), sixDays),
+        )
+        val now = at("2026-12-12", "12:00")
+
+        val week = summarizePeriod(weekContaining(saturday, DayOfWeek.MONDAY), emptyList(), schedules, now)
+        val lastWeek = summarizePeriod(weekContaining(LocalDate(2026, 12, 5), DayOfWeek.MONDAY), emptyList(), schedules, now)
+
+        assertEquals(48.hours, week.expected)
+        assertEquals(weeklyExpected(sixDays), week.expected)
+        assertEquals(37.hours + 30.minutes, lastWeek.expected)
+    }
+
+    @Test
     fun versionOrderInTheListDoesNotMatter() {
         val schedules = listOf(schedule(2, "2026-12-09"), schedule(1, "2000-01-01"))
 

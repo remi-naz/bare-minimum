@@ -22,7 +22,7 @@ internal class FakeTimeProvider(var current: Instant, private val zone: TimeZone
     override fun timeZone(): TimeZone = zone
 }
 
-/** Behaves like the Room repository: validates, and updates today's version or adds one. */
+/** Behaves like the Room repository: validates, drops later versions, and updates or adds the version. */
 internal class FakeWorkScheduleRepository : WorkScheduleRepository {
     val schedules = MutableStateFlow(
         listOf(WorkSchedule(id = 1, effectiveFrom = ScheduleDefaults.EffectiveFrom, days = ScheduleDefaults.days())),
@@ -31,7 +31,7 @@ internal class FakeWorkScheduleRepository : WorkScheduleRepository {
 
     override fun observeSchedules(): Flow<List<WorkSchedule>> = schedules
 
-    override suspend fun saveSchedule(days: Map<DayOfWeek, WorkDay>, today: LocalDate) {
+    override suspend fun saveSchedule(days: Map<DayOfWeek, WorkDay>, effectiveFrom: LocalDate) {
         if (failNextSave) {
             failNextSave = false
             error("Disk full")
@@ -39,12 +39,13 @@ internal class FakeWorkScheduleRepository : WorkScheduleRepository {
         val problems = DayOfWeek.entries.associateWith { day -> days[day]?.let(::validateWorkDay) }
             .filterValues { it == null || it.isNotEmpty() }
         if (problems.isNotEmpty()) throw InvalidScheduleException(problems.mapValues { it.value.orEmpty() })
-        schedules.update { versions ->
-            val existing = versions.firstOrNull { it.effectiveFrom == today }
+        schedules.update { all ->
+            val versions = all.filter { it.effectiveFrom <= effectiveFrom }
+            val existing = versions.firstOrNull { it.effectiveFrom == effectiveFrom }
             if (existing != null) {
                 versions.map { if (it.id == existing.id) it.copy(days = days) else it }
             } else {
-                versions + WorkSchedule(id = versions.size + 1L, effectiveFrom = today, days = days)
+                versions + WorkSchedule(id = all.maxOf { it.id } + 1L, effectiveFrom = effectiveFrom, days = days)
             }
         }
     }

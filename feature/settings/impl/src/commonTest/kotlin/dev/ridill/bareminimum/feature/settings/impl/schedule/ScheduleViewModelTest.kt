@@ -323,7 +323,7 @@ class ScheduleViewModelTest {
     }
 
     @Test
-    fun saveAddsAVersionEffectiveTodayAndCloses() = runTest {
+    fun saveAddsAVersionEffectiveFromTheWeekStartAndCloses() = runTest {
         val viewModel = viewModel()
         val close = async { viewModel.effects.first() }
         viewModel.onEvent(ScheduleEvent.SetEnd(DayOfWeek.FRIDAY, LocalTime(13, 0)))
@@ -336,9 +336,21 @@ class ScheduleViewModelTest {
         assertEquals(2, versions.size)
         assertEquals(ScheduleDefaults.EffectiveFrom, versions.first().effectiveFrom)
         assertEquals(ScheduleDefaults.days(), versions.first().days)
-        assertEquals(today, versions.last().effectiveFrom)
+        assertEquals(LocalDate(2026, 12, 7), versions.last().effectiveFrom) // Monday of this week
         assertEquals(LocalTime(13, 0), versions.last().days.getValue(DayOfWeek.FRIDAY).end)
         assertFalse(viewModel.uiState.value.hasChanges)
+    }
+
+    @Test
+    fun saveFollowsTheWeekStartSetting() = runTest {
+        settings.setWeekStart(DayOfWeek.SUNDAY)
+        val viewModel = viewModel()
+        viewModel.onEvent(ScheduleEvent.SetBreak(DayOfWeek.MONDAY, "60"))
+
+        viewModel.onEvent(ScheduleEvent.Save)
+        runCurrent()
+
+        assertEquals(LocalDate(2026, 12, 6), schedules.schedules.value.last().effectiveFrom)
     }
 
     @Test
