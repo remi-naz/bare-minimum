@@ -8,6 +8,7 @@ BareMinimum is a personal work-hours tracker for Android and iOS, built with Com
 | [02-architecture.md](02-architecture.md) | Modules, layers, libraries, state handling, testing |
 | [03-data-model.md](03-data-model.md) | Domain models, database tables, calculations |
 | [04-screens.md](04-screens.md) | Screens, navigation, states and user flows |
+| [05-release.md](05-release.md) | Versioning, release tags, Android upload keystore and release signing |
 | [design/README.md](design/README.md) | Visual design reference: the prototype, design tokens, and where it differs from the spec |
 
 Status: Milestone 1's screens are built: Today (Timer tab), Timesheet (history), the entry editor, and Settings with the schedule editor; see [04-screens.md](04-screens.md). The Calendar tab is still a placeholder. The project also has the Material 3 Expressive theme, the multi-module setup (`build-logic` convention plugins and the core modules), Koin, the Navigation 3 shell with four tabs, and the data foundation (domain rules in `core:domain` `calc`, Room DAOs, DataStore settings and repositories in `core:data`); see [02-architecture.md](02-architecture.md#modules) and [03-data-model.md](03-data-model.md).
@@ -21,6 +22,7 @@ Status: Milestone 1's screens are built: Today (Timer tab), Timesheet (history),
 - Confirmed stack (2026-12-08): Kotlin Multiplatform libraries only; Room for local storage; Compose Multiplatform for UI; Koin for DI.
 - Multi-module with `build-logic` convention plugins, and Navigation 3 for navigation (2026-12-09).
 - Four tabs from the design: Timer, Timesheet, Calendar, Settings (2026-12-10).
+- Releases are tagged on `main` with the bare version name, first `1.0.0-alpha01`; release signing reads from `local.properties` or environment variables (2026-12-12).
 - Design system: Material 3 Expressive. The prototype is being revised in Claude Design to match the spec; the spec wins on behaviour.
 
 ## Open questions
