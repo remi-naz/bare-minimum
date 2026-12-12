@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -240,6 +242,7 @@ private fun ScheduleContent(
                     }
                     DayRow(
                         day = day,
+                        canCopy = day.dayOfWeek == uiState.copySource,
                         onEvent = onEvent,
                         onPickStart = { picking = TimeTarget(day.dayOfWeek, isStart = true) },
                         onPickEnd = { picking = TimeTarget(day.dayOfWeek, isStart = false) },
@@ -282,6 +285,7 @@ private fun ScheduleContent(
 @Composable
 private fun DayRow(
     day: ScheduleDayUi,
+    canCopy: Boolean,
     onEvent: (ScheduleEvent) -> Unit,
     onPickStart: () -> Unit,
     onPickEnd: () -> Unit,
@@ -326,15 +330,19 @@ private fun DayRow(
                 }
                 Switch(checked = day.isWorking, onCheckedChange = null)
             }
-            IconButton(
-                onClick = { onEvent(ScheduleEvent.OpenCopy(day.dayOfWeek)) },
-                modifier = Modifier.padding(end = 4.dp),
-            ) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_content_copy),
-                    contentDescription = stringResource(Res.string.schedule_copy_day, dayName(day.dayOfWeek)),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            if (canCopy) {
+                IconButton(
+                    onClick = { onEvent(ScheduleEvent.OpenCopy(day.dayOfWeek)) },
+                    modifier = Modifier.padding(end = 4.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_content_copy),
+                        contentDescription = stringResource(Res.string.schedule_copy_day, dayName(day.dayOfWeek)),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                Spacer(Modifier.width(12.dp))
             }
         }
         if (day.showTimes) {
@@ -565,6 +573,7 @@ private val DefaultState = ScheduleUiState(
         previewDay(day, isWorking = day != DayOfWeek.SATURDAY && day != DayOfWeek.SUNDAY)
     },
     weekTotal = 37.hours + 30.minutes,
+    copySource = DayOfWeek.MONDAY,
 )
 
 private val EditedState = DefaultState.copy(

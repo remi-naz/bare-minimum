@@ -17,6 +17,11 @@ internal data class ScheduleUiState(
     val isSaving: Boolean = false,
     /** Back was pressed with unsaved changes. */
     val showDiscardDialog: Boolean = false,
+    /**
+     * The only day that offers "Copy to other days": the first working day from the week start,
+     * and only while its hours are valid. Null hides the action.
+     */
+    val copySource: DayOfWeek? = null,
     /** The "Copy to other days" dialog, or null when it is closed. */
     val copyDialog: CopyDialogUi? = null,
 ) {
@@ -69,7 +74,7 @@ internal sealed interface ScheduleEvent {
     /** Non-digits are dropped and the text is capped at 3 digits. */
     data class SetBreak(val day: DayOfWeek, val text: String) : ScheduleEvent
 
-    /** Opens the copy dialog for [day], with the other working days ticked. */
+    /** Opens the copy dialog for [day] (ignored unless it is the copy source), with the other working days ticked. */
     data class OpenCopy(val day: DayOfWeek) : ScheduleEvent
     data class SetCopyTarget(val day: DayOfWeek, val selected: Boolean) : ScheduleEvent
 

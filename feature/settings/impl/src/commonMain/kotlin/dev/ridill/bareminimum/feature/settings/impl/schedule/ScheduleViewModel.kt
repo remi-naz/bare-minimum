@@ -68,9 +68,7 @@ internal class ScheduleViewModel(
         val days = draft ?: saved
         val workDays = days.toWorkDays()
         val order = daysOfWeekFrom(weekStart)
-        ScheduleUiState(
-            isLoading = false,
-            days = order.map { day ->
+        val rows = order.map { day ->
                 val row = days.getValue(day)
                 val workDay = workDays.getValue(day)
                 ScheduleDayUi(
@@ -82,12 +80,17 @@ internal class ScheduleViewModel(
                     expected = workDay.expected(),
                     problems = validateWorkDay(workDay),
                 )
-            },
+            }
+        val copySource = copySourceOf(rows)
+        ScheduleUiState(
+            isLoading = false,
+            days = rows,
+            copySource = copySource,
             weekTotal = weeklyExpected(workDays),
             hasChanges = workDays != saved.toWorkDays(),
             isSaving = isSaving,
             showDiscardDialog = showDiscardDialog,
-            copyDialog = copy?.let { selection ->
+            copyDialog = copy?.takeIf { it.source == copySource }?.let { selection ->
                 CopyDialogUi(
                     source = selection.source,
                     targets = order - selection.source,
@@ -139,14 +142,10 @@ internal class ScheduleViewModel(
     }
 
     private fun openCopy(source: DayOfWeek) {
+        if (source != uiState.value.copySource) return
         val days = draft.value ?: lastSaved ?: return
-        val row = days.getValue(source)
         // Start from the other working days: copying one day's hours to the rest is the common case.
-        val selected = if (row.isWorking) {
-            days.filter { (day, draft) -> day != source && draft.isWorking }.keys
-        } else {
-            emptySet()
-        }
+        val selected = days.filter { (day, draft) -> day != source && draft.isWorking }.keys
         copy.value = CopySelection(source, selected)
     }
 
@@ -199,6 +198,10 @@ internal class ScheduleViewModel(
         }
     }
 }
+
+/** The first working day from the week start, if its hours are valid. Rows are in week order. */
+private fun copySourceOf(rows: List<ScheduleDayUi>): DayOfWeek? =
+    rows.firstOrNull { it.isWorking }?.takeIf { it.problems.isEmpty() }?.dayOfWeek
 
 /** The open copy dialog: the day being copied and the days ticked to receive it. */
 private data class CopySelection(val source: DayOfWeek, val selected: Set<DayOfWeek>)
