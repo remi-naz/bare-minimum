@@ -29,3 +29,7 @@ output-metadata.json
 *.jks
 *.keystore
 google-services.json
+
+# Release signing (keystore lives outside the repo or in keystore/)
+keystore/
+keystore.properties

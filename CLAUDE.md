@@ -7,6 +7,7 @@ The docs are the source of truth. Read the relevant one before writing code, and
 - `docs/02-architecture.md`: modules, convention plugins, layers, libraries, testing
 - `docs/03-data-model.md`: models, Room tables, calculations
 - `docs/04-screens.md`: screens, navigation, UI states
+- `docs/05-release.md`: versioning, tags, Android upload keystore and release signing
 - `docs/design/README.md`: visual design (prototype in `docs/design/prototype/`, tokens, the Compose theme in `core:designsystem`, open conflicts with the spec). The spec wins where they differ until a conflict is resolved.
 
 ## Scope
@@ -75,11 +76,13 @@ The docs are the source of truth. Read the relevant one before writing code, and
 
 - Work on a feature branch, not on `main`.
 - Update the docs listed above in the same branch as the code they describe.
+- Releases are tagged on `main` with the bare version name (`1.0.0-alpha01`); never commit keystores or signing passwords. See `docs/05-release.md`.
 - Commit messages are plain: no `Co-Authored-By`, `Claude-Session` or other attribution lines.
 
 ## Commands
 
 - Android build: `./gradlew :androidApp:assembleDebug`
+- Android release bundle (signed when the `release.*` values are in `local.properties`): `./gradlew :androidApp:bundleRelease`
 - iOS shared compile: `./gradlew :shared:compileKotlinIosSimulatorArm64`
 - iOS compile for every module: `./gradlew compileKotlinIosSimulatorArm64`
 - Tests, all modules: `./gradlew testAndroidHostTest` and `./gradlew iosSimulatorArm64Test` (iOS linking and simulator tests need Xcode)
