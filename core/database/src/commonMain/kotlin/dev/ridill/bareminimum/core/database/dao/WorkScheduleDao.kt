@@ -24,6 +24,10 @@ abstract class WorkScheduleDao {
     @Query("SELECT * FROM work_schedule WHERE effective_from = :effectiveFrom")
     abstract suspend fun getByEffectiveFrom(effectiveFrom: String): WorkScheduleEntity?
 
+    /** Deletes versions effective after [effectiveFrom] (ISO date); their days cascade. */
+    @Query("DELETE FROM work_schedule WHERE effective_from > :effectiveFrom")
+    abstract suspend fun deleteAfter(effectiveFrom: String)
+
     @Insert
     abstract suspend fun insertSchedule(schedule: WorkScheduleEntity): Long
 
@@ -32,10 +36,12 @@ abstract class WorkScheduleDao {
 
     /**
      * Saves [days] as the version effective [effectiveFrom] (ISO date): replaces that version's
-     * days if it exists, otherwise inserts a new version. The `scheduleId` of [days] is ignored.
+     * days if it exists, otherwise inserts a new version. Versions effective after it are deleted,
+     * since the saved version replaces them. The `scheduleId` of [days] is ignored.
      */
     @Transaction
     open suspend fun saveVersion(effectiveFrom: String, days: List<WorkDayEntity>) {
+        deleteAfter(effectiveFrom)
         val scheduleId = getByEffectiveFrom(effectiveFrom)?.id
             ?: insertSchedule(WorkScheduleEntity(effectiveFrom = effectiveFrom))
         upsertDays(days.map { it.copy(scheduleId = scheduleId) })

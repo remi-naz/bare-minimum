@@ -14,11 +14,13 @@ interface WorkScheduleRepository {
     fun observeSchedules(): Flow<List<WorkSchedule>>
 
     /**
-     * Saves [days] as the schedule from [today] on: updates the version effective [today] if
-     * there is one, otherwise inserts a new one. Needs all 7 days; throws [InvalidScheduleException]
-     * when a day fails `validateWorkDay` or is missing.
+     * Saves [days] as the schedule from [effectiveFrom] on (see `scheduleEditEffectiveFrom`):
+     * updates the version effective [effectiveFrom] if there is one, otherwise inserts a new one,
+     * and removes versions that start after it, which the new one replaces. Versions before
+     * [effectiveFrom] are never changed. Needs all 7 days; throws [InvalidScheduleException] when
+     * a day fails `validateWorkDay` or is missing.
      */
-    suspend fun saveSchedule(days: Map<DayOfWeek, WorkDay>, today: LocalDate)
+    suspend fun saveSchedule(days: Map<DayOfWeek, WorkDay>, effectiveFrom: LocalDate)
 
     /** Inserts the default schedule if there is no version yet. Run on launch. */
     suspend fun ensureDefaultSchedule()

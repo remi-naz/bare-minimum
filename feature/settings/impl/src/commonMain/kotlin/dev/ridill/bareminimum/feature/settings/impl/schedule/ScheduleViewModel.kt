@@ -6,6 +6,7 @@ import dev.ridill.bareminimum.core.common.time.TimeProvider
 import dev.ridill.bareminimum.core.domain.calc.ScheduleDefaults
 import dev.ridill.bareminimum.core.domain.calc.daysOfWeekFrom
 import dev.ridill.bareminimum.core.domain.calc.expected
+import dev.ridill.bareminimum.core.domain.calc.scheduleEditEffectiveFrom
 import dev.ridill.bareminimum.core.domain.calc.scheduleOn
 import dev.ridill.bareminimum.core.domain.calc.validateWorkDay
 import dev.ridill.bareminimum.core.domain.calc.weeklyExpected
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -33,11 +35,12 @@ import kotlinx.datetime.toLocalDateTime
 /**
  * The work schedule editor. Starts from the schedule version in force today, keeps the user's
  * edits as a draft, validates each day with `validateWorkDay`, and saves the draft as the
- * version effective today (past days keep their old hours).
+ * version effective from the start of the current week (`scheduleEditEffectiveFrom`), so this
+ * week's total matches it while earlier weeks keep their old hours.
  */
 internal class ScheduleViewModel(
     private val scheduleRepository: WorkScheduleRepository,
-    settingsRepository: SettingsRepository,
+    private val settingsRepository: SettingsRepository,
     private val timeProvider: TimeProvider,
 ) : ViewModel() {
 
@@ -166,7 +169,11 @@ internal class ScheduleViewModel(
         if (!isSaving.compareAndSet(expect = false, update = true)) return
         viewModelScope.launch {
             try {
-                scheduleRepository.saveSchedule(days.toWorkDays(), today())
+                val weekStart = settingsRepository.observeSettings().first().weekStart
+                scheduleRepository.saveSchedule(
+                    days = days.toWorkDays(),
+                    effectiveFrom = scheduleEditEffectiveFrom(today(), weekStart),
+                )
                 effectChannel.send(ScheduleEffect.Close)
             } catch (e: CancellationException) {
                 throw e

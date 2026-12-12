@@ -33,7 +33,7 @@ It borrows the familiar timer-and-timesheet mechanics of tracker apps, but stays
 - For each weekday the user sets: working or not, start time, end time, and unpaid break in minutes.
 - Expected hours for a day = (end − start) − break. A day that is off expects 0.
 - Default on first launch: Monday to Friday, 09:00 to 17:00, 30 min break. Saturday and Sunday off.
-- Changing the schedule applies from today onward. Past days keep the schedule that was in force at the time (see versioned schedules in the data model).
+- Changing the schedule applies from the first day of the current week onward (per the week start setting), so this week's expected total matches the new schedule. Earlier weeks keep the schedule that was in force at the time (see versioned schedules in the data model). Decided 2026-12-12: applying from today gave a confusing mixed total after a mid-week edit.
 - The user chooses the first day of the week (Monday by default).
 - The first working day of the week (when its hours are valid) can be copied to other chosen days in one step (working or not, times, break), so days that share hours are set once.
 
@@ -85,7 +85,7 @@ It borrows the familiar timer-and-timesheet mechanics of tracker apps, but stays
 | Overlapping entries | Allowed to save, but the editor shows a warning naming the overlapping entry. Totals count overlapping time once (see calculations). |
 | Clock out while app was killed | Not possible: clocking out always needs a tap. If an entry has been running longer than 16 hours, the Today screen asks the user to confirm or fix the end time. |
 | Time zone change | Times are stored as instants with the zone they were recorded in. A day is the local date in the zone where the entry started. |
-| Schedule changed mid-week | Past days use the schedule version that was active on that date. |
+| Schedule changed mid-week | The whole current week, including its earlier days, uses the new schedule. Earlier weeks use the version that was active then. |
 | Deleting | Deleted entries are soft-deleted, then purged after the Undo window. |
 
 ## Milestones

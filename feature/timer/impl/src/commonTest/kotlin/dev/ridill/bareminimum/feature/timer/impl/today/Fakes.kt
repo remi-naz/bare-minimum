@@ -87,8 +87,8 @@ internal class FakeWorkScheduleRepository : WorkScheduleRepository {
 
     override fun observeSchedules(): Flow<List<WorkSchedule>> = schedules
 
-    override suspend fun saveSchedule(days: Map<DayOfWeek, WorkDay>, today: LocalDate) {
-        schedules.update { it + WorkSchedule(id = it.size + 1L, effectiveFrom = today, days = days) }
+    override suspend fun saveSchedule(days: Map<DayOfWeek, WorkDay>, effectiveFrom: LocalDate) {
+        schedules.update { it + WorkSchedule(id = it.size + 1L, effectiveFrom = effectiveFrom, days = days) }
     }
 
     override suspend fun ensureDefaultSchedule() = Unit

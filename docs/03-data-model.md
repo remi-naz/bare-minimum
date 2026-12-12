@@ -98,7 +98,7 @@ Primary key: (`schedule_id`, `day_of_week`). Every schedule has exactly 7 rows.
 
 On first launch, insert one schedule with `effective_from` = 2000-01-01 (`ScheduleDefaults.EffectiveFrom`) and the default days from the spec (`ScheduleDefaults.days()`). `initKoin()` runs `InitializeAppDataUseCase` in the background, which does this when the table is empty and then purges soft-deleted entries. Until it finishes, no version applies and expected time is zero.
 
-**Editing the schedule:** if a version with `effective_from` = today exists, update it. Otherwise insert a new version effective from today. Past versions are never changed, so past expected hours stay correct.
+**Editing the schedule:** the new version takes effect from the first day of the week containing today (`scheduleEditEffectiveFrom(today, weekStart)`). If a version with that `effective_from` exists, update it, otherwise insert one. Versions with a later `effective_from` (earlier saves this week) are deleted in the same transaction, since the new version replaces them. Versions from earlier weeks are never changed, so their expected hours stay correct.
 
 ### Preferences (DataStore)
 
@@ -124,7 +124,7 @@ Read and written by `SettingsDataSource` in `core:datastore`. Missing or invalid
 `WorkScheduleDao`:
 
 - `observeAll(): Flow<List<ScheduleWithDays>>` ordered by `effective_from` (few rows, load all and resolve in memory)
-- `saveVersion(effectiveFrom, days)`: updates the version with that date or inserts one, in a transaction
+- `saveVersion(effectiveFrom, days)`: deletes versions effective after that date, then updates the version with that date or inserts one, in a transaction
 - `insertIfEmpty(effectiveFrom, days)`: seeds the default schedule
 
 ## Repositories
@@ -144,7 +144,7 @@ All are pure functions with `now: Instant` passed in where it matters. Tests are
 - **Day attribution** (`TimeEntry.attributedDate()`, `localDateOf(instant, zoneId)`): an entry belongs to the start date in its own zone, the same value stored in `local_date`. An entry crossing midnight is counted whole on its start day.
 - **Worked per day** (`workedTime(entries, now)`): merge the entry intervals so overlapping time is counted once, then sum. A running entry counts up to `now`.
 - **Expected per weekday** (`WorkDay.expected()`): `(end - start) - break` on a working day, zero on a day off, never negative.
-- **Expected per date** (`scheduleOn(date, schedules)`, `expectedOn(date, schedules)`): the schedule version with the latest `effective_from` on or before the date, then that weekday's expected time. Zero when no version applies. `weeklyExpected(days)` sums a week of `WorkDay`s (the schedule editor's total and the Settings summary).
+- **Expected per date** (`scheduleOn(date, schedules)`, `expectedOn(date, schedules)`): the schedule version with the latest `effective_from` on or before the date, then that weekday's expected time. Zero when no version applies. `weeklyExpected(days)` sums a week of `WorkDay`s (the schedule editor's total and the Settings summary). `scheduleEditEffectiveFrom(today, weekStart)` is the date a schedule save takes effect: the start of the current week.
 - **Week and month range** (`weekContaining(date, weekStart)`, `monthContaining(date)`): a `LocalDateRange`; the week starts on the most recent `week_start` day on or before the date and has 7 days. `daysOfWeekFrom(weekStart)` lists the seven weekdays starting with `weekStart` (the order of schedule rows).
 - **Summaries** (`summarizeDay(date, entries, schedules, now)`, `summarizePeriod(range, entries, schedules, now)`): `DaySummary` per date, including days with no entries, and the period totals. **Difference** is `worked - expected`: positive is overtime, negative is time remaining.
 - **Long-running entry** (`TimeEntry.isRunningTooLong(now)`): running for more than 16 hours.

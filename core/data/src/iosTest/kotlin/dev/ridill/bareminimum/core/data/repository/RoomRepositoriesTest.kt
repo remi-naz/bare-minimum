@@ -149,6 +149,21 @@ class RoomRepositoriesTest {
     }
 
     @Test
+    fun savingReplacesLaterVersionsButKeepsEarlierOnes() = runTest {
+        schedules.ensureDefaultSchedule()
+        val days = ScheduleDefaults.days()
+        val noBreak = days.mapValues { (_, day) -> day.copy(breakMinutes = 0) }
+        schedules.saveSchedule(noBreak, LocalDate(2026, 12, 10))
+
+        schedules.saveSchedule(noBreak.mapValues { (_, day) -> day.copy(breakMinutes = 15) }, LocalDate(2026, 12, 7))
+
+        val versions = schedules.observeSchedules().first()
+        assertEquals(listOf(ScheduleDefaults.EffectiveFrom, LocalDate(2026, 12, 7)), versions.map { it.effectiveFrom })
+        assertEquals(days, versions[0].days)
+        assertEquals(15, versions[1].days.getValue(DayOfWeek.MONDAY).breakMinutes)
+    }
+
+    @Test
     fun scheduleNeedsAllSevenValidDays() = runTest {
         val days = ScheduleDefaults.days()
 
