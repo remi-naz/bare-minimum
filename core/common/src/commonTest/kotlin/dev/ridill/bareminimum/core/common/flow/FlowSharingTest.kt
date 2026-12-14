@@ -46,9 +46,9 @@ class FlowSharingTest {
     }
 
     @Test
-    fun shareLatestReplaysTheLatestValue() = runTest {
+    fun toSharedFlowReplaysTheLatestValue() = runTest {
         val source = MutableStateFlow("a")
-        val shared = source.shareLatest(backgroundScope)
+        val shared = source.toSharedFlow(backgroundScope)
 
         backgroundScope.launch { shared.collect {} }
         runCurrent()

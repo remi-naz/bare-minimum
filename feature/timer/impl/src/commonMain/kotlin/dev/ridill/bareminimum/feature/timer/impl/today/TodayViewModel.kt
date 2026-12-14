@@ -2,7 +2,7 @@ package dev.ridill.bareminimum.feature.timer.impl.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.ridill.bareminimum.core.common.flow.shareLatest
+import dev.ridill.bareminimum.core.common.flow.toSharedFlow
 import dev.ridill.bareminimum.core.common.flow.toStateFlow
 import dev.ridill.bareminimum.core.common.time.TimeProvider
 import dev.ridill.bareminimum.core.common.time.ticker
@@ -30,7 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
@@ -57,24 +57,24 @@ internal class TodayViewModel(
 ) : ViewModel() {
 
     private val running: Flow<TimeEntry?> = entryRepository.observeRunning()
-        .shareLatest(viewModelScope)
+        .toSharedFlow(viewModelScope)
 
     /** Every second while an entry runs (live totals), every minute otherwise (to roll over at midnight). */
     private val now: Flow<Instant> = running
-        .map { it != null }
+        .mapLatest { it != null }
         .distinctUntilChanged()
         .flatMapLatest { isRunning -> timeProvider.ticker(if (isRunning) RunningTick else IdleTick) }
-        .shareLatest(viewModelScope)
+        .toSharedFlow(viewModelScope)
 
     /** Today's date, the week around it, and the entries of that week. */
     private val week: Flow<WeekEntries> = combine(
-        now.map { it.toLocalDateTime(timeProvider.timeZone()).date }.distinctUntilChanged(),
-        settingsRepository.observeSettings().map { it.weekStart }.distinctUntilChanged(),
+        now.mapLatest { it.toLocalDateTime(timeProvider.timeZone()).date }.distinctUntilChanged(),
+        settingsRepository.observeSettings().mapLatest { it.weekStart }.distinctUntilChanged(),
     ) { today, weekStart -> today to weekContaining(today, weekStart) }
         .distinctUntilChanged()
         .flatMapLatest { (today, range) ->
             entryRepository.observeEntriesBetween(range.start, range.endInclusive)
-                .map { entries -> WeekEntries(today, range, entries) }
+                .mapLatest { entries -> WeekEntries(today, range, entries) }
         }
 
     /** What the user typed in the note field; null shows the running entry's note. */

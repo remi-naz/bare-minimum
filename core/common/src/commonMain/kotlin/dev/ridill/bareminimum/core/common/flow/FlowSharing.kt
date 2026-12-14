@@ -28,11 +28,12 @@ fun <T> Flow<T>.toStateFlow(
 ): StateFlow<T> = stateIn(scope, started, initialValue)
 
 /**
- * Shares this flow in [scope], replaying its latest value to new subscribers. For a flow that
- * several others in a ViewModel read and that has no sensible initial value (so it cannot be a
- * [StateFlow] without inventing one); prefer [toStateFlow] for anything the UI observes.
+ * Shares this flow in [scope], replaying its latest value to new subscribers. Only for an
+ * intermediate flow that several others in a ViewModel read and that must not run twice (such
+ * as a clock ticker), and that has no real initial value. Everything else stays a plain `Flow`,
+ * and what the UI observes is a [StateFlow] from [toStateFlow].
  */
-fun <T> Flow<T>.shareLatest(
+fun <T> Flow<T>.toSharedFlow(
     scope: CoroutineScope,
     started: SharingStarted = DefaultSharingStarted,
 ): SharedFlow<T> = shareIn(scope, started, replay = 1)
