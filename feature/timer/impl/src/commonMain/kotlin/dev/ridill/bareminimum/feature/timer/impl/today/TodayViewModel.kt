@@ -2,7 +2,6 @@ package dev.ridill.bareminimum.feature.timer.impl.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.ridill.bareminimum.core.common.flow.shareLatest
 import dev.ridill.bareminimum.core.common.flow.toStateFlow
 import dev.ridill.bareminimum.core.common.time.TimeProvider
 import dev.ridill.bareminimum.core.common.time.ticker
@@ -57,14 +56,12 @@ internal class TodayViewModel(
 ) : ViewModel() {
 
     private val running: Flow<TimeEntry?> = entryRepository.observeRunning()
-        .shareLatest(viewModelScope)
 
     /** Every second while an entry runs (live totals), every minute otherwise (to roll over at midnight). */
     private val now: Flow<Instant> = running
         .map { it != null }
         .distinctUntilChanged()
         .flatMapLatest { isRunning -> timeProvider.ticker(if (isRunning) RunningTick else IdleTick) }
-        .shareLatest(viewModelScope)
 
     /** Today's date, the week around it, and the entries of that week. */
     private val week: Flow<WeekEntries> = combine(

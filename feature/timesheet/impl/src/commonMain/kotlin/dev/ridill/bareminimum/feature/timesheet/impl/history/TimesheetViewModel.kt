@@ -2,7 +2,6 @@ package dev.ridill.bareminimum.feature.timesheet.impl.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.ridill.bareminimum.core.common.flow.shareLatest
 import dev.ridill.bareminimum.core.common.flow.toStateFlow
 import dev.ridill.bareminimum.core.common.time.TimeProvider
 import dev.ridill.bareminimum.core.common.time.ticker
@@ -62,7 +61,6 @@ internal class TimesheetViewModel(
         .map { it != null }
         .distinctUntilChanged()
         .flatMapLatest { isRunning -> timeProvider.ticker(if (isRunning) RunningTick else IdleTick) }
-        .shareLatest(viewModelScope)
 
     private val today: Flow<LocalDate> = now
         .map { it.toLocalDateTime(timeProvider.timeZone()).date }

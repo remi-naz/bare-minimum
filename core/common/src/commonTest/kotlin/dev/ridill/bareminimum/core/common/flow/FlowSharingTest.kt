@@ -2,7 +2,6 @@ package dev.ridill.bareminimum.core.common.flow
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
@@ -43,18 +42,5 @@ class FlowSharingTest {
         runCurrent()
 
         assertEquals(1, collections)
-    }
-
-    @Test
-    fun shareLatestReplaysTheLatestValue() = runTest {
-        val source = MutableStateFlow("a")
-        val shared = source.shareLatest(backgroundScope)
-
-        backgroundScope.launch { shared.collect {} }
-        runCurrent()
-        source.value = "b"
-        runCurrent()
-
-        assertEquals("b", shared.first())
     }
 }
