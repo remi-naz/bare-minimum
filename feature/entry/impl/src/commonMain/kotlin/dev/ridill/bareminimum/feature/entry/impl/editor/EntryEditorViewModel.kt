@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -67,7 +67,7 @@ internal class EntryEditorViewModel(
 
     /** Entries from the day before to the day after the draft's date: anything it could overlap. */
     private val nearby: Flow<List<TimeEntry>> = editor
-        .map { it?.draft?.date }
+        .mapLatest { it?.draft?.date }
         .distinctUntilChanged()
         .flatMapLatest { date ->
             if (date == null) {

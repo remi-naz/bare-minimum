@@ -2,6 +2,7 @@ package dev.ridill.bareminimum.feature.timesheet.impl.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.ridill.bareminimum.core.common.flow.toSharedFlow
 import dev.ridill.bareminimum.core.common.flow.toStateFlow
 import dev.ridill.bareminimum.core.common.time.TimeProvider
 import dev.ridill.bareminimum.core.common.time.ticker
@@ -25,7 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -58,12 +59,13 @@ internal class TimesheetViewModel(
 
     /** Every second while an entry runs (live totals), every minute otherwise (to roll over at midnight). */
     private val now: Flow<Instant> = entryRepository.observeRunning()
-        .map { it != null }
+        .mapLatest { it != null }
         .distinctUntilChanged()
         .flatMapLatest { isRunning -> timeProvider.ticker(if (isRunning) RunningTick else IdleTick) }
+        .toSharedFlow(viewModelScope)
 
     private val today: Flow<LocalDate> = now
-        .map { it.toLocalDateTime(timeProvider.timeZone()).date }
+        .mapLatest { it.toLocalDateTime(timeProvider.timeZone()).date }
         .distinctUntilChanged()
 
     private val selection = MutableStateFlow(Selection())
@@ -71,7 +73,7 @@ internal class TimesheetViewModel(
     /** The selected period and the dates whose entries are needed (older loaded days plus the period). */
     private val window: Flow<Window> = combine(
         today,
-        settingsRepository.observeSettings().map { it.weekStart }.distinctUntilChanged(),
+        settingsRepository.observeSettings().mapLatest { it.weekStart }.distinctUntilChanged(),
         selection,
     ) { today, weekStart, selection ->
         val period = periodOf(selection.type, selection.reference ?: today, weekStart)
@@ -81,7 +83,7 @@ internal class TimesheetViewModel(
     private val windowEntries: Flow<WindowEntries> = window.flatMapLatest { window ->
         val loadFrom = window.loadedFrom
         entryRepository.observeEntriesBetween(loadFrom, window.period.endInclusive)
-            .map { WindowEntries(window, it) }
+            .mapLatest { WindowEntries(window, it) }
     }
 
     private val effectChannel = Channel<TimesheetEffect>(Channel.BUFFERED)

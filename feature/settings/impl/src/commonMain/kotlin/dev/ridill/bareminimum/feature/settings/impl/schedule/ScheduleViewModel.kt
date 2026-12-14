@@ -15,6 +15,7 @@ import dev.ridill.bareminimum.core.domain.repository.SettingsRepository
 import dev.ridill.bareminimum.core.domain.repository.WorkScheduleRepository
 import dev.ridill.bareminimum.core.model.WorkDay
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -37,6 +38,7 @@ import kotlinx.datetime.toLocalDateTime
  * version effective from the start of the current week (`scheduleEditEffectiveFrom`), so this
  * week's total matches it while earlier weeks keep their old hours.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class ScheduleViewModel(
     private val scheduleRepository: WorkScheduleRepository,
     private val settingsRepository: SettingsRepository,
@@ -45,7 +47,7 @@ internal class ScheduleViewModel(
 
     /** The days of the version in force today, as stored. */
     private val saved: Flow<Map<DayOfWeek, DayDraft>> = scheduleRepository.observeSchedules()
-        .map { schedules -> (scheduleOn(today(), schedules)?.days ?: ScheduleDefaults.days()).toDrafts() }
+        .mapLatest { schedules -> (scheduleOn(today(), schedules)?.days ?: ScheduleDefaults.days()).toDrafts() }
         .distinctUntilChanged()
 
     /** The user's edits; null until the first edit, so the stored schedule shows as it changes. */
@@ -63,7 +65,7 @@ internal class ScheduleViewModel(
     val uiState: StateFlow<ScheduleUiState> = combine(
         saved,
         draft,
-        settingsRepository.observeSettings().map { it.weekStart }.distinctUntilChanged(),
+        settingsRepository.observeSettings().mapLatest { it.weekStart }.distinctUntilChanged(),
         combine(isSaving, showDiscardDialog, copy, ::Triple),
     ) { saved, draft, weekStart, (isSaving, showDiscardDialog, copy) ->
         lastSaved = saved
