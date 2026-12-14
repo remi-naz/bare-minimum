@@ -2,6 +2,8 @@ package dev.ridill.bareminimum.feature.timesheet.impl.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.ridill.bareminimum.core.common.flow.shareLatest
+import dev.ridill.bareminimum.core.common.flow.toStateFlow
 import dev.ridill.bareminimum.core.common.time.TimeProvider
 import dev.ridill.bareminimum.core.common.time.ticker
 import dev.ridill.bareminimum.core.domain.calc.duration
@@ -20,15 +22,12 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.shareIn
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
@@ -63,7 +62,7 @@ internal class TimesheetViewModel(
         .map { it != null }
         .distinctUntilChanged()
         .flatMapLatest { isRunning -> timeProvider.ticker(if (isRunning) RunningTick else IdleTick) }
-        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(), replay = 1)
+        .shareLatest(viewModelScope)
 
     private val today: Flow<LocalDate> = now
         .map { it.toLocalDateTime(timeProvider.timeZone()).date }
@@ -96,7 +95,7 @@ internal class TimesheetViewModel(
         entryRepository.observeEarliestDate(),
         windowEntries,
         ::buildState,
-    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TimesheetUiState())
+    ).toStateFlow(viewModelScope, TimesheetUiState())
 
     fun onEvent(event: TimesheetEvent) {
         when (event) {
