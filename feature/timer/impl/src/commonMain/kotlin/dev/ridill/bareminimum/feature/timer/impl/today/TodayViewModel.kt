@@ -2,6 +2,8 @@ package dev.ridill.bareminimum.feature.timer.impl.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.ridill.bareminimum.core.common.flow.shareLatest
+import dev.ridill.bareminimum.core.common.flow.toStateFlow
 import dev.ridill.bareminimum.core.common.time.TimeProvider
 import dev.ridill.bareminimum.core.common.time.ticker
 import dev.ridill.bareminimum.core.domain.calc.EntryRules
@@ -24,15 +26,12 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.shareIn
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -58,14 +57,14 @@ internal class TodayViewModel(
 ) : ViewModel() {
 
     private val running: Flow<TimeEntry?> = entryRepository.observeRunning()
-        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(), replay = 1)
+        .shareLatest(viewModelScope)
 
     /** Every second while an entry runs (live totals), every minute otherwise (to roll over at midnight). */
     private val now: Flow<Instant> = running
         .map { it != null }
         .distinctUntilChanged()
         .flatMapLatest { isRunning -> timeProvider.ticker(if (isRunning) RunningTick else IdleTick) }
-        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(), replay = 1)
+        .shareLatest(viewModelScope)
 
     /** Today's date, the week around it, and the entries of that week. */
     private val week: Flow<WeekEntries> = combine(
@@ -97,7 +96,7 @@ internal class TodayViewModel(
         week,
         local,
         ::buildState,
-    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState())
+    ).toStateFlow(viewModelScope, TodayUiState())
 
     fun onEvent(event: TodayEvent) {
         when (event) {

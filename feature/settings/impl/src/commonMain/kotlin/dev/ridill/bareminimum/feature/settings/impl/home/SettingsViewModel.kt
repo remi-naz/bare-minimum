@@ -2,6 +2,7 @@ package dev.ridill.bareminimum.feature.settings.impl.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.ridill.bareminimum.core.common.flow.toStateFlow
 import dev.ridill.bareminimum.core.common.time.TimeProvider
 import dev.ridill.bareminimum.core.domain.calc.ScheduleDefaults
 import dev.ridill.bareminimum.core.domain.calc.daysOfWeekFrom
@@ -11,11 +12,9 @@ import dev.ridill.bareminimum.core.domain.repository.SettingsRepository
 import dev.ridill.bareminimum.core.domain.repository.WorkScheduleRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.toLocalDateTime
 
@@ -41,7 +40,7 @@ internal class SettingsViewModel(
             workingDays = daysOfWeekFrom(settings.weekStart).filter { days[it]?.isWorking == true },
             weeklyExpected = weeklyExpected(days),
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
+    }.toStateFlow(viewModelScope, SettingsUiState())
 
     fun onEvent(event: SettingsEvent) {
         when (event) {

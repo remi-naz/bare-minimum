@@ -124,7 +124,7 @@ Composable screen  --events-->  ViewModel  --calls-->  Repository  -->  Room DAO
 ```
 
 - **UI**: stateless composables take a `UiState` and an `onEvent: (Event) -> Unit`. A thin `XxxRoute` composable gets the ViewModel and collects state with `collectAsStateWithLifecycle()`.
-- **ViewModel**: one per screen. Combines repository flows into a single immutable `UiState` with `stateIn(viewModelScope, WhileSubscribed(5_000), initial)`. One-off effects (snackbar with Undo, navigate back) go through a `Channel` exposed as a `Flow`.
+- **ViewModel**: one per screen. Combines repository flows into a single immutable `UiState` with `toStateFlow(viewModelScope, initial)` (`core:common` `flow/FlowSharing.kt`, which defaults to `WhileSubscribed(5_000)`). Intermediate flows that several others read and that have no sensible initial value use `shareLatest(viewModelScope)` (`shareIn` with replay 1, same default). ViewModels never call `stateIn` or `shareIn` with `SharingStarted` directly. One-off effects (snackbar with Undo, navigate back) go through a `Channel` exposed as a `Flow`.
 - **Domain**: plain Kotlin models (`core:model`) and pure calculation functions in `core:domain` (`calc` package). No framework imports. This is where the rules from the spec live (midnight crossing, overlap merge, schedule versions), so they can be unit tested directly.
 - **Data**: repositories map Room entities to domain models. Writes are `suspend` functions. Reads are `Flow`s so every screen updates when data changes.
 
