@@ -8,7 +8,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
-class SummariesTest {
+internal class SummariesTest {
 
     private val schedules = listOf(schedule(1, "2000-01-01"))
     private val monday = LocalDate(2026, 12, 7)

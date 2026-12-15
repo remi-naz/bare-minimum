@@ -7,7 +7,7 @@ import org.koin.dsl.module
 import org.koin.test.verify.verify
 import kotlin.test.Test
 
-class KoinModulesVerifyTest {
+internal class KoinModulesVerifyTest {
 
     /**
      * Checks that the constructor parameters of every type in [sharedModule] and [platformModule] have a definition.

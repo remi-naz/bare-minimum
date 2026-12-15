@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class ValidationTest {
+internal class ValidationTest {
 
     private val now = at("2026-12-08", "20:00")
 

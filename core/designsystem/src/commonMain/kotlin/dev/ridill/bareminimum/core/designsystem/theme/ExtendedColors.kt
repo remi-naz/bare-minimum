@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Color
 
 /** A colour and its container, with the content colours to put on each. */
 @Immutable
-data class ColorFamily(
+internal data class ColorFamily(
     val color: Color,
     val onColor: Color,
     val container: Color,
@@ -21,7 +21,7 @@ data class ColorFamily(
  * onSurfaceVariant.
  */
 @Immutable
-data class ExtendedColors(
+internal data class ExtendedColors(
     val publicHoliday: ColorFamily,
     val vacation: ColorFamily,
     val sickLeave: ColorFamily,

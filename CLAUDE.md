@@ -65,7 +65,7 @@ Not in the repository (never commit them, DEV-12, DEV-55):
 8. All user-visible text comes from `composeResources` strings (DEV-32).
 9. Feature code uses theme roles only, never raw colours or radii (ARCH-71).
 10. Features never depend on each other's impl, or on `core:database` / `core:datastore` (ARCH-11, ARCH-12).
-11. Classes are `internal` unless another module uses them (DEV-16).
+11. Every declaration, including top-level functions, composables and properties, starts out `internal`; it is public only when used outside its module (DEV-16).
 
 ## Agent rules
 

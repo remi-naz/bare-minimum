@@ -33,7 +33,7 @@ abstract class BareMinimumDatabase : RoomDatabase() {
 
 // The Room compiler generates the actual implementations.
 @Suppress("KotlinNoActualForExpect")
-expect object BareMinimumDatabaseConstructor : RoomDatabaseConstructor<BareMinimumDatabase> {
+internal expect object BareMinimumDatabaseConstructor : RoomDatabaseConstructor<BareMinimumDatabase> {
     override fun initialize(): BareMinimumDatabase
 }
 

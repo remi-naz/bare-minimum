@@ -11,7 +11,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class SettingsDataSourceTest {
+internal class SettingsDataSourceTest {
 
     private fun TestScope.dataSource(): SettingsDataSource {
         val file = FileSystem.SYSTEM_TEMPORARY_DIRECTORY /

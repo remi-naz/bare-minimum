@@ -42,7 +42,7 @@ import org.jetbrains.compose.resources.stringResource
  * the content.
  */
 @Composable
-fun BareMinimumApp(modifier: Modifier = Modifier) {
+internal fun BareMinimumApp(modifier: Modifier = Modifier) {
     val navigationState = rememberNavigationState()
     val navigator = remember(navigationState) { Navigator(navigationState) }
     val snackbarHostState = remember { SnackbarHostState() }

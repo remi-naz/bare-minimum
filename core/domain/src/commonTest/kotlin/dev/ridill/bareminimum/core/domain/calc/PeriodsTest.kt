@@ -5,7 +5,7 @@ import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class PeriodsTest {
+internal class PeriodsTest {
 
     // Thursday.
     private val date = LocalDate(2026, 12, 10)

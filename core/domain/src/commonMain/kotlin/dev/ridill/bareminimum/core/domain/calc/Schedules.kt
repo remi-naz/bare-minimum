@@ -25,7 +25,7 @@ fun scheduleOn(date: LocalDate, schedules: List<WorkSchedule>): WorkSchedule? =
         .maxByOrNull { it.effectiveFrom }
 
 /** Expected time on [date] from the version in force then. Zero when no version applies. */
-fun expectedOn(date: LocalDate, schedules: List<WorkSchedule>): Duration =
+internal fun expectedOn(date: LocalDate, schedules: List<WorkSchedule>): Duration =
     scheduleOn(date, schedules)?.days?.get(date.dayOfWeek)?.expected() ?: Duration.ZERO
 
 /**

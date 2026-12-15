@@ -36,7 +36,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class TodayViewModelTest {
+internal class TodayViewModelTest {
 
     private val zone = TimeZone.of("Europe/Berlin")
     private val time = FakeTimeProvider(at("2026-12-09", "14:00"), zone) // Wednesday

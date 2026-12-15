@@ -26,7 +26,7 @@ import kotlin.test.assertNull
 import kotlin.time.Instant
 
 /** Repositories against an in-memory Room database (iOS simulator tests). */
-class RoomRepositoriesTest {
+internal class RoomRepositoriesTest {
 
     private val zone = TimeZone.of("Europe/Berlin")
     private val database = Room.inMemoryDatabaseBuilder<BareMinimumDatabase>().build(Dispatchers.IO)

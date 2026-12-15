@@ -9,7 +9,7 @@ import kotlin.time.Instant
  * `start..(end ?: now)` are merged, then summed. Callers pass the entries of one day (see
  * [attributedDate]); an entry crossing midnight is counted whole.
  */
-fun workedTime(entries: List<TimeEntry>, now: Instant): Duration {
+internal fun workedTime(entries: List<TimeEntry>, now: Instant): Duration {
     val intervals = entries
         .map { it.start to it.effectiveEnd(now) }
         .filter { (start, end) -> end > start }

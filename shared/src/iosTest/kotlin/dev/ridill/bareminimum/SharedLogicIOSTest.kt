@@ -3,7 +3,7 @@ package dev.ridill.bareminimum
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class SharedLogicIOSTest {
+internal class SharedLogicIOSTest {
 
     @Test
     fun example() {
