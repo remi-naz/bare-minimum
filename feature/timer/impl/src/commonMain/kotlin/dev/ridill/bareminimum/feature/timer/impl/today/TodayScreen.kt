@@ -49,10 +49,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridill.bareminimum.core.designsystem.component.ClockDurationText
+import dev.ridill.bareminimum.core.designsystem.component.DurationText
 import dev.ridill.bareminimum.core.designsystem.component.EntryRow
 import dev.ridill.bareminimum.core.designsystem.component.ProgressMeter
-import dev.ridill.bareminimum.core.designsystem.component.formatClockDuration
-import dev.ridill.bareminimum.core.designsystem.component.speakClockDuration
+import dev.ridill.bareminimum.core.designsystem.component.formatDuration
+import dev.ridill.bareminimum.core.designsystem.component.speakDuration
 import dev.ridill.bareminimum.core.designsystem.theme.BareMinimumTheme
 import dev.ridill.bareminimum.core.designsystem.theme.pill
 import dev.ridill.bareminimum.core.domain.calc.EntryRules
@@ -321,7 +322,7 @@ private fun NoteField(
     )
 }
 
-/** Worked vs expected for today or the week, with "02h:12m:00s to go", "00h:35m:00s over" or "Target met". */
+/** Worked vs expected for today or the week, with "2h 12m to go", "35m over" or "Target met". */
 @Composable
 private fun MeterCard(
     title: String,
@@ -347,16 +348,16 @@ private fun MeterCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(verticalAlignment = Alignment.Bottom) {
-                ClockDurationText(
+                DurationText(
                     duration = worked,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 if (expected > Duration.ZERO) {
                     Spacer(Modifier.width(4.dp))
-                    val spokenExpected = stringResource(Res.string.today_meter_of_expected, speakClockDuration(expected))
+                    val spokenExpected = stringResource(Res.string.today_meter_of_expected, speakDuration(expected))
                     Text(
-                        text = stringResource(Res.string.today_meter_of_expected, formatClockDuration(expected)),
+                        text = stringResource(Res.string.today_meter_of_expected, formatDuration(expected)),
                         modifier = Modifier.semantics { contentDescription = spokenExpected },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -375,20 +376,20 @@ private fun Difference(
     expected: Duration,
     noHours: StringResource,
 ) {
-    // Compared in whole seconds, as shown, so "00h:00m:00s to go" never appears.
-    val workedSeconds = worked.inWholeSeconds
-    val expectedSeconds = expected.inWholeSeconds
+    // Compared in whole minutes, as shown, so "0m to go" never appears.
+    val workedMinutes = worked.inWholeMinutes
+    val expectedMinutes = expected.inWholeMinutes
     val (text, spoken) = when {
         expected <= Duration.ZERO -> stringResource(noHours).let { it to it }
-        workedSeconds < expectedSeconds -> {
+        workedMinutes < expectedMinutes -> {
             val left = expected - worked
-            stringResource(Res.string.today_to_go, formatClockDuration(left)) to
-                stringResource(Res.string.today_to_go, speakClockDuration(left))
+            stringResource(Res.string.today_to_go, formatDuration(left)) to
+                stringResource(Res.string.today_to_go, speakDuration(left))
         }
-        workedSeconds > expectedSeconds -> {
+        workedMinutes > expectedMinutes -> {
             val over = worked - expected
-            stringResource(Res.string.today_over, formatClockDuration(over)) to
-                stringResource(Res.string.today_over, speakClockDuration(over))
+            stringResource(Res.string.today_over, formatDuration(over)) to
+                stringResource(Res.string.today_over, speakDuration(over))
         }
         else -> stringResource(Res.string.today_target_met).let { it to it }
     }
