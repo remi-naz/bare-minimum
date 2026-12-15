@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.ridill.bareminimum.core.designsystem.component.ClockDurationText
 import dev.ridill.bareminimum.core.designsystem.component.DurationText
 import dev.ridill.bareminimum.core.designsystem.component.EntryRow
 import dev.ridill.bareminimum.core.designsystem.component.ProgressMeter
@@ -92,6 +93,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /** Gets the ViewModel, collects its state and effects, and shows [TodayScreen]. */
 @Composable
@@ -204,7 +206,7 @@ private fun ClockCard(
         ) {
             StatusPill(running = running)
             // Recomputed every second while running, but not announced: only the status pill is a live region.
-            DurationText(
+            ClockDurationText(
                 duration = uiState.todayWorked,
                 style = MaterialTheme.typography.displayLarge,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -526,7 +528,7 @@ private val PreviewEntries = listOf(
 private val RunningState = TodayUiState(
     isLoading = false,
     running = RunningEntryUi(2, LocalTime(13, 10), SinceDay.Today),
-    todayWorked = 5.hours + 48.minutes,
+    todayWorked = 5.hours + 48.minutes + 12.seconds,
     todayExpected = 7.hours + 30.minutes,
     weekWorked = 21.hours + 5.minutes,
     weekExpected = 37.hours + 30.minutes,
