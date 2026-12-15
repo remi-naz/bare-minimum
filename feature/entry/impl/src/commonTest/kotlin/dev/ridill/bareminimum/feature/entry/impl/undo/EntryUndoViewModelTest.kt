@@ -18,7 +18,7 @@ import kotlin.test.assertNotNull
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class EntryUndoViewModelTest {
+internal class EntryUndoViewModelTest {
 
     private val zone = TimeZone.of("Europe/Berlin")
     private val entries = FakeTimeEntryRepository()

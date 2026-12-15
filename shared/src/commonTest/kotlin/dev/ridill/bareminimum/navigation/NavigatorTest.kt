@@ -10,7 +10,7 @@ import dev.ridill.bareminimum.feature.timesheet.api.TimesheetRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class NavigatorTest {
+internal class NavigatorTest {
 
     private data object Detail : NavKey
 

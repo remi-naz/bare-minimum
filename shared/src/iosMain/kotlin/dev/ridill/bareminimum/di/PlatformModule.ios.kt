@@ -5,7 +5,7 @@ import dev.ridill.bareminimum.core.datastore.di.dataStorePlatformModule
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
-actual val platformModule: Module = module {
+internal actual val platformModule: Module = module {
     includes(
         databasePlatformModule,
         dataStorePlatformModule,

@@ -37,7 +37,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.times
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class ScheduleViewModelTest {
+internal class ScheduleViewModelTest {
 
     private val zone = TimeZone.of("Europe/Berlin")
     private val today = LocalDate(2026, 12, 10) // Thursday

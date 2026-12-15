@@ -29,7 +29,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class SettingsViewModelTest {
+internal class SettingsViewModelTest {
 
     private val zone = TimeZone.of("Europe/Berlin")
     private val time = FakeTimeProvider(LocalDateTime(LocalDate(2026, 12, 10), LocalTime(10, 0)).toInstant(zone), zone)

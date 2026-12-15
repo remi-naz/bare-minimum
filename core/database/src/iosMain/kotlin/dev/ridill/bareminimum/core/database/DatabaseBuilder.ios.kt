@@ -7,7 +7,7 @@ import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
 
-fun databaseBuilder(): RoomDatabase.Builder<BareMinimumDatabase> =
+internal fun databaseBuilder(): RoomDatabase.Builder<BareMinimumDatabase> =
     Room.databaseBuilder<BareMinimumDatabase>(
         name = documentDirectory() + "/" + BareMinimumDatabase.NAME,
     )

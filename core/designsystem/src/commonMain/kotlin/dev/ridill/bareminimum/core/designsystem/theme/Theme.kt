@@ -29,7 +29,7 @@ fun BareMinimumTheme(
 }
 
 /** Day-off colours for the current theme. */
-val MaterialTheme.extendedColors: ExtendedColors
+internal val MaterialTheme.extendedColors: ExtendedColors
     @Composable
     @ReadOnlyComposable
     get() = LocalExtendedColors.current

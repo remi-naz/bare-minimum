@@ -12,7 +12,7 @@ fun TimeEntry.duration(now: Instant): Duration =
     ((end ?: now) - start).coerceAtLeast(Duration.ZERO)
 
 /** The end used for totals: the stored end, or [now] while running. Never before the start. */
-fun TimeEntry.effectiveEnd(now: Instant): Instant = maxOf(end ?: now, start)
+internal fun TimeEntry.effectiveEnd(now: Instant): Instant = maxOf(end ?: now, start)
 
 /**
  * The local date an entry belongs to: the date of its start in the zone where it started. An

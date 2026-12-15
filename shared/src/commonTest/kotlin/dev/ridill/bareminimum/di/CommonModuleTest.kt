@@ -7,7 +7,7 @@ import org.koin.dsl.koinApplication
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 
-class CommonModuleTest {
+internal class CommonModuleTest {
 
     @Test
     fun commonModuleResolves() {

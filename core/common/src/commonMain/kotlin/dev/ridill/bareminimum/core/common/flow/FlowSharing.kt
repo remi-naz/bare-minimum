@@ -9,13 +9,13 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 
 /** How long a shared flow keeps its upstream running after the last subscriber leaves. */
-const val DefaultStopTimeoutMillis: Long = 5_000
+internal const val DefaultStopTimeoutMillis: Long = 5_000
 
 /**
  * The default for flows shared by a ViewModel: active while collected, and for
  * [DefaultStopTimeoutMillis] after, so a configuration change does not restart the upstream.
  */
-val DefaultSharingStarted: SharingStarted = SharingStarted.WhileSubscribed(DefaultStopTimeoutMillis)
+internal val DefaultSharingStarted: SharingStarted = SharingStarted.WhileSubscribed(DefaultStopTimeoutMillis)
 
 /**
  * Shares this flow as a [StateFlow] in [scope], starting from [initialValue]. Use it for the

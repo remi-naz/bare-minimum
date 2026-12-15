@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class FlowSharingTest {
+internal class FlowSharingTest {
 
     @Test
     fun toStateFlowStartsFromTheInitialValueThenFollowsTheUpstream() = runTest {

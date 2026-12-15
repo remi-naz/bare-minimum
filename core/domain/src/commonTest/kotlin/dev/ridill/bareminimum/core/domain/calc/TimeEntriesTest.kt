@@ -9,7 +9,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
-class TimeEntriesTest {
+internal class TimeEntriesTest {
 
     @Test
     fun durationOfAFinishedEntry() {

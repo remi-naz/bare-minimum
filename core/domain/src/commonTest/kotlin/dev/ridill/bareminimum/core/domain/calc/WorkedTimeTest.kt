@@ -6,7 +6,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
-class WorkedTimeTest {
+internal class WorkedTimeTest {
 
     private val now = at("2026-12-08", "20:00")
 
