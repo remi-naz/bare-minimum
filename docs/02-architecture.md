@@ -143,6 +143,8 @@ Use cases are not a separate layer by default. Add one only where logic spans se
 
 ## Testing
 
+Templates and commands are in [06-testing.md](06-testing.md).
+
 - `commonTest` in each module: all of `core:domain` calc (day attribution, overlaps, schedule versions, time zone cases); ViewModels in their feature module with a fake repository and fake `TimeProvider`.
 - Repository tests against an in-memory Room database in iOS simulator tests (`core/data/src/iosTest`). Android host tests would need Robolectric for a `Context`, so they are not set up.
 - `core:datastore` tests `SettingsDataSource` against a temporary preferences file in `commonTest`.

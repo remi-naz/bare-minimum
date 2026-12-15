@@ -11,6 +11,8 @@ This is a Kotlin Multiplatform project targeting Android, iOS.
 
 See [docs/02-architecture.md](./docs/02-architecture.md#modules) for the module layout.
 
+Before changing code, read [CLAUDE.md](./CLAUDE.md) (the entry point for AI agents and developers), [ARCHITECTURE.md](./ARCHITECTURE.md) (architecture rules) and [DEVELOPMENT_STANDARDS.md](./DEVELOPMENT_STANDARDS.md) (rules for changing code, with recipes).
+
 ### Running the apps
 
 Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
