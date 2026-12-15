@@ -65,6 +65,14 @@ internal class NavigationState(
         get() = if (topLevelRoute == startRoute) listOf(startRoute) else listOf(startRoute, topLevelRoute)
 
     /**
+     * Whether the app shows its navigation bar or rail: only while the selected tab's root is the
+     * full-size screen on display. A pushed screen is full screen and hides it. A screen that
+     * [isDialog] says opens as a dialog leaves the screen under it in place, so it does not count.
+     */
+    fun showsNavigation(isDialog: (NavKey) -> Boolean): Boolean =
+        backStacks.getValue(topLevelRoute).lastOrNull { !isDialog(it) } == topLevelRoute
+
+    /**
      * Turns the back stacks into decorated entries for `NavDisplay`. Each stack gets its own
      * saveable-state and ViewModel-store decorators, so a tab keeps its state while hidden.
      */

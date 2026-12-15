@@ -9,7 +9,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldValue
+import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,8 +39,10 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The app shell: the M3 Expressive adaptive navigation (a short bottom bar on phones, a wide
  * navigation rail on wider windows, chosen from the window size class)
- * around a `NavDisplay` that shows the selected tab's back stack. The entry editor opens on top of
- * the selected tab, full screen on phones and as a dialog on wide windows. App-wide snackbars
+ * around a `NavDisplay` that shows the selected tab's back stack. The bar or rail shows only on the
+ * four tab screens; it slides away while a screen pushed on a tab (the schedule editor, the entry
+ * editor) is open, so that screen is full screen. The entry editor opens on top of the selected
+ * tab, full screen on phones and as a dialog on wide windows, where the bar stays. App-wide snackbars
  * (Undo after deleting an entry in the editor or with a swipe on Timesheet) show at the bottom of
  * the content.
  */
@@ -48,6 +53,19 @@ internal fun BareMinimumApp(modifier: Modifier = Modifier) {
     val snackbarHostState = remember { SnackbarHostState() }
     val isWide = currentWindowAdaptiveInfo().windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val showsNavigation = navigationState.showsNavigation(
+        isDialog = { isWide && it is EntryEditorRoute },
+    )
+    val navigationSuiteState = rememberNavigationSuiteScaffoldState(
+        initialValue = if (showsNavigation) {
+            NavigationSuiteScaffoldValue.Visible
+        } else {
+            NavigationSuiteScaffoldValue.Hidden
+        },
+    )
+    LaunchedEffect(showsNavigation) {
+        if (showsNavigation) navigationSuiteState.show() else navigationSuiteState.hide()
+    }
 
     val entryProvider = entryProvider {
         timerEntries(
@@ -71,6 +89,7 @@ internal fun BareMinimumApp(modifier: Modifier = Modifier) {
 
     NavigationSuiteScaffold(
         modifier = modifier,
+        state = navigationSuiteState,
         navigationItems = {
             TopLevelDestination.entries.forEach { destination ->
                 NavigationSuiteItem(

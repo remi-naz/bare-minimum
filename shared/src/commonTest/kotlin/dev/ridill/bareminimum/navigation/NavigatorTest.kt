@@ -9,10 +9,16 @@ import dev.ridill.bareminimum.feature.timer.api.TimerRoute
 import dev.ridill.bareminimum.feature.timesheet.api.TimesheetRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 internal class NavigatorTest {
 
     private data object Detail : NavKey
+
+    private data object DialogDetail : NavKey
+
+    private val noDialogs: (NavKey) -> Boolean = { false }
 
     private fun state(): NavigationState {
         val tabs = listOf(TimerRoute, TimesheetRoute, CalendarRoute, SettingsRoute)
@@ -80,5 +86,57 @@ internal class NavigatorTest {
         Navigator(state).goBack()
         assertEquals(TimerRoute, state.topLevelRoute)
         assertEquals(listOf<NavKey>(TimerRoute), state.backStacks.getValue(TimerRoute).toList())
+    }
+
+    @Test
+    fun navigationShowsOnEveryTabRoot() {
+        val state = state()
+        val navigator = Navigator(state)
+        listOf(TimerRoute, TimesheetRoute, CalendarRoute, SettingsRoute).forEach { tab ->
+            navigator.navigate(tab)
+            assertTrue(state.showsNavigation(noDialogs), "on $tab")
+        }
+    }
+
+    @Test
+    fun navigationHidesOnAPushedScreenAndReturnsOnBack() {
+        val state = state()
+        val navigator = Navigator(state)
+        navigator.navigate(SettingsRoute)
+        navigator.navigate(Detail)
+        assertFalse(state.showsNavigation(noDialogs))
+
+        navigator.goBack()
+        assertTrue(state.showsNavigation(noDialogs))
+    }
+
+    @Test
+    fun navigationStaysUnderAScreenShownAsADialog() {
+        val state = state()
+        val navigator = Navigator(state)
+        navigator.navigate(DialogDetail)
+        assertTrue(state.showsNavigation(isDialog = { it == DialogDetail }))
+        assertFalse(state.showsNavigation(noDialogs))
+    }
+
+    @Test
+    fun navigationHidesUnderADialogOpenedFromAPushedScreen() {
+        val state = state()
+        val navigator = Navigator(state)
+        navigator.navigate(Detail)
+        navigator.navigate(DialogDetail)
+        assertFalse(state.showsNavigation(isDialog = { it == DialogDetail }))
+    }
+
+    @Test
+    fun navigationFollowsTheSelectedTabsStack() {
+        val state = state()
+        val navigator = Navigator(state)
+        navigator.navigate(TimesheetRoute)
+        navigator.navigate(Detail)
+        navigator.navigate(CalendarRoute)
+        assertTrue(state.showsNavigation(noDialogs))
+        navigator.navigate(TimesheetRoute)
+        assertFalse(state.showsNavigation(noDialogs))
     }
 }

@@ -82,9 +82,9 @@ Built 2026-12-10. Code in `shared` (`dev.ridill.bareminimum.navigation` and `.ui
 - `NavigationState` (from `rememberNavigationState()`): one `NavBackStack` per tab plus the selected tab, saved across configuration changes and process death. The visible entries are the start tab's stack, then the selected tab's stack ("exit through home"). Each stack has its own saveable-state and ViewModel-store decorators, so a hidden tab keeps its state and a ViewModel is scoped to its entry.
 - `Navigator`: `navigate(route)` selects a tab, or pushes onto the selected tab's stack; `goBack()` pops the selected stack, then returns to the start tab. At the root of the start tab the system handles back (the app closes on Android).
 - `navSavedStateConfiguration`: a `SerializersModule` with every `NavKey`. iOS has no reflection, so each feature api module exposes `PolymorphicModuleBuilder<NavKey>.xxxNavKeys()` and the shell calls it.
-- `BareMinimumApp`: `NavigationSuiteScaffold` (M3 Expressive `NavigationSuiteItem`s) around a `NavDisplay` built from each feature's `xxxEntries()`.
+- `BareMinimumApp`: `NavigationSuiteScaffold` (M3 Expressive `NavigationSuiteItem`s) around a `NavDisplay` built from each feature's `xxxEntries()`. The bar or rail shows only on the four tab roots: `NavigationState.showsNavigation(isDialog)` is true when the last entry of the selected tab's stack that is not shown as a dialog is the tab's root, and the shell animates the bar with `NavigationSuiteScaffoldState.show()` / `hide()`. A pushed screen (schedule editor, entry editor on phones) is therefore full screen; the entry editor as a dialog on wide windows keeps the rail under it.
 
-Adding a feature: create `feature/<name>/api` and `feature/<name>/impl` with the two convention plugins, include both in `settings.gradle.kts`, add the dependencies to `shared`, call `<name>NavKeys()` in `navSavedStateConfiguration` and `<name>Entries()` in `BareMinimumApp`. `NavigatorTest` covers tab switching and back.
+Adding a feature: create `feature/<name>/api` and `feature/<name>/impl` with the two convention plugins, include both in `settings.gradle.kts`, add the dependencies to `shared`, call `<name>NavKeys()` in `navSavedStateConfiguration` and `<name>Entries()` in `BareMinimumApp`. `NavigatorTest` covers tab switching, back and when the bar shows.
 
 ### Data layer
 

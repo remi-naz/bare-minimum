@@ -211,7 +211,7 @@ There is no migration yet: the database is at version 1. The first schema change
 
 ### Navigation and Koin
 
-- Back stack behaviour is tested in `NavigatorTest` against a plain `NavigationState`, without Compose. A change to tabs, back handling or pushing the editor adds or updates a case there (DEV-69).
+- Back stack behaviour is tested in `NavigatorTest` against a plain `NavigationState`, without Compose. A change to tabs, back handling, pushing the editor or when the bar shows adds or updates a case there (DEV-69).
 - `KoinModulesVerifyTest` runs `verify()` on `sharedModule` and `platformModule`. A ViewModel that takes a route through `parametersOf` adds the route class to `extraTypes`; a new platform type, like `Context`, too (ARCH-35).
 
 ## Checklist for a change
