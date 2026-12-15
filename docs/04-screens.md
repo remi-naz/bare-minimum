@@ -4,7 +4,7 @@ Material 3 Expressive, light and dark themes, following the system setting. Layo
 
 ## Navigation
 
-Four tabs, following the design (decided 2026-12-10, replacing the spec's three tabs with Settings behind a gear). Each tab keeps its own back stack. Back pops the current tab's stack, then returns to Timer, then leaves the app. Phones show a short bottom bar; wide windows show a navigation rail. The entry editor opens on top of any tab.
+Four tabs, following the design (decided 2026-12-10, replacing the spec's three tabs with Settings behind a gear). Each tab keeps its own back stack. Back pops the current tab's stack, then returns to Timer, then leaves the app. Phones show a short bottom bar; wide windows show a navigation rail. The bar or rail shows only on the four tab screens (Timer, Timesheet, Calendar, Settings). Every screen pushed on a tab (Schedule, the entry editor on phones) is full screen: the bar slides away when it opens and comes back on return. The entry editor opens on top of any tab; on wide windows it is a dialog and the rail stays under it.
 
 ```
 [ Timer ]   [ Timesheet ]   [ Calendar ]   [ Settings ]
