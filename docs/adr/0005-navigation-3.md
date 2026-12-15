@@ -22,4 +22,4 @@ The spec first assumed Navigation Compose. The developer chose Navigation 3 toge
 
 ## Related rules
 
-ARCH_40 to ARCH_48, DEV_50
+ARCH-40 to ARCH-48, DEV-50

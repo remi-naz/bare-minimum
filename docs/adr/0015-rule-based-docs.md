@@ -9,7 +9,7 @@ AI agents do most of the implementation work. The rules lived in one long CLAUDE
 
 ## Decision
 
-- `CLAUDE.md` is the short entry point (`AGENT_` rules), `ARCHITECTURE.md` holds architecture rules (`ARCH_`, in blocks by section) and `DEVELOPMENT_STANDARDS.md` the rules for changing code (`DEV_`, numbered in order), all at the repository root because `docs/` is partly published. `AGENTS.md` points other agent tools to `CLAUDE.md`.
+- `CLAUDE.md` is the short entry point (`AGENT-` rules), `ARCHITECTURE.md` holds architecture rules (`ARCH-`, in blocks by section) and `DEVELOPMENT_STANDARDS.md` the rules for changing code (`DEV-`, numbered in order), all at the repository root because `docs/` is partly published. `AGENTS.md` points other agent tools to `CLAUDE.md`.
 - Each rule has a stable bold ID; IDs are never renumbered or reused, and retired rules are kept and marked.
 - Doc changes need the developer's approval and go in their own `docs:` commit. Agents never open pull requests.
 - The descriptive docs in `docs/` stay the source for features, screens and the data model; decision records live in `docs/adr/` and the testing guide in [docs/06-testing.md](../06-testing.md).
@@ -21,4 +21,4 @@ AI agents do most of the implementation work. The rules lived in one long CLAUDE
 
 ## Related rules
 
-AGENT_16 to AGENT_19, DEV_74 to DEV_80
+AGENT-16 to AGENT-19, DEV-74 to DEV-80

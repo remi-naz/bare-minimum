@@ -22,4 +22,4 @@ The first skeleton had everything in one `shared` module. The developer chose a 
 
 ## Related rules
 
-ARCH_03, ARCH_06, ARCH_10 to ARCH_17
+ARCH-03, ARCH-06, ARCH-10 to ARCH-17

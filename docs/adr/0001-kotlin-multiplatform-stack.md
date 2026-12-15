@@ -23,4 +23,4 @@ BareMinimum targets Android and iOS from one codebase. The developer wanted the 
 
 ## Related rules
 
-ARCH_01, ARCH_02, ARCH_05, ARCH_90, DEV_56
+ARCH-01, ARCH-02, ARCH-05, ARCH-90, DEV-56

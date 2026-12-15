@@ -20,4 +20,4 @@ The spec asks for Undo after deleting an entry (the prototype deletes at once). 
 
 ## Related rules
 
-ARCH_26, ARCH_45, ARCH_58, DEV_48
+ARCH-26, ARCH-45, ARCH-58, DEV-48

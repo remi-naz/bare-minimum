@@ -4,25 +4,25 @@ This document describes how BareMinimum is built today and sets the rules that e
 
 ## How to read the rules
 
-- Each rule starts on its own line with a bold ID, for example **ARCH_21**.
+- Each rule starts on its own line with a bold ID, for example **ARCH-21**. An ID is the document's prefix, a hyphen and a number padded to at least two digits (`AGENT-03`, `ARCH-05`, `DEV-12`, `ARCH-100`).
 - "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason in the change.
-- IDs are grouped in blocks by section (`ARCH_0x` stack and build, `ARCH_1x` modules, and so on), so a new rule goes in its section with the next free number of that block.
+- IDs are grouped in blocks by section (`ARCH-0x` stack and build, `ARCH-1x` modules, and so on), so a new rule goes in its section with the next free number of that block.
 - IDs are never renumbered or reused. A rule that no longer applies is marked *(retired)* and kept.
-- Rules cite each other by ID where they overlap. `AGENT_` IDs are in [CLAUDE.md](CLAUDE.md) and `DEV_` IDs in [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md).
+- Rules cite each other by ID where they overlap. `AGENT-` IDs are in [CLAUDE.md](CLAUDE.md) and `DEV-` IDs in [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md).
 
 | Block | Section |
 |---|---|
-| `ARCH_0x` | Stack and build |
-| `ARCH_1x` | Modules and package layout |
-| `ARCH_2x` | Data layer |
-| `ARCH_3x` | Dependency injection |
-| `ARCH_4x` | Navigation |
-| `ARCH_5x` | Domain layer and time |
-| `ARCH_6x` | Presentation layer |
-| `ARCH_7x` | UI foundation |
-| `ARCH_8x` | Database and settings storage |
-| `ARCH_9x` | Platform code, background work, notifications, backup and security |
-| `ARCH_10x` | Shared services and helpers |
+| `ARCH-0x` | Stack and build |
+| `ARCH-1x` | Modules and package layout |
+| `ARCH-2x` | Data layer |
+| `ARCH-3x` | Dependency injection |
+| `ARCH-4x` | Navigation |
+| `ARCH-5x` | Domain layer and time |
+| `ARCH-6x` | Presentation layer |
+| `ARCH-7x` | UI foundation |
+| `ARCH-8x` | Database and settings storage |
+| `ARCH-9x` | Platform code, background work, notifications, backup and security |
+| `ARCH-10x` | Shared services and helpers |
 
 ## Stack and build
 
@@ -53,19 +53,19 @@ Build variants: Android has only the default `debug` and `release` build types, 
 
 Compiler flags: every KMP module gets `-Xexpect-actual-classes` (Room's generated database constructor is an `expect object`). Gradle runs with the configuration cache and build cache on (`gradle.properties`).
 
-**ARCH_01** Libraries must be Kotlin Multiplatform libraries that work in `commonMain`. Never add an Android-only or iOS-only library to shared code. Adding any library needs the developer's approval first (AGENT_12).
+**ARCH-01** Libraries must be Kotlin Multiplatform libraries that work in `commonMain`. Never add an Android-only or iOS-only library to shared code. Adding any library needs the developer's approval first (AGENT-12).
 
-**ARCH_02** Versions must live only in `gradle/libs.versions.toml`, referenced through the `libs` catalog (`libs.library("...")` inside `build-logic`). Never write a version in a build script. When adding or updating a library, pick the latest stable release compatible with the current Kotlin version.
+**ARCH-02** Versions must live only in `gradle/libs.versions.toml`, referenced through the `libs` catalog (`libs.library("...")` inside `build-logic`). Never write a version in a build script. When adding or updating a library, pick the latest stable release compatible with the current Kotlin version.
 
-**ARCH_03** Every module must apply a convention plugin from `build-logic` (`bareminimum.kmp.library`, `bareminimum.kmp.compose`, `bareminimum.room`, `bareminimum.koin`, `bareminimum.feature.api`, `bareminimum.feature.impl`). Never copy targets, SDK levels, JVM targets, namespaces or test dependencies into a module script; change the convention plugin instead.
+**ARCH-03** Every module must apply a convention plugin from `build-logic` (`bareminimum.kmp.library`, `bareminimum.kmp.compose`, `bareminimum.room`, `bareminimum.koin`, `bareminimum.feature.api`, `bareminimum.feature.impl`). Never copy targets, SDK levels, JVM targets, namespaces or test dependencies into a module script; change the convention plugin instead.
 
-**ARCH_04** There is no network stack. Never add one (HTTP client, `INTERNET` permission, analytics, remote config) unless the developer asks for it; it also changes the privacy policy (DEV_51).
+**ARCH-04** There is no network stack. Never add one (HTTP client, `INTERNET` permission, analytics, remote config) unless the developer asks for it; it also changes the privacy policy (DEV-51).
 
-**ARCH_05** The project stays on two platforms, Android and iOS. Never add desktop, web or other targets unless asked.
+**ARCH-05** The project stays on two platforms, Android and iOS. Never add desktop, web or other targets unless asked.
 
-**ARCH_06** The `shared` module's name and its `Shared` framework base name must not change: the Xcode build phase runs `./gradlew :shared:embedAndSignAppleFrameworkForXcode` and Swift imports `Shared` (`MainViewControllerKt.MainViewController()` in `iosApp/iosApp/ContentView.swift`).
+**ARCH-06** The `shared` module's name and its `Shared` framework base name must not change: the Xcode build phase runs `./gradlew :shared:embedAndSignAppleFrameworkForXcode` and Swift imports `Shared` (`MainViewControllerKt.MainViewController()` in `iosApp/iosApp/ContentView.swift`).
 
-**ARCH_07** Do not add product flavors, build types or a second application id without the developer's approval; signing and release steps in [docs/05-release.md](docs/05-release.md) assume the current two build types.
+**ARCH-07** Do not add product flavors, build types or a second application id without the developer's approval; signing and release steps in [docs/05-release.md](docs/05-release.md) assume the current two build types.
 
 ## Modules and package layout
 
@@ -107,23 +107,23 @@ composeResources/values/strings.xml, composeResources/drawable/ic_*.xml
 
 Screen folders today: `timer/impl/today`, `timesheet/impl/history`, `settings/impl/home`, `settings/impl/schedule`, `entry/impl/editor`, `entry/impl/undo`.
 
-**ARCH_10** Dependencies must point one way: `androidApp` → `shared` → `feature:*:impl` → `feature:*:api`, `core:designsystem`, `core:domain` → `core:model`, `core:common`. `core:data` implements `core:domain` on top of `core:database` and `core:datastore`.
+**ARCH-10** Dependencies must point one way: `androidApp` → `shared` → `feature:*:impl` → `feature:*:api`, `core:designsystem`, `core:domain` → `core:model`, `core:common`. `core:data` implements `core:domain` on top of `core:database` and `core:datastore`.
 
-**ARCH_11** Only `core:data` and `shared` may depend on `core:database` and `core:datastore`. Feature modules must never depend on them, and never see a Room entity, DAO or DataStore type.
+**ARCH-11** Only `core:data` and `shared` may depend on `core:database` and `core:datastore`. Feature modules must never depend on them, and never see a Room entity, DAO or DataStore type.
 
-**ARCH_12** Feature impl modules must never depend on each other. A feature that opens another depends only on that feature's api module, and the app shell (`BareMinimumApp`) wires the navigation callbacks.
+**ARCH-12** Feature impl modules must never depend on each other. A feature that opens another depends only on that feature's api module, and the app shell (`BareMinimumApp`) wires the navigation callbacks.
 
-**ARCH_13** A feature api module (`bareminimum.feature.api`) must hold only `@Serializable` `NavKey` route keys and one `PolymorphicModuleBuilder<NavKey>.xxxNavKeys()` registration function. No screens, models or logic.
+**ARCH-13** A feature api module (`bareminimum.feature.api`) must hold only `@Serializable` `NavKey` route keys and one `PolymorphicModuleBuilder<NavKey>.xxxNavKeys()` registration function. No screens, models or logic.
 
-**ARCH_14** A feature impl module (`bareminimum.feature.impl`) holds its screens, ViewModels, UI state, Koin module (`di/`) and `EntryProviderScope<NavKey>.xxxEntries()` (`navigation/`), laid out as shown above.
+**ARCH-14** A feature impl module (`bareminimum.feature.impl`) holds its screens, ViewModels, UI state, Koin module (`di/`) and `EntryProviderScope<NavKey>.xxxEntries()` (`navigation/`), laid out as shown above.
 
-**ARCH_15** Code must live in `src/<sourceSet>/kotlin/dev/ridill/bareminimum/<module path>/`, and the package must match the module path (`:core:database` → `dev.ridill.bareminimum.core.database`, `:feature:entry:impl` → `dev.ridill.bareminimum.feature.entry.impl`). The namespace is derived from the path by `defaultNamespace` in `build-logic`.
+**ARCH-15** Code must live in `src/<sourceSet>/kotlin/dev/ridill/bareminimum/<module path>/`, and the package must match the module path (`:core:database` → `dev.ridill.bareminimum.core.database`, `:feature:entry:impl` → `dev.ridill.bareminimum.feature.entry.impl`). The namespace is derived from the path by `defaultNamespace` in `build-logic`.
 
-**ARCH_16** A new module must be added to `settings.gradle.kts` with `include(...)`, and other modules depend on it through type-safe accessors (`projects.core.model`). A new feature is also added to `shared/build.gradle.kts` (api and impl), to `navSavedStateConfiguration` and to `BareMinimumApp` (ARCH_43).
+**ARCH-16** A new module must be added to `settings.gradle.kts` with `include(...)`, and other modules depend on it through type-safe accessors (`projects.core.model`). A new feature is also added to `shared/build.gradle.kts` (api and impl), to `navSavedStateConfiguration` and to `BareMinimumApp` (ARCH-43).
 
-**ARCH_17** Where new code goes: a business rule → `core:domain` `calc`; a model → `core:model`; a repository → interface in `core:domain` `repository`, implementation in `core:data` `repository`; a table or query → `core:database`; a setting → `core:datastore` `SettingsDataSource`; a reusable composable → `core:designsystem` `component`; a screen → its feature impl module; app-wide wiring → `shared`. Prefer extending an existing module over creating a new one.
+**ARCH-17** Where new code goes: a business rule → `core:domain` `calc`; a model → `core:model`; a repository → interface in `core:domain` `repository`, implementation in `core:data` `repository`; a table or query → `core:database`; a setting → `core:datastore` `SettingsDataSource`; a reusable composable → `core:designsystem` `component`; a screen → its feature impl module; app-wide wiring → `shared`. Prefer extending an existing module over creating a new one.
 
-**ARCH_18** Do not build the open design conflicts listed in "Gaps and conflicts" of [docs/design/README.md](docs/design/README.md) (pause and resume breaks, typed days off, Excel export, flat daily or weekly targets, monthly target) until the developer decides them. Do not add v1 non-goals (accounts, sync, multiple devices, projects, clients, tags, billing, teams, desktop or web), and do not make choices that would block them later.
+**ARCH-18** Do not build the open design conflicts listed in "Gaps and conflicts" of [docs/design/README.md](docs/design/README.md) (pause and resume breaks, typed days off, Excel export, flat daily or weekly targets, monthly target) until the developer decides them. Do not add v1 non-goals (accounts, sync, multiple devices, projects, clients, tags, billing, teams, desktop or web), and do not make choices that would block them later.
 
 ## Data layer
 
@@ -136,23 +136,23 @@ Composable screen  --Event-->  ViewModel  --suspend call-->  Repository (core:do
 
 Repository interfaces are in `core:domain` `repository`: `TimeEntryRepository`, `WorkScheduleRepository`, `SettingsRepository`. Implementations are in `core:data` `repository`: `OfflineTimeEntryRepository`, `OfflineWorkScheduleRepository`, `OfflineSettingsRepository`. Mappers are internal extension functions in `core:data` `mapper` (`TimeEntryEntity.toModel()`, `TimeEntry.toEntity()`, `ScheduleWithDays.toModel()`, `WorkDay.toEntity()`). Errors are typed exceptions declared next to the interface that throws them: `EntryAlreadyRunningException`, `InvalidEntryException(problems)`, `InvalidScheduleException(problems)`. There is no `Result` wrapper type.
 
-**ARCH_20** A repository must be an interface named `XxxRepository` in `core:domain` `repository`, with one implementation named `OfflineXxxRepository` in `core:data` `repository`, bound in `dataModule` (ARCH_31).
+**ARCH-20** A repository must be an interface named `XxxRepository` in `core:domain` `repository`, with one implementation named `OfflineXxxRepository` in `core:data` `repository`, bound in `dataModule` (ARCH-31).
 
-**ARCH_21** Repository reads must return `Flow` of domain models (`observeXxx`); writes must be `suspend` functions. Never expose `StateFlow`, `LiveData`, callbacks or blocking calls from a repository.
+**ARCH-21** Repository reads must return `Flow` of domain models (`observeXxx`); writes must be `suspend` functions. Never expose `StateFlow`, `LiveData`, callbacks or blocking calls from a repository.
 
-**ARCH_22** Repositories must map entities to `core:model` types with the internal `toModel()` / `toEntity()` functions in `core:data` `mapper`. Entities and DataStore `Preferences` never leave `core:data` (ARCH_11).
+**ARCH-22** Repositories must map entities to `core:model` types with the internal `toModel()` / `toEntity()` functions in `core:data` `mapper`. Entities and DataStore `Preferences` never leave `core:data` (ARCH-11).
 
-**ARCH_23** Repositories must reject invalid writes even though the UI validates first: entries run `validateEntry` and throw `InvalidEntryException` with the blocking problems; schedules run `validateWorkDay` for all 7 days and throw `InvalidScheduleException`; settings reject negative reminder delays with `require`. New failure cases get a typed exception next to the repository interface, never a bare `Exception`.
+**ARCH-23** Repositories must reject invalid writes even though the UI validates first: entries run `validateEntry` and throw `InvalidEntryException` with the blocking problems; schedules run `validateWorkDay` for all 7 days and throw `InvalidScheduleException`; settings reject negative reminder delays with `require`. New failure cases get a typed exception next to the repository interface, never a bare `Exception`.
 
-**ARCH_24** A write that must check and change data together must be one `@Transaction open suspend fun` on the DAO (`insertKeepingOneRunning`, `updateKeepingOneRunning`, `stopRunning`, `restoreKeepingOneRunning`, `saveVersion`, `insertIfEmpty`). Never split such a check across repository calls.
+**ARCH-24** A write that must check and change data together must be one `@Transaction open suspend fun` on the DAO (`insertKeepingOneRunning`, `updateKeepingOneRunning`, `stopRunning`, `restoreKeepingOneRunning`, `saveVersion`, `insertIfEmpty`). Never split such a check across repository calls.
 
-**ARCH_25** At most one entry may be running (`end_epoch_ms IS NULL AND deleted_at_epoch_ms IS NULL`). There is no database index enforcing it (Room's `@Index` cannot express a partial `WHERE` index; adding one with raw SQL is a schema change under ARCH_82), only the DAO transactions in ARCH_24, so every write path that can create or revive a running entry must go through a `...KeepingOneRunning` method and signal a conflict with `EntryAlreadyRunningException`.
+**ARCH-25** At most one entry may be running (`end_epoch_ms IS NULL AND deleted_at_epoch_ms IS NULL`). There is no database index enforcing it (Room's `@Index` cannot express a partial `WHERE` index; adding one with raw SQL is a schema change under ARCH-82), only the DAO transactions in ARCH-24, so every write path that can create or revive a running entry must go through a `...KeepingOneRunning` method and signal a conflict with `EntryAlreadyRunningException`.
 
-**ARCH_26** DAO read queries must skip soft-deleted rows (`deleted_at_epoch_ms IS NULL`) unless the method says otherwise in its KDoc (only `getById`). Deletes from the UI are soft (`markDeleted`) and are purged by `purgeDeleted()` at the next launch (ARCH_58).
+**ARCH-26** DAO read queries must skip soft-deleted rows (`deleted_at_epoch_ms IS NULL`) unless the method says otherwise in its KDoc (only `getById`). Deletes from the UI are soft (`markDeleted`) and are purged by `purgeDeleted()` at the next launch (ARCH-58).
 
-**ARCH_27** Repositories and DAOs never catch exceptions to hide them. ViewModels catch at the call site (ARCH_65).
+**ARCH-27** Repositories and DAOs never catch exceptions to hide them. ViewModels catch at the call site (ARCH-65).
 
-**ARCH_28** Room queries run on `DispatcherProvider.io` through `setQueryCoroutineContext` in `provideDatabase`; repositories and ViewModels must not wrap Room calls in `withContext`.
+**ARCH-28** Room queries run on `DispatcherProvider.io` through `setQueryCoroutineContext` in `provideDatabase`; repositories and ViewModels must not wrap Room calls in `withContext`.
 
 ## Dependency injection
 
@@ -171,17 +171,17 @@ Koin is started once per process by `initKoin(config)` in `shared` (`dev.ridill.
 | `sharedModule` | `shared` `di/SharedModule.kt` | includes all common modules above |
 | `platformModule` (`expect`/`actual`) | `shared` `di` | includes `databasePlatformModule` and `dataStorePlatformModule` |
 
-**ARCH_30** Every definition must use the constructor-reference DSL: `singleOf(::Impl) bind Interface::class`, `factoryOf(::X)`, `viewModelOf(::XxxViewModel)`. Never use lambda forms (`single { }`, `factory { }`, `viewModel { }`) or `get()` inside a lambda. When a definition needs a call with arguments, write a small provider function and reference it (`singleOf(::provideDatabase)`).
+**ARCH-30** Every definition must use the constructor-reference DSL: `singleOf(::Impl) bind Interface::class`, `factoryOf(::X)`, `viewModelOf(::XxxViewModel)`. Never use lambda forms (`single { }`, `factory { }`, `viewModel { }`) or `get()` inside a lambda. When a definition needs a call with arguments, write a small provider function and reference it (`singleOf(::provideDatabase)`).
 
-**ARCH_31** Each module that provides something declares one Koin module named `xxxModule` in its `di` package. A platform part is an `expect val xxxPlatformModule: Module` with `actual` definitions in `androidMain` and `iosMain`.
+**ARCH-31** Each module that provides something declares one Koin module named `xxxModule` in its `di` package. A platform part is an `expect val xxxPlatformModule: Module` with `actual` definitions in `androidMain` and `iosMain`.
 
-**ARCH_32** A new common Koin module must be added to `includes(...)` in `sharedModule`; a new platform module to `platformModule` in both `PlatformModule.android.kt` and `PlatformModule.ios.kt`. Never call `startKoin` anywhere but `initKoin`.
+**ARCH-32** A new common Koin module must be added to `includes(...)` in `sharedModule`; a new platform module to `platformModule` in both `PlatformModule.android.kt` and `PlatformModule.ios.kt`. Never call `startKoin` anywhere but `initKoin`.
 
-**ARCH_33** Scopes: repositories, DAOs, the database, the DataStore, data sources and app-wide services are `singleOf`; use cases are `factoryOf`; ViewModels are `viewModelOf`. There are no qualifiers or custom scopes; ask before adding one.
+**ARCH-33** Scopes: repositories, DAOs, the database, the DataStore, data sources and app-wide services are `singleOf`; use cases are `factoryOf`; ViewModels are `viewModelOf`. There are no qualifiers or custom scopes; ask before adding one.
 
-**ARCH_34** A ViewModel that needs a navigation argument takes the route key as a constructor parameter and gets it through `koinViewModel { parametersOf(route) }` (as `EntryEditorViewModel` does). Add the route type to `extraTypes` in `KoinModulesVerifyTest`.
+**ARCH-34** A ViewModel that needs a navigation argument takes the route key as a constructor parameter and gets it through `koinViewModel { parametersOf(route) }` (as `EntryEditorViewModel` does). Add the route type to `extraTypes` in `KoinModulesVerifyTest`.
 
-**ARCH_35** `KoinModulesVerifyTest` (`shared/src/androidHostTest`) must keep passing; it verifies constructor parameters of everything in `sharedModule` and `platformModule`, but cannot see inside provider functions or lambdas, which is one more reason for ARCH_30.
+**ARCH-35** `KoinModulesVerifyTest` (`shared/src/androidHostTest`) must keep passing; it verifies constructor parameters of everything in `sharedModule` and `platformModule`, but cannot see inside provider functions or lambdas, which is one more reason for ARCH-30.
 
 ## Navigation
 
@@ -195,47 +195,47 @@ Navigation 3, built in `shared` (`dev.ridill.bareminimum.navigation` and `dev.ri
 
 Routes today: `TimerRoute`, `TimesheetRoute`, `CalendarRoute`, `SettingsRoute`, `ScheduleRoute` (data objects) and `EntryEditorRoute(entryId: Long? = null, date: String? = null)`.
 
-**ARCH_40** A route must be a `@Serializable` `NavKey` (a `data object`, or a `data class` of primitive or `String` fields) in its feature's api module, named `XxxRoute`, and must be registered in that module's `xxxNavKeys()` with `subclass(XxxRoute::class, XxxRoute.serializer())`.
+**ARCH-40** A route must be a `@Serializable` `NavKey` (a `data object`, or a `data class` of primitive or `String` fields) in its feature's api module, named `XxxRoute`, and must be registered in that module's `xxxNavKeys()` with `subclass(XxxRoute::class, XxxRoute.serializer())`.
 
-**ARCH_41** Route arguments must be small values (ids, ISO date strings), never objects or lists. A screen loads its data by id from a repository.
+**ARCH-41** Route arguments must be small values (ids, ISO date strings), never objects or lists. A screen loads its data by id from a repository.
 
-**ARCH_42** Only the app shell navigates. Screens and ViewModels never hold the `Navigator` or a back stack: a ViewModel sends an effect (`TodayEffect.OpenEntry`), the `XxxRoute` composable calls a callback (`onOpenEntry`), and `BareMinimumApp` passes `navigator.navigate(...)` or `navigator::goBack` into `xxxEntries(...)`.
+**ARCH-42** Only the app shell navigates. Screens and ViewModels never hold the `Navigator` or a back stack: a ViewModel sends an effect (`TodayEffect.OpenEntry`), the `XxxRoute` composable calls a callback (`onOpenEntry`), and `BareMinimumApp` passes `navigator.navigate(...)` or `navigator::goBack` into `xxxEntries(...)`.
 
-**ARCH_43** A new feature's destinations are registered by calling its `xxxEntries(...)` inside the `entryProvider { }` in `BareMinimumApp`, and its `xxxNavKeys()` inside `navSavedStateConfiguration`. A new tab is a new `TopLevelDestination` entry (needs the developer's approval, AGENT_12).
+**ARCH-43** A new feature's destinations are registered by calling its `xxxEntries(...)` inside the `entryProvider { }` in `BareMinimumApp`, and its `xxxNavKeys()` inside `navSavedStateConfiguration`. A new tab is a new `TopLevelDestination` entry (needs the developer's approval, AGENT-12).
 
-**ARCH_44** Screens on top of a tab (like the entry editor) are pushed with `navigator.navigate(route)` onto the selected tab's stack. A screen that is a dialog on wide windows sets `DialogSceneStrategy.dialog(DialogProperties(dismissOnClickOutside = false))` metadata only when the window is at least `WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND` wide, read once in the shell with `currentWindowAdaptiveInfo()`.
+**ARCH-44** Screens on top of a tab (like the entry editor) are pushed with `navigator.navigate(route)` onto the selected tab's stack. A screen that is a dialog on wide windows sets `DialogSceneStrategy.dialog(DialogProperties(dismissOnClickOutside = false))` metadata only when the window is at least `WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND` wide, read once in the shell with `currentWindowAdaptiveInfo()`.
 
-**ARCH_45** Results are not passed back through navigation. A screen writes through a repository and closes; the screen underneath updates from its repository `Flow`. App-wide follow-ups (the Undo snackbar after the editor deletes) go through a shared Koin single (`EntryDeletions`) observed by a shell-level composable (`DeletedEntryUndo`).
+**ARCH-45** Results are not passed back through navigation. A screen writes through a repository and closes; the screen underneath updates from its repository `Flow`. App-wide follow-ups (the Undo snackbar after the editor deletes) go through a shared Koin single (`EntryDeletions`) observed by a shell-level composable (`DeletedEntryUndo`).
 
-**ARCH_46** System back that must be intercepted (unsaved changes) uses `NavigationBackHandler` from `navigationevent-compose` with `isBackEnabled` tied to UI state, as the entry and schedule editors do. `androidx.compose.ui.backhandler.BackHandler` is not available in Compose Multiplatform 1.13.
+**ARCH-46** System back that must be intercepted (unsaved changes) uses `NavigationBackHandler` from `navigationevent-compose` with `isBackEnabled` tied to UI state, as the entry and schedule editors do. `androidx.compose.ui.backhandler.BackHandler` is not available in Compose Multiplatform 1.13.
 
-**ARCH_47** `NavigatorTest` (`shared/src/commonTest`) covers tab switching and back; change it with any change to `Navigator` or `NavigationState` behaviour.
+**ARCH-47** `NavigatorTest` (`shared/src/commonTest`) covers tab switching and back; change it with any change to `Navigator` or `NavigationState` behaviour.
 
-**ARCH_48** Navigation behaviour must stay as decided on 2026-12-10: four tabs (Timer, Timesheet, Calendar, Settings), each with its own back stack; back pops the selected tab's stack, then returns to Timer, then exits the app. Changing it needs the developer's approval.
+**ARCH-48** Navigation behaviour must stay as decided on 2026-12-10: four tabs (Timer, Timesheet, Calendar, Settings), each with its own back stack; back pops the selected tab's stack, then returns to Timer, then exits the app. Changing it needs the developer's approval.
 
 ## Domain layer and time
 
 `core:domain` holds pure functions in `calc/` (`TimeEntries.kt`, `WorkedTime.kt`, `Schedules.kt`, `Summaries.kt`, `Periods.kt`, `Validation.kt`, `EntryRules.kt`, `ScheduleDefaults.kt`), repository interfaces and one use case, `InitializeAppDataUseCase`. Models live in `core:model`.
 
-**ARCH_50** Every business rule must be a pure function in `core:domain` `calc`, taking `now: Instant` (and zones or dates) as parameters, with no framework, Room, Compose or Koin imports, and covered by `commonTest` (DEV_63).
+**ARCH-50** Every business rule must be a pure function in `core:domain` `calc`, taking `now: Instant` (and zones or dates) as parameters, with no framework, Room, Compose or Koin imports, and covered by `commonTest` (DEV-63).
 
-**ARCH_51** Limits and defaults must come from `EntryRules` (`MaxDuration` 24 h, `LongRunningThreshold` 16 h, `MAX_NOTE_LENGTH` 140) and `ScheduleDefaults` (Monday to Friday 09:00 to 17:00, 30 minute break, weekend off, `EffectiveFrom` 2000-01-01); the week starts on Monday by default (`UserSettings.weekStart`). Never repeat these numbers elsewhere.
+**ARCH-51** Limits and defaults must come from `EntryRules` (`MaxDuration` 24 h, `LongRunningThreshold` 16 h, `MAX_NOTE_LENGTH` 140) and `ScheduleDefaults` (Monday to Friday 09:00 to 17:00, 30 minute break, weekend off, `EffectiveFrom` 2000-01-01); the week starts on Monday by default (`UserSettings.weekStart`). Never repeat these numbers elsewhere.
 
-**ARCH_52** Use cases only where logic spans several repositories. A use case is a class `XxxUseCase` in `core:domain` `usecase` with `suspend operator fun invoke()`, provided with `factoryOf` in `domainModule`. Single-repository logic stays in the ViewModel or the repository.
+**ARCH-52** Use cases only where logic spans several repositories. A use case is a class `XxxUseCase` in `core:domain` `usecase` with `suspend operator fun invoke()`, provided with `factoryOf` in `domainModule`. Single-repository logic stays in the ViewModel or the repository.
 
-**ARCH_53** "Now" and the device zone must come only from the injected `TimeProvider` (`now()`, `timeZone()`). Never call `Clock.System` or `TimeZone.currentSystemDefault()` outside `core:common` (`SystemTimeProvider`).
+**ARCH-53** "Now" and the device zone must come only from the injected `TimeProvider` (`now()`, `timeZone()`). Never call `Clock.System` or `TimeZone.currentSystemDefault()` outside `core:common` (`SystemTimeProvider`).
 
-**ARCH_54** Instants are stored as UTC epoch milliseconds plus the IANA zone id where the entry started. Convert to local dates and times only for display and day grouping, in the entry's own zone (`TimeZone.of(entry.zoneId)`).
+**ARCH-54** Instants are stored as UTC epoch milliseconds plus the IANA zone id where the entry started. Convert to local dates and times only for display and day grouping, in the entry's own zone (`TimeZone.of(entry.zoneId)`).
 
-**ARCH_55** An entry belongs to the local date it started on, in its own zone (`attributedDate()`, stored as `local_date`). An entry crossing midnight counts whole on its start day and shows "+1 day" on its end.
+**ARCH-55** An entry belongs to the local date it started on, in its own zone (`attributedDate()`, stored as `local_date`). An entry crossing midnight counts whole on its start day and shows "+1 day" on its end.
 
-**ARCH_56** Entry duration is `(end ?: now) - start`, never negative (`duration`, `effectiveEnd`). Worked time per day merges overlapping intervals so overlap counts once (`workedTime`).
+**ARCH-56** Entry duration is `(end ?: now) - start`, never negative (`duration`, `effectiveEnd`). Worked time per day merges overlapping intervals so overlap counts once (`workedTime`).
 
-**ARCH_57** Expected time per day comes from the schedule version with the latest `effective_from` on or before that date (`scheduleOn`, `expectedOn`): `(end - start) - break` on a working day, zero on a day off. A schedule save takes effect from the first day of the current week (`scheduleEditEffectiveFrom(today, weekStart)`): it updates the version with that date or inserts one, and deletes versions that start after it. Versions from earlier weeks are never changed.
+**ARCH-57** Expected time per day comes from the schedule version with the latest `effective_from` on or before that date (`scheduleOn`, `expectedOn`): `(end - start) - break` on a working day, zero on a day off. A schedule save takes effect from the first day of the current week (`scheduleEditEffectiveFrom(today, weekStart)`): it updates the version with that date or inserts one, and deletes versions that start after it. Versions from earlier weeks are never changed.
 
-**ARCH_58** Launch housekeeping runs once in `initKoin` through `InitializeAppDataUseCase`: insert the default schedule when there is none, then purge soft-deleted entries. It runs in the background and a failure is ignored so the next launch retries. Until it finishes, expected time is zero.
+**ARCH-58** Launch housekeeping runs once in `initKoin` through `InitializeAppDataUseCase`: insert the default schedule when there is none, then purge soft-deleted entries. It runs in the background and a failure is ignored so the next launch retries. Until it finishes, expected time is zero.
 
-**ARCH_59** Validation returns typed problems, never strings: `validateEntry` → `EntryProblem` (`EndBeforeStart`, `TooLong`, `StartsInFuture`, `NoteTooLong`, and `Overlaps(entryId)` as a warning with `blocksSave = false`, checked with `canSave`); `validateWorkDay` → `WorkDayProblem` (`EndNotAfterStart`, `NegativeBreak`, `BreakTooLong`). Entries added by hand are `source = MANUAL`; punched entries changed by hand get `editedAt`. A running entry over 16 hours prompts the user to fix or keep it; clock out always needs a tap.
+**ARCH-59** Validation returns typed problems, never strings: `validateEntry` → `EntryProblem` (`EndBeforeStart`, `TooLong`, `StartsInFuture`, `NoteTooLong`, and `Overlaps(entryId)` as a warning with `blocksSave = false`, checked with `canSave`); `validateWorkDay` → `WorkDayProblem` (`EndNotAfterStart`, `NegativeBreak`, `BreakTooLong`). Entries added by hand are `source = MANUAL`; punched entries changed by hand get `editedAt`. A running entry over 16 hours prompts the user to fix or keep it; clock out always needs a tap.
 
 ## Presentation layer
 
@@ -251,37 +251,37 @@ val effects: Flow<TodayEffect> = effectChannel.receiveAsFlow()
 fun onEvent(event: TodayEvent) { when (event) { ... } }
 ```
 
-**ARCH_60** One ViewModel per screen, exposing exactly one immutable `val uiState: StateFlow<XxxUiState>` built with `toStateFlow(viewModelScope, initial)` from `core:common` (`flow/FlowSharing.kt`, default `WhileSubscribed(5_000)`), one `fun onEvent(event: XxxEvent)`, and, when needed, `val effects: Flow<XxxEffect>`.
+**ARCH-60** One ViewModel per screen, exposing exactly one immutable `val uiState: StateFlow<XxxUiState>` built with `toStateFlow(viewModelScope, initial)` from `core:common` (`flow/FlowSharing.kt`, default `WhileSubscribed(5_000)`), one `fun onEvent(event: XxxEvent)`, and, when needed, `val effects: Flow<XxxEffect>`.
 
-**ARCH_61** Intermediate flows inside a ViewModel stay plain cold `Flow`s, transformed with `mapLatest` (not `map`), except event streams where a slow collector must not drop values (the Undo messages in `EntryUndoViewModel` use `map`). Only a flow that several others read and that must not run twice (the running entry and the clock ticker in `TodayViewModel` and `TimesheetViewModel`) is shared with `toSharedFlow(viewModelScope)`. Never call `stateIn` or `shareIn` with `SharingStarted` directly in a ViewModel, and never expose a `SharedFlow` or `MutableStateFlow`.
+**ARCH-61** Intermediate flows inside a ViewModel stay plain cold `Flow`s, transformed with `mapLatest` (not `map`), except event streams where a slow collector must not drop values (the Undo messages in `EntryUndoViewModel` use `map`). Only a flow that several others read and that must not run twice (the running entry and the clock ticker in `TodayViewModel` and `TimesheetViewModel`) is shared with `toSharedFlow(viewModelScope)`. Never call `stateIn` or `shareIn` with `SharingStarted` directly in a ViewModel, and never expose a `SharedFlow` or `MutableStateFlow`.
 
-**ARCH_62** UI state must be an immutable `data class XxxUiState` with defaults that describe the loading state (`isLoading = true`), derived values as `get()` properties (`canSave`), and UI models named `XxxUi`. Events and effects are `sealed interface XxxEvent` / `XxxEffect` with `data object` and `data class` members, all in `XxxUiState.kt`. Feature UI types are `internal`.
+**ARCH-62** UI state must be an immutable `data class XxxUiState` with defaults that describe the loading state (`isLoading = true`), derived values as `get()` properties (`canSave`), and UI models named `XxxUi`. Events and effects are `sealed interface XxxEvent` / `XxxEffect` with `data object` and `data class` members, all in `XxxUiState.kt`. Feature UI types are `internal`.
 
-**ARCH_63** One-off effects (navigate, close, show a snackbar) must go through a `Channel<XxxEffect>(Channel.BUFFERED)` exposed as `receiveAsFlow()`, sent with `trySend` from `onEvent` or `send` inside a coroutine. Never model them as state flags that the UI resets.
+**ARCH-63** One-off effects (navigate, close, show a snackbar) must go through a `Channel<XxxEffect>(Channel.BUFFERED)` exposed as `receiveAsFlow()`, sent with `trySend` from `onEvent` or `send` inside a coroutine. Never model them as state flags that the UI resets.
 
-**ARCH_64** ViewModels must not hold Compose types, `Context`, platform objects, `Navigator`, string resources, formatted text or anything from another screen. They hold domain models, repository interfaces, `TimeProvider` and private `MutableStateFlow`s for local state (drafts, dialogs, busy flags). Formatting to text happens in composables from string resources.
+**ARCH-64** ViewModels must not hold Compose types, `Context`, platform objects, `Navigator`, string resources, formatted text or anything from another screen. They hold domain models, repository interfaces, `TimeProvider` and private `MutableStateFlow`s for local state (drafts, dialogs, busy flags). Formatting to text happens in composables from string resources.
 
-**ARCH_65** Writes run in `viewModelScope.launch` with a busy flag guarded by `compareAndSet(expect = false, update = true)`, and must catch failures: rethrow `CancellationException`, catch the typed domain exception or `Exception`, and send an effect such as `SaveFailed` so the UI shows a snackbar. A failed write must never crash the app. (`TodayViewModel.clockOut`, its note autosave and `SettingsViewModel`'s week start write do not catch yet; see the known gaps below.)
+**ARCH-65** Writes run in `viewModelScope.launch` with a busy flag guarded by `compareAndSet(expect = false, update = true)`, and must catch failures: rethrow `CancellationException`, catch the typed domain exception or `Exception`, and send an effect such as `SaveFailed` so the UI shows a snackbar. A failed write must never crash the app. (`TodayViewModel.clockOut`, its note autosave and `SettingsViewModel`'s week start write do not catch yet; see the known gaps below.)
 
-**ARCH_66** Saved state: navigation state survives process death through serializable route keys; ViewModel state does not and is rebuilt from repositories. Transient UI-only state (which picker is open) may live in the screen with `remember`; anything the ViewModel needs for its logic lives in the ViewModel. Never put drafts in `rememberSaveable` and the ViewModel at the same time.
+**ARCH-66** Saved state: navigation state survives process death through serializable route keys; ViewModel state does not and is rebuilt from repositories. Transient UI-only state (which picker is open) may live in the screen with `remember`; anything the ViewModel needs for its logic lives in the ViewModel. Never put drafts in `rememberSaveable` and the ViewModel at the same time.
 
-**ARCH_67** No business logic in composables. A composable may only lay out state, format it for display and forward events.
+**ARCH-67** No business logic in composables. A composable may only lay out state, format it for display and forward events.
 
-**ARCH_68** Live values (running timers, the date rolling over at midnight) must come from `TimeProvider.ticker(period)` and be recomputed from stored instants on each tick (Today and Timesheet tick every second while an entry runs and every minute otherwise). Nothing counts in memory.
+**ARCH-68** Live values (running timers, the date rolling over at midnight) must come from `TimeProvider.ticker(period)` and be recomputed from stored instants on each tick (Today and Timesheet tick every second while an entry runs and every minute otherwise). Nothing counts in memory.
 
 ## UI foundation
 
 `BareMinimumTheme(darkTheme = isSystemInDarkTheme())` in `core:designsystem` `theme` wraps `MaterialExpressiveTheme` with `LightColors` / `DarkColors`, `BareMinimumShapes` and `MotionScheme.expressive()`, and provides `ExtendedColors` (day-off colour families) through `MaterialTheme.extendedColors`. `App()` in `shared` wraps `BareMinimumApp()` in it. Shapes: `extraSmall` 12 dp, `small` 14, `medium` 20, `large` 24, `extraLarge` 30, plus `MaterialTheme.shapes.pill` for fully round ends. Typography is the Material default. Shared components in `component/`: `DurationText`, `formatDuration`, `speakDuration`, `TabularFigures`, `ProgressMeter`, `EntryRow`, `DayBar`. There is no spacing token object; screens use literal `dp` spacing (20 dp horizontal screen padding and 16 dp between sections are the common values) and a `MaxContentWidth` of 600 dp.
 
-**ARCH_70** Every screen and preview must be wrapped in `BareMinimumTheme` (screens get it from `App()`). Light and dark themes follow the system setting; never force one in app code.
+**ARCH-70** Every screen and preview must be wrapped in `BareMinimumTheme` (screens get it from `App()`). Light and dark themes follow the system setting; never force one in app code.
 
-**ARCH_71** Feature code must use theme roles only: `MaterialTheme.colorScheme`, `MaterialTheme.shapes` (including `pill`), `MaterialTheme.typography` and `MaterialTheme.extendedColors`. Never write a raw `Color(...)` or a corner radius in feature code. Colours and shapes change only in `core:designsystem` `theme`.
+**ARCH-71** Feature code must use theme roles only: `MaterialTheme.colorScheme`, `MaterialTheme.shapes` (including `pill`), `MaterialTheme.typography` and `MaterialTheme.extendedColors`. Never write a raw `Color(...)` or a corner radius in feature code. Colours and shapes change only in `core:designsystem` `theme`.
 
-**ARCH_72** Do not redesign the visual design. The prototype in `docs/design/prototype/` is being revised in Claude Design; the spec ([docs/01-product-spec.md](docs/01-product-spec.md)) wins where they differ until a conflict is resolved.
+**ARCH-72** Do not redesign the visual design. The prototype in `docs/design/prototype/` is being revised in Claude Design; the spec ([docs/01-product-spec.md](docs/01-product-spec.md)) wins where they differ until a conflict is resolved.
 
-**ARCH_73** Reuse the shared components (`DurationText`, `ProgressMeter`, `EntryRow`, `DayBar`) for the things they show. A composable used by two or more features moves to `core:designsystem` `component`, with its strings in the design system's own `Res`.
+**ARCH-73** Reuse the shared components (`DurationText`, `ProgressMeter`, `EntryRow`, `DayBar`) for the things they show. A composable used by two or more features moves to `core:designsystem` `component`, with its strings in the design system's own `Res`.
 
-**ARCH_74** Layouts must adapt to phone and tablet widths with window size classes. App-wide wrappers are the shell's: `NavigationSuiteScaffold` (bar or rail) and the single app-wide `SnackbarHost`. A screen that needs its own snackbars (the entry editor) hosts them in its own `Scaffold`.
+**ARCH-74** Layouts must adapt to phone and tablet widths with window size classes. App-wide wrappers are the shell's: `NavigationSuiteScaffold` (bar or rail) and the single app-wide `SnackbarHost`. A screen that needs its own snackbars (the entry editor) hosts them in its own `Scaffold`.
 
 ## Database and settings storage
 
@@ -297,31 +297,31 @@ Tables (see [docs/03-data-model.md](docs/03-data-model.md) for every column):
 
 Settings: one Preferences DataStore file `bareminimum.preferences_pb` (`PREFERENCES_FILE_NAME`), read and written only by `SettingsDataSource`, keys `week_start` (Int, ISO day 1..7), `remind_clock_in_after_min` (Int?), `remind_clock_out_after_min` (Int?). On Android both files live in the app's private storage (`getDatabasePath`, `filesDir`); on iOS in the app's Documents directory.
 
-**ARCH_80** Table and column names are `snake_case`; tables are singular (`time_entry`). Entity classes are `XxxEntity` with Kotlin `camelCase` fields and an explicit `@ColumnInfo(name = ...)` on every column.
+**ARCH-80** Table and column names are `snake_case`; tables are singular (`time_entry`). Entity classes are `XxxEntity` with Kotlin `camelCase` fields and an explicit `@ColumnInfo(name = ...)` on every column.
 
-**ARCH_81** Storage formats must stay as they are: instants as `INTEGER` epoch milliseconds in columns ending `_epoch_ms`; dates as ISO `yyyy-MM-dd` `TEXT` (`local_date`, `effective_from`), which keeps `BETWEEN` and `ORDER BY` correct; times of day as minutes after midnight (`start_minute`); weekdays as ISO day numbers 1 (Monday) to 7 (Sunday); booleans as `INTEGER` 0/1; enums as their `name` string (`source` = `PUNCH` or `MANUAL`, read with `EntrySource.valueOf`). There is no money in the app. See DEV_38 to DEV_50 for what may never change.
+**ARCH-81** Storage formats must stay as they are: instants as `INTEGER` epoch milliseconds in columns ending `_epoch_ms`; dates as ISO `yyyy-MM-dd` `TEXT` (`local_date`, `effective_from`), which keeps `BETWEEN` and `ORDER BY` correct; times of day as minutes after midnight (`start_minute`); weekdays as ISO day numbers 1 (Monday) to 7 (Sunday); booleans as `INTEGER` 0/1; enums as their `name` string (`source` = `PUNCH` or `MANUAL`, read with `EntrySource.valueOf`). There is no money in the app. See DEV-38 to DEV-50 for what may never change.
 
-**ARCH_82** Any schema change must raise `version` in `@Database`, ship a Room `Migration` (or `@AutoMigration`) registered in `provideDatabase` / the builder, commit the new schema JSON from `core/database/schemas/`, and add a migration test (DEV_64). Never use `fallbackToDestructiveMigration` or anything else that deletes user data.
+**ARCH-82** Any schema change must raise `version` in `@Database`, ship a Room `Migration` (or `@AutoMigration`) registered in `provideDatabase` / the builder, commit the new schema JSON from `core/database/schemas/`, and add a migration test (DEV-64). Never use `fallbackToDestructiveMigration` or anything else that deletes user data.
 
-**ARCH_83** Queries must be `@Query` methods with bound `:parameters`. Never build SQL from strings or use `RawQuery` with user input.
+**ARCH-83** Queries must be `@Query` methods with bound `:parameters`. Never build SQL from strings or use `RawQuery` with user input.
 
-**ARCH_84** Reads load what a screen shows: history pages back by date range (`observeBetween` on `local_date`, 28 days at a time in `TimesheetViewModel`, stopping at `observeEarliestDate`). There is no Paging library and no full-text search; ask before adding either.
+**ARCH-84** Reads load what a screen shows: history pages back by date range (`observeBetween` on `local_date`, 28 days at a time in `TimesheetViewModel`, stopping at `observeEarliestDate`). There is no Paging library and no full-text search; ask before adding either.
 
-**ARCH_85** Settings must be read and written only through `SettingsDataSource` (via `SettingsRepository`). Never create a second `DataStore` for the same file; there must be exactly one per file for the whole app. Missing or invalid stored values fall back to the defaults in `UserSettings`.
+**ARCH-85** Settings must be read and written only through `SettingsDataSource` (via `SettingsRepository`). Never create a second `DataStore` for the same file; there must be exactly one per file for the whole app. Missing or invalid stored values fall back to the defaults in `UserSettings`.
 
-**ARCH_86** A new setting is a new key in `SettingsDataSource.Keys` with a `snake_case` name, a field with a default in `UserSettings`, a setter on `SettingsRepository`, and a row in the preferences table of [docs/03-data-model.md](docs/03-data-model.md).
+**ARCH-86** A new setting is a new key in `SettingsDataSource.Keys` with a `snake_case` name, a field with a default in `UserSettings`, a setter on `SettingsRepository`, and a row in the preferences table of [docs/03-data-model.md](docs/03-data-model.md).
 
 ## Platform code, background work, notifications, backup and security
 
-**ARCH_90** Platform code (`androidMain`, `iosMain`) is allowed only for: the Room database builder (file path), the DataStore file path, the platform Koin modules, notifications (Milestone 2) and the share sheet (Milestone 2 CSV export). `MainActivity`, `BareMinimumApplication` and `MainViewController` only host `App()` and start Koin.
+**ARCH-90** Platform code (`androidMain`, `iosMain`) is allowed only for: the Room database builder (file path), the DataStore file path, the platform Koin modules, notifications (Milestone 2) and the share sheet (Milestone 2 CSV export). `MainActivity`, `BareMinimumApplication` and `MainViewController` only host `App()` and start Koin.
 
-**ARCH_91** There is no background work today: no WorkManager, alarms, services, receivers, push, widgets, deep links or shortcuts. The manifest has only `BareMinimumApplication` and the launcher `MainActivity`. Adding any of these (for example F7 reminders or the home screen widget) needs the developer's approval first (AGENT_12), a design in the docs, and a privacy policy update (DEV_51). Once shipped, their class names, job names, channel ids and actions become stored names (DEV_48).
+**ARCH-91** There is no background work today: no WorkManager, alarms, services, receivers, push, widgets, deep links or shortcuts. The manifest has only `BareMinimumApplication` and the launcher `MainActivity`. Adding any of these (for example F7 reminders or the home screen widget) needs the developer's approval first (AGENT-12), a design in the docs, and a privacy policy update (DEV-51). Once shipped, their class names, job names, channel ids and actions become stored names (DEV-48).
 
-**ARCH_92** Backup: `android:allowBackup="true"` with no backup rules, so Android Auto Backup includes `bareminimum.db` and `bareminimum.preferences_pb`; on iOS both files are in Documents and go into device backups. The privacy policy says so. Never add backup exclusions, cloud backup or an export format without approval.
+**ARCH-92** Backup: `android:allowBackup="true"` with no backup rules, so Android Auto Backup includes `bareminimum.db` and `bareminimum.preferences_pb`; on iOS both files are in Documents and go into device backups. The privacy policy says so. Never add backup exclusions, cloud backup or an export format without approval.
 
-**ARCH_93** There is no authentication, encryption or secret in the app. Never add API keys, tokens or credentials to the code or resources. Signing secrets live only in `local.properties` or `BAREMINIMUM_*` environment variables (DEV_55).
+**ARCH-93** There is no authentication, encryption or secret in the app. Never add API keys, tokens or credentials to the code or resources. Signing secrets live only in `local.properties` or `BAREMINIMUM_*` environment variables (DEV-55).
 
-**ARCH_94** The app must not log user data. There is no logging library; Koin's `androidLogger()` is the only logger. Ask before adding logging or crash reporting (DEV_58).
+**ARCH-94** The app must not log user data. There is no logging library; Koin's `androidLogger()` is the only logger. Ask before adding logging or crash reporting (DEV-58).
 
 ## Shared services and helpers
 
@@ -344,16 +344,16 @@ Reuse these; never write a second version:
 | Worked vs expected bar, day bar, entry row | `ProgressMeter`, `DayBar`, `EntryRow` | `core:designsystem` `component/` |
 | Undo after the editor deletes | `EntryDeletions` + `DeletedEntryUndo` | `feature:entry:impl` `undo/` |
 
-**ARCH_100** Use the helpers in the table above instead of writing new ones. If one does not fit, extend it in place (with tests) rather than adding a near copy.
+**ARCH-100** Use the helpers in the table above instead of writing new ones. If one does not fit, extend it in place (with tests) rather than adding a near copy.
 
-**ARCH_101** Feature-local formatting helpers (time format `HH:mm`, short day and month names from string resources) live in the feature's `ui/` package. They are duplicated today in `entry`, `settings` and `timesheet`; prefer moving one to `core:designsystem` when a fourth feature needs it, and ask first.
+**ARCH-101** Feature-local formatting helpers (time format `HH:mm`, short day and month names from string resources) live in the feature's `ui/` package. They are duplicated today in `entry`, `settings` and `timesheet`; prefer moving one to `core:designsystem` when a fourth feature needs it, and ask first.
 
 ## Known gaps
 
 These are true on `main` today and are called out so nobody builds on them by accident. Fixing them is follow-up work for the developer to schedule.
 
-- `TodayViewModel.clockOut()`, its delayed note save, and `SettingsViewModel`'s `SetWeekStart` write do not catch exceptions. A storage failure there crashes the app, against ARCH_65 and "Errors and validation" in [docs/02-architecture.md](docs/02-architecture.md).
-- The one-running-entry rule has no database constraint (ARCH_25).
-- `initKoin` ignores launch housekeeping failures with `runCatching` and records nothing (ARCH_58, ARCH_94).
-- Test fakes are copied into each feature's `commonTest` (ARCH_101 has the same pattern for formatters).
+- `TodayViewModel.clockOut()`, its delayed note save, and `SettingsViewModel`'s `SetWeekStart` write do not catch exceptions. A storage failure there crashes the app, against ARCH-65 and "Errors and validation" in [docs/02-architecture.md](docs/02-architecture.md).
+- The one-running-entry rule has no database constraint (ARCH-25).
+- `initKoin` ignores launch housekeeping failures with `runCatching` and records nothing (ARCH-58, ARCH-94).
+- Test fakes are copied into each feature's `commonTest` (ARCH-101 has the same pattern for formatters).
 - There is no CI for builds or tests; the only workflow deploys the privacy page.

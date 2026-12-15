@@ -21,4 +21,4 @@ ViewModels called `stateIn` and `shareIn` directly with their own `SharingStarte
 
 ## Related rules
 
-ARCH_60 to ARCH_63, ARCH_68
+ARCH-60 to ARCH-63, ARCH-68
