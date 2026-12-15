@@ -18,7 +18,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 
 /** The bottom bar tabs, in display order. Each tab keeps its own back stack. */
-enum class TopLevelDestination(
+internal enum class TopLevelDestination(
     val route: NavKey,
     val label: StringResource,
     val icon: DrawableResource,

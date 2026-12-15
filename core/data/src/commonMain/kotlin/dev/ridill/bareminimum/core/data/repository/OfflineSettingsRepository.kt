@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.DayOfWeek
 
 /** [SettingsRepository] backed by the preferences DataStore. */
-class OfflineSettingsRepository(
+internal class OfflineSettingsRepository(
     private val dataSource: SettingsDataSource,
 ) : SettingsRepository {
 

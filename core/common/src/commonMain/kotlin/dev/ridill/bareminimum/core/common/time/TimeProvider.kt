@@ -14,7 +14,7 @@ interface TimeProvider {
 }
 
 /** Reads the system clock and zone. Tests use a fake [TimeProvider] instead. */
-class SystemTimeProvider : TimeProvider {
+internal class SystemTimeProvider : TimeProvider {
     override fun now(): Instant = Clock.System.now()
     override fun timeZone(): TimeZone = TimeZone.currentSystemDefault()
 }

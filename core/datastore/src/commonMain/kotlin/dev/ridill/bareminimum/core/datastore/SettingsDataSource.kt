@@ -6,9 +6,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import dev.ridill.bareminimum.core.model.UserSettings
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.isoDayNumber
 
@@ -16,10 +17,11 @@ import kotlinx.datetime.isoDayNumber
  * Reads and writes [UserSettings] in the preferences DataStore. Missing or invalid values fall
  * back to the defaults in [UserSettings]. See docs/03-data-model.md for the keys.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class SettingsDataSource(private val dataStore: DataStore<Preferences>) {
 
     val settings: Flow<UserSettings> = dataStore.data
-        .map { preferences -> preferences.toUserSettings() }
+        .mapLatest { preferences -> preferences.toUserSettings() }
         .distinctUntilChanged()
 
     suspend fun setWeekStart(day: DayOfWeek) {

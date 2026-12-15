@@ -9,18 +9,20 @@ import dev.ridill.bareminimum.core.domain.repository.InvalidScheduleException
 import dev.ridill.bareminimum.core.domain.repository.WorkScheduleRepository
 import dev.ridill.bareminimum.core.model.WorkDay
 import dev.ridill.bareminimum.core.model.WorkSchedule
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
 /** [WorkScheduleRepository] backed by Room. */
-class OfflineWorkScheduleRepository(
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class OfflineWorkScheduleRepository(
     private val dao: WorkScheduleDao,
 ) : WorkScheduleRepository {
 
     override fun observeSchedules(): Flow<List<WorkSchedule>> =
-        dao.observeAll().map { versions -> versions.map { it.toModel() } }
+        dao.observeAll().mapLatest { versions -> versions.map { it.toModel() } }
 
     override suspend fun saveSchedule(days: Map<DayOfWeek, WorkDay>, effectiveFrom: LocalDate) {
         val problems = DayOfWeek.entries.associateWith { day ->

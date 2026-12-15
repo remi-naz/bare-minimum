@@ -3,7 +3,7 @@ package dev.ridill.bareminimum.navigation
 import androidx.navigation3.runtime.NavKey
 
 /** Handles navigation events by changing the [NavigationState]. */
-class Navigator(private val state: NavigationState) {
+internal class Navigator(private val state: NavigationState) {
 
     /** Selects a tab when [route] is a tab, otherwise pushes [route] onto the selected tab's stack. */
     fun navigate(route: NavKey) {
