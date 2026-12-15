@@ -18,4 +18,4 @@ Every write that can create or revive a running entry goes through a DAO `@Trans
 
 ## Related rules
 
-ARCH_24, ARCH_25, ARCH_82
+ARCH-24, ARCH-25, ARCH-82

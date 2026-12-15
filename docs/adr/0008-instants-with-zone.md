@@ -22,4 +22,4 @@ Entries can cross midnight, and the user can travel or change the device zone. T
 
 ## Related rules
 
-ARCH_53 to ARCH_56, ARCH_68, ARCH_81, DEV_43, DEV_44, DEV_68
+ARCH-53 to ARCH-56, ARCH-68, ARCH-81, DEV-43, DEV-44, DEV-68

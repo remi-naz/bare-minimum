@@ -18,4 +18,4 @@ The policy is one self-contained page, `docs/privacy/index.html`, with no script
 
 ## Related rules
 
-DEV_51, DEV_53
+DEV-51, DEV-53

@@ -18,4 +18,4 @@ Use the design's four tabs. Timer is the start tab. Each tab keeps its own back 
 
 ## Related rules
 
-ARCH_43, ARCH_44, ARCH_47, ARCH_48, ARCH_74
+ARCH-43, ARCH-44, ARCH-47, ARCH-48, ARCH-74

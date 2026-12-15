@@ -20,4 +20,4 @@ The app needed a first release for Google Play, with the upload key kept out of 
 
 ## Related rules
 
-DEV_11, DEV_12, DEV_55, DEV_71, DEV_72
+DEV-11, DEV-12, DEV-55, DEV-71, DEV-72

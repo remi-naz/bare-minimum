@@ -4,60 +4,60 @@ The rules for changing code in BareMinimum: attribution, git, style, naming, UI,
 
 ## How to read the rules
 
-- Each rule starts on its own line with a bold ID, for example **DEV_12**. `DEV_` IDs are numbered in order through the document.
+- Each rule starts on its own line with a bold ID, for example **DEV-12**. `DEV-` IDs are numbered in order through the document. An ID is the document's prefix, a hyphen and a number padded to at least two digits (`AGENT-03`, `ARCH-05`, `DEV-12`, `ARCH-100`).
 - "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason in the change.
-- IDs are never renumbered or reused. A new rule takes the next free number (the highest `DEV_` ID plus one), even if it sits in an earlier section. A rule that no longer applies is marked *(retired)* and kept.
-- Rules cite each other by ID where they overlap. `AGENT_` IDs are in [CLAUDE.md](CLAUDE.md) and `ARCH_` IDs in [ARCHITECTURE.md](ARCHITECTURE.md).
+- IDs are never renumbered or reused. A new rule takes the next free number (the highest `DEV-` ID plus one), even if it sits in an earlier section. A rule that no longer applies is marked *(retired)* and kept.
+- Rules cite each other by ID where they overlap. `AGENT-` IDs are in [CLAUDE.md](CLAUDE.md) and `ARCH-` IDs in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 1. Attribution
 
-**DEV_1** Never add attribution for AI agents or tools anywhere: no `Co-Authored-By` trailers, `Claude-Session` lines, "Generated with" lines or similar in commit messages, pull request text, docs, code comments, code or resources.
+**DEV-01** Never add attribution for AI agents or tools anywhere: no `Co-Authored-By` trailers, `Claude-Session` lines, "Generated with" lines or similar in commit messages, pull request text, docs, code comments, code or resources.
 
-**DEV_2** Commits are made as the developer's own git identity. This repository sets its own `user.name`, `user.email` and SSH signing key in `.git/config` (shared by every worktree); never change git config, global or local, and never bypass commit signing.
+**DEV-02** Commits are made as the developer's own git identity. This repository sets its own `user.name`, `user.email` and SSH signing key in `.git/config` (shared by every worktree); never change git config, global or local, and never bypass commit signing.
 
 ## 2. Branches, commits and pull requests
 
 History so far: one branch per piece of work, merged into `main` through a GitHub pull request with a merge commit ("Merge pull request #17 from remi-naz/refactor/viewmodel-plain-flows"). Branch prefixes used: `feature/`, `fix/`, `refactor/`, `docs/`, `release/`. Commit titles are short imperative sentences, usually with an area prefix ("Schedule: apply edits from the start of the current week", "Timer: Today screen with ViewModel, Koin module, navigation entry and tests"), and a plain body when the change needs explaining.
 
-**DEV_3** The developer owns all branches and decides what is merged. Work happens on a branch created from the latest `main`, never on `main` itself.
+**DEV-03** The developer owns all branches and decides what is merged. Work happens on a branch created from the latest `main`, never on `main` itself.
 
-**DEV_4** Branch names are `<type>/<short-kebab-description>`, with type one of `feature`, `fix`, `refactor`, `docs`, `release`, `chore`. Example: `fix/clock-out-crash`.
+**DEV-04** Branch names are `<type>/<short-kebab-description>`, with type one of `feature`, `fix`, `refactor`, `docs`, `release`, `chore`. Example: `fix/clock-out-crash`.
 
-**DEV_5** Never push to `main`, force-push a branch others have pulled, or rewrite pushed history (rebase, amend, reset) unless the developer asks for it.
+**DEV-05** Never push to `main`, force-push a branch others have pulled, or rewrite pushed history (rebase, amend, reset) unless the developer asks for it.
 
-**DEV_6** Only the developer opens, merges, closes or comments on pull requests. Agents never do (AGENT_25): that would need a `gh` login on the developer's machine.
+**DEV-06** Only the developer opens, merges, closes or comments on pull requests. Agents never do (AGENT-25): that would need a `gh` login on the developer's machine.
 
-**DEV_82** When the work is ready, the agent asks the developer before pushing. After a yes, it pushes the work branch with `git push -u origin <branch>` and gives the developer the GitHub link to create the pull request, so the code can be found on GitHub. Never push without asking, and never push `main` or force-push without being asked (DEV_5).
+**DEV-82** When the work is ready, the agent asks the developer before pushing. After a yes, it pushes the work branch with `git push -u origin <branch>` and gives the developer the GitHub link to create the pull request, so the code can be found on GitHub. Never push without asking, and never push `main` or force-push without being asked (DEV-05).
 
-**DEV_7** Make staged commits: each commit is one logical step, builds, and passes the tests. Do not mix unrelated changes in one commit.
+**DEV-07** Make staged commits: each commit is one logical step, builds, and passes the tests. Do not mix unrelated changes in one commit.
 
-**DEV_8** Commit message format: a title under about 72 characters, imperative, starting with the area (`Timer:`, `Timesheet:`, `Entry:`, `Settings:`, `Schedule:`, `Calendar:`, `Domain:`, `Data:`, `Database:`, `Design system:`, `Shell:`, `Build:`, `Release:`), or `docs:` for a commit that changes only documentation (DEV_77). Then a blank line and a plain-English body that says what changed and why, when that is not obvious. No attribution (DEV_1), no ticket noise, no emoji.
+**DEV-08** Commit message format: a title under about 72 characters, imperative, starting with the area (`Timer:`, `Timesheet:`, `Entry:`, `Settings:`, `Schedule:`, `Calendar:`, `Domain:`, `Data:`, `Database:`, `Design system:`, `Shell:`, `Build:`, `Release:`), or `docs:` for a commit that changes only documentation (DEV-77). Then a blank line and a plain-English body that says what changed and why, when that is not obvious. No attribution (DEV-01), no ticket noise, no emoji.
 
-**DEV_9** Pull request titles use the same type as the branch: `feat: ...`, `fix: ...`, `refactor: ...`, `docs: ...`, `release: ...`, `chore: ...`, followed by a short summary in sentence case.
+**DEV-09** Pull request titles use the same type as the branch: `feat: ...`, `fix: ...`, `refactor: ...`, `docs: ...`, `release: ...`, `chore: ...`, followed by a short summary in sentence case.
 
-**DEV_10** A pull request description lists: what changed and why; behaviour changes the user will notice; stored-data changes and their migration (DEV_38 to DEV_50); tests added or updated; the commands run and their results; device checks done; the rule IDs it relies on and any approved exceptions (DEV_76); doc changes.
+**DEV-10** A pull request description lists: what changed and why; behaviour changes the user will notice; stored-data changes and their migration (DEV-38 to DEV-50); tests added or updated; the commands run and their results; device checks done; the rule IDs it relies on and any approved exceptions (DEV-76); doc changes.
 
-**DEV_11** Never change version numbers (`versionCode`, `versionName` in `androidApp/build.gradle.kts`; `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION` in `iosApp/Configuration/Config.xcconfig`) or create tags unless the developer asks for a release. Releases follow [docs/05-release.md](docs/05-release.md): bare version tags such as `1.0.0-alpha01` on a commit on `main`.
+**DEV-11** Never change version numbers (`versionCode`, `versionName` in `androidApp/build.gradle.kts`; `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION` in `iosApp/Configuration/Config.xcconfig`) or create tags unless the developer asks for a release. Releases follow [docs/05-release.md](docs/05-release.md): bare version tags such as `1.0.0-alpha01` on a commit on `main`.
 
-**DEV_12** Never commit secrets or machine files: `local.properties`, `*.jks`, `*.keystore`, `keystore/`, `keystore.properties`, `google-services.json`, build outputs, `.idea/`, `.DS_Store`. They are in `.gitignore`; keep it that way.
+**DEV-12** Never commit secrets or machine files: `local.properties`, `*.jks`, `*.keystore`, `keystore/`, `keystore.properties`, `google-services.json`, build outputs, `.idea/`, `.DS_Store`. They are in `.gitignore`; keep it that way.
 
 ## 3. Language and code style
 
-**DEV_13** Kotlin only in shared code, following the official Kotlin code style (`kotlin.code.style=official`): 4-space indents, trailing commas in multi-line parameter and argument lists, named arguments where a call has several values of the same type.
+**DEV-13** Kotlin only in shared code, following the official Kotlin code style (`kotlin.code.style=official`): 4-space indents, trailing commas in multi-line parameter and argument lists, named arguments where a call has several values of the same type.
 
-**DEV_14** Prefer immutable data: `val`, `data class` with `copy`, read-only `List`/`Map`/`Set`. Mutable state lives only in private `MutableStateFlow`s inside ViewModels (ARCH_64).
+**DEV-14** Prefer immutable data: `val`, `data class` with `copy`, read-only `List`/`Map`/`Set`. Mutable state lives only in private `MutableStateFlow`s inside ViewModels (ARCH-64).
 
-**DEV_15** Use `sealed interface` for events, effects and problem types, and `data object` for members without fields. Use exhaustive `when` without an `else` branch on sealed types and enums, so a new member is a compile error.
+**DEV-15** Use `sealed interface` for events, effects and problem types, and `data object` for members without fields. Use exhaustive `when` without an `else` branch on sealed types and enums, so a new member is a compile error.
 
-**DEV_16** Keep visibility as small as possible: feature UI types, screens and ViewModels are `internal`; mappers are `internal`; only what another module needs is public.
+**DEV-16** Keep visibility as small as possible: feature UI types, screens and ViewModels are `internal`; mappers are `internal`; only what another module needs is public.
 
-**DEV_17** Every public or non-obvious declaration has a short KDoc that says what it is and any rule it enforces, in the style of the existing code ("`(end ?: now) - start`, never negative."). Comments explain why, not what. No commented-out code and no `TODO` without the developer's agreement.
+**DEV-17** Every public or non-obvious declaration has a short KDoc that says what it is and any rule it enforces, in the style of the existing code ("`(end ?: now) - start`, never negative."). Comments explain why, not what. No commented-out code and no `TODO` without the developer's agreement.
 
-**DEV_18** Use the time types from the stack: `kotlin.time.Instant`, `Duration`, `kotlinx.datetime.LocalDate`, `LocalTime`, `LocalDateTime`, `TimeZone`, `DayOfWeek`. Never `Long` milliseconds or strings outside entities, route keys and mappers.
+**DEV-18** Use the time types from the stack: `kotlin.time.Instant`, `Duration`, `kotlinx.datetime.LocalDate`, `LocalTime`, `LocalDateTime`, `TimeZone`, `DayOfWeek`. Never `Long` milliseconds or strings outside entities, route keys and mappers.
 
 ## 4. Naming
 
-**DEV_19** Name classes, files and packages by their role as in this table. Files are named after their main declaration.
+**DEV-19** Name classes, files and packages by their role as in this table. Files are named after their main declaration.
 
 | Role | Name | Package or place |
 |---|---|---|
@@ -88,129 +88,129 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 | Test class | `XxxTest` for the class or file it tests | same package, test source set |
 | Test fake | `FakeXxx` in `Fakes.kt` | test source set of the module that uses it |
 
-**DEV_20** Test functions are `camelCase` sentences that state the behaviour (`entryCrossingMidnightCountsWholeOnItsStartDay`, `failedSaveKeepsTheEditsAndReportsIt`), not `test1` or `testSave`.
+**DEV-20** Test functions are `camelCase` sentences that state the behaviour (`entryCrossingMidnightCountsWholeOnItsStartDay`, `failedSaveKeepsTheEditsAndReportsIt`), not `test1` or `testSave`.
 
 ## 5. Dependency injection
 
-**DEV_21** Follow ARCH_30 to ARCH_35: `singleOf`/`factoryOf`/`viewModelOf` with constructor references, one `xxxModule` per module in `di`, included in `sharedModule` or `platformModule`, and a passing `KoinModulesVerifyTest`.
+**DEV-21** Follow ARCH-30 to ARCH-35: `singleOf`/`factoryOf`/`viewModelOf` with constructor references, one `xxxModule` per module in `di`, included in `sharedModule` or `platformModule`, and a passing `KoinModulesVerifyTest`.
 
-**DEV_22** Classes receive their dependencies through the constructor. Never call `KoinPlatform.getKoin()`, `get()` or `inject()` from a class; composables get ViewModels only with `koinViewModel()` in the route composable.
+**DEV-22** Classes receive their dependencies through the constructor. Never call `KoinPlatform.getKoin()`, `get()` or `inject()` from a class; composables get ViewModels only with `koinViewModel()` in the route composable.
 
 ## 6. UI conventions, previews, messages and accessibility
 
-**DEV_23** Screens follow the shape in ARCH_60 to ARCH_67: a stateless `XxxScreen(uiState, onEvent, modifier)` and a thin route composable that collects with `collectAsStateWithLifecycle()` and handles effects in `LaunchedEffect(viewModel)` with `rememberUpdatedState` for callbacks.
+**DEV-23** Screens follow the shape in ARCH-60 to ARCH-67: a stateless `XxxScreen(uiState, onEvent, modifier)` and a thin route composable that collects with `collectAsStateWithLifecycle()` and handles effects in `LaunchedEffect(viewModel)` with `rememberUpdatedState` for callbacks.
 
-**DEV_24** Every screen has Compose `@Preview`s, wrapped in `BareMinimumTheme`, for each of its states: loading, empty or first launch, normal, dark (`BareMinimumTheme(darkTheme = true)`), and its error, warning or dialog states (see the previews in `EntryEditorScreen.kt` and `TodayScreen.kt`).
+**DEV-24** Every screen has Compose `@Preview`s, wrapped in `BareMinimumTheme`, for each of its states: loading, empty or first launch, normal, dark (`BareMinimumTheme(darkTheme = true)`), and its error, warning or dialog states (see the previews in `EntryEditorScreen.kt` and `TodayScreen.kt`).
 
-**DEV_25** Messages to the user: errors from a failed write show as a snackbar ("Couldn’t save the entry. Try again."), validation problems show inline next to the field in the error colour, warnings in the tertiary colour, and destructive or lossy actions ask first with an `AlertDialog` (discard changes) or offer Undo (delete). Never show raw exception text.
+**DEV-25** Messages to the user: errors from a failed write show as a snackbar ("Couldn’t save the entry. Try again."), validation problems show inline next to the field in the error colour, warnings in the tertiary colour, and destructive or lossy actions ask first with an `AlertDialog` (discard changes) or offer Undo (delete). Never show raw exception text.
 
-**DEV_26** Touch targets must be at least 48 dp (`heightIn(min = 48.dp)` or larger; rows use 56 dp).
+**DEV-26** Touch targets must be at least 48 dp (`heightIn(min = 48.dp)` or larger; rows use 56 dp).
 
-**DEV_27** Durations must have a spoken description in words ("5 hours 48 minutes") through `speakDuration` or `DurationText`.
+**DEV-27** Durations must have a spoken description in words ("5 hours 48 minutes") through `speakDuration` or `DurationText`.
 
-**DEV_28** The live timer must not announce every tick. Only the status changes on clock in and clock out are a live region (`LiveRegionMode.Polite` on the status pill).
+**DEV-28** The live timer must not announce every tick. Only the status changes on clock in and clock out are a live region (`LiveRegionMode.Polite` on the status pill).
 
-**DEV_29** Colour is never the only signal: pair it with text or an icon ("over", "Target met", "Running").
+**DEV-29** Colour is never the only signal: pair it with text or an icon ("over", "Target met", "Running").
 
-**DEV_30** Decorative icons have `contentDescription = null`; icons that are the only label of a control have a description from string resources. Merge related text for screen readers with `semantics(mergeDescendants = true)` where a row reads as one item.
+**DEV-30** Decorative icons have `contentDescription = null`; icons that are the only label of a control have a description from string resources. Merge related text for screen readers with `semantics(mergeDescendants = true)` where a row reads as one item.
 
-**DEV_31** Use the theme for colour and shape (ARCH_71). Spacing uses the existing values (20 dp screen padding, 16 dp between sections, `MaxContentWidth` 600 dp for content on wide windows) rather than new ones.
+**DEV-31** Use the theme for colour and shape (ARCH-71). Spacing uses the existing values (20 dp screen padding, 16 dp between sections, `MaxContentWidth` 600 dp for content on wide windows) rather than new ones.
 
 ## 7. Strings, resources, icons and formatting
 
-**DEV_32** All user-visible text must come from Compose resources in the module's `src/commonMain/composeResources/values/strings.xml`, read with `stringResource(Res.string.xxx)` in composables or `getString(...)` in effects. Never hard-code user-visible text in Kotlin.
+**DEV-32** All user-visible text must come from Compose resources in the module's `src/commonMain/composeResources/values/strings.xml`, read with `stringResource(Res.string.xxx)` in composables or `getString(...)` in effects. Never hard-code user-visible text in Kotlin.
 
-**DEV_33** String keys are `snake_case` and start with the screen or feature prefix: `today_`, `timesheet_`, `entry_`, `settings_`, `schedule_`, `calendar_`, `tab_` (shell), and shared formatting keys `day_short_*`, `month_short_*`, `duration_*`. Use `%1$s` / `%1$d` positional arguments and `<plurals>` for counts. Use typographic apostrophes and dashes as the existing strings do (`Couldn’t`, `–`).
+**DEV-33** String keys are `snake_case` and start with the screen or feature prefix: `today_`, `timesheet_`, `entry_`, `settings_`, `schedule_`, `calendar_`, `tab_` (shell), and shared formatting keys `day_short_*`, `month_short_*`, `duration_*`. Use `%1$s` / `%1$d` positional arguments and `<plurals>` for counts. Use typographic apostrophes and dashes as the existing strings do (`Couldn’t`, `–`).
 
-**DEV_34** Each module has its own `Res` class: feature impl modules in `dev.ridill.bareminimum.feature.<name>.impl.generated.resources` (set by `bareminimum.feature.impl`), the design system in `dev.ridill.bareminimum.core.designsystem.generated.resources`, the shell in `bareminimum.shared.generated.resources`. Strings belong to the module that shows them; text inside a shared component belongs to `core:designsystem`.
+**DEV-34** Each module has its own `Res` class: feature impl modules in `dev.ridill.bareminimum.feature.<name>.impl.generated.resources` (set by `bareminimum.feature.impl`), the design system in `dev.ridill.bareminimum.core.designsystem.generated.resources`, the shell in `bareminimum.shared.generated.resources`. Strings belong to the module that shows them; text inside a shared component belongs to `core:designsystem`.
 
-**DEV_35** English is the only language; there are no `values-*` folders. Keep every string in resources so translations can be added later, and never build sentences by concatenating strings in code.
+**DEV-35** English is the only language; there are no `values-*` folders. Keep every string in resources so translations can be added later, and never build sentences by concatenating strings in code.
 
-**DEV_36** Icons are vector drawables named `ic_<name>.xml` in the module's `composeResources/drawable/`, loaded with `painterResource(Res.drawable.ic_xxx)`. App launcher icons live in `androidApp/src/main/res/mipmap-*` and `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset`; change them only when asked.
+**DEV-36** Icons are vector drawables named `ic_<name>.xml` in the module's `composeResources/drawable/`, loaded with `painterResource(Res.drawable.ic_xxx)`. App launcher icons live in `androidApp/src/main/res/mipmap-*` and `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset`; change them only when asked.
 
-**DEV_37** Time of day shows as 24-hour `HH:mm` (`LocalTime.Format { hour(); char(':'); minute() }`), dates as "Wed, Dec 9, 2026" built from string resources, durations as `5h 48m` through `formatDuration`, with `TabularFigures` for numbers that tick.
+**DEV-37** Time of day shows as 24-hour `HH:mm` (`LocalTime.Format { hour(); char(':'); minute() }`), dates as "Wed, Dec 9, 2026" built from string resources, durations as `5h 48m` through `formatDuration`, with `TabularFigures` for numbers that tick.
 
 ## 8. Stored data that must never break existing installs
 
-Users have real data on their devices from release `1.0.0-alpha01` on. Everything below is read back by installed apps. If any of it changes without a migration, existing users lose data or the app crashes on launch. If a Room `version` is raised without a migration, Room throws when the database opens and the app crashes at every launch until a fixed build ships (nothing is deleted, because there is no destructive fallback, ARCH_82).
+Users have real data on their devices from release `1.0.0-alpha01` on. Everything below is read back by installed apps. If any of it changes without a migration, existing users lose data or the app crashes on launch. If a Room `version` is raised without a migration, Room throws when the database opens and the app crashes at every launch until a fixed build ships (nothing is deleted, because there is no destructive fallback, ARCH-82).
 
-**DEV_38** The Android application id `dev.ridill.bareminimum` and the iOS bundle id `dev.ridill.bareminimum.BareMinimum$(TEAM_ID)` must never change: a new id is a new app and users lose their data.
+**DEV-38** The Android application id `dev.ridill.bareminimum` and the iOS bundle id `dev.ridill.bareminimum.BareMinimum$(TEAM_ID)` must never change: a new id is a new app and users lose their data.
 
-**DEV_39** The Android component class names `dev.ridill.bareminimum.BareMinimumApplication` and `dev.ridill.bareminimum.MainActivity` must not change or move: the manifest, launcher and pinned shortcuts refer to them.
+**DEV-39** The Android component class names `dev.ridill.bareminimum.BareMinimumApplication` and `dev.ridill.bareminimum.MainActivity` must not change or move: the manifest, launcher and pinned shortcuts refer to them.
 
-**DEV_40** The database file name `bareminimum.db` (`BareMinimumDatabase.NAME`) and its location (Android `getDatabasePath`, iOS Documents directory) must never change.
+**DEV-40** The database file name `bareminimum.db` (`BareMinimumDatabase.NAME`) and its location (Android `getDatabasePath`, iOS Documents directory) must never change.
 
-**DEV_41** Any change to an entity, table, column, index or foreign key must raise the `@Database` `version`, add a migration, commit the new exported schema JSON in `core/database/schemas/`, and add a migration test (DEV_64). Existing schema JSON files must never be edited or deleted. Never use `fallbackToDestructiveMigration` or any setting that drops data.
+**DEV-41** Any change to an entity, table, column, index or foreign key must raise the `@Database` `version`, add a migration, commit the new exported schema JSON in `core/database/schemas/`, and add a migration test (DEV-64). Existing schema JSON files must never be edited or deleted. Never use `fallbackToDestructiveMigration` or any setting that drops data.
 
-**DEV_42** Table and column names (`time_entry`, `work_schedule`, `work_day` and every column in [docs/03-data-model.md](docs/03-data-model.md)) must not be renamed without a migration that copies the data.
+**DEV-42** Table and column names (`time_entry`, `work_schedule`, `work_day` and every column in [docs/03-data-model.md](docs/03-data-model.md)) must not be renamed without a migration that copies the data.
 
-**DEV_43** Instants stay `INTEGER` UTC epoch milliseconds (`*_epoch_ms`), and `zone_id` stays an IANA zone id string.
+**DEV-43** Instants stay `INTEGER` UTC epoch milliseconds (`*_epoch_ms`), and `zone_id` stays an IANA zone id string.
 
-**DEV_44** `local_date` and `effective_from` stay ISO `yyyy-MM-dd` text. `local_date` must always be derived from the start instant in the entry's own zone (`localDateOf(start, zoneId)` in `TimeEntry.toEntity()`), on every write.
+**DEV-44** `local_date` and `effective_from` stay ISO `yyyy-MM-dd` text. `local_date` must always be derived from the start instant in the entry's own zone (`localDateOf(start, zoneId)` in `TimeEntry.toEntity()`), on every write.
 
-**DEV_45** `source` stores the `EntrySource` enum `name` and is read back with `EntrySource.valueOf`. Never rename or remove `PUNCH` or `MANUAL`: an unknown name throws while reading and breaks every screen that loads entries. Add new values only with a plan for older stored rows.
+**DEV-45** `source` stores the `EntrySource` enum `name` and is read back with `EntrySource.valueOf`. Never rename or remove `PUNCH` or `MANUAL`: an unknown name throws while reading and breaks every screen that loads entries. Add new values only with a plan for older stored rows.
 
-**DEV_46** `work_day` keeps ISO day numbers (1 = Monday to 7 = Sunday), times as minutes after midnight, `is_working` as 0/1, and exactly 7 rows per schedule version.
+**DEV-46** `work_day` keeps ISO day numbers (1 = Monday to 7 = Sunday), times as minutes after midnight, `is_working` as 0/1, and exactly 7 rows per schedule version.
 
-**DEV_47** `ScheduleDefaults.EffectiveFrom` (2000-01-01) is stored as the first schedule version on every install, and `TodayViewModel` compares against it to decide whether to show the "Set your work hours" hint. Never change it.
+**DEV-47** `ScheduleDefaults.EffectiveFrom` (2000-01-01) is stored as the first schedule version on every install, and `TodayViewModel` compares against it to decide whether to show the "Set your work hours" hint. Never change it.
 
-**DEV_48** Soft delete stays `deleted_at_epoch_ms` set on the row and purged at the next launch. Names that the operating system stores for future background work, notification channels, intent actions, deep links or shortcuts must also never change once shipped; there are none yet (ARCH_91).
+**DEV-48** Soft delete stays `deleted_at_epoch_ms` set on the row and purged at the next launch. Names that the operating system stores for future background work, notification channels, intent actions, deep links or shortcuts must also never change once shipped; there are none yet (ARCH-91).
 
-**DEV_49** The DataStore file `bareminimum.preferences_pb`, its location (Android `filesDir`, iOS Documents directory) and its keys and types (`week_start` Int ISO day number, `remind_clock_in_after_min` Int, `remind_clock_out_after_min` Int) must never change. A new setting is a new key; a changed meaning is a new key plus code that reads the old one.
+**DEV-49** The DataStore file `bareminimum.preferences_pb`, its location (Android `filesDir`, iOS Documents directory) and its keys and types (`week_start` Int ISO day number, `remind_clock_in_after_min` Int, `remind_clock_out_after_min` Int) must never change. A new setting is a new key; a changed meaning is a new key plus code that reads the old one.
 
-**DEV_50** Route keys are saved in the navigation saved state by their serial name (the class's fully qualified name) and fields. Do not rename, move or change the fields of a route key without checking that restoring after process death still works; prefer adding a new optional field with a default.
+**DEV-50** Route keys are saved in the navigation saved state by their serial name (the class's fully qualified name) and fields. Do not rename, move or change the fields of a route key without checking that restoring after process death still works; prefer adding a new optional field with a default.
 
 ## 9. Privacy and security
 
-**DEV_51** The privacy policy (`docs/privacy/index.html`, published to GitHub Pages by `.github/workflows/static.yml` at https://remi-naz.github.io/bare-minimum/privacy/) promises that the app collects and sends nothing, has no servers, requests no internet access and no device permissions. Any change that stores, sends or asks for something new (a permission, notifications, export, network access, backup rules) must update that page and its "Last updated" date in the same branch, with the developer's approval.
+**DEV-51** The privacy policy (`docs/privacy/index.html`, published to GitHub Pages by `.github/workflows/static.yml` at https://remi-naz.github.io/bare-minimum/privacy/) promises that the app collects and sends nothing, has no servers, requests no internet access and no device permissions. Any change that stores, sends or asks for something new (a permission, notifications, export, network access, backup rules) must update that page and its "Last updated" date in the same branch, with the developer's approval.
 
-**DEV_52** Never add Android permissions or iOS usage descriptions (`Info.plist`) without the developer's approval and DEV_51.
+**DEV-52** Never add Android permissions or iOS usage descriptions (`Info.plist`) without the developer's approval and DEV-51.
 
-**DEV_53** Only `docs/privacy/` is published. Never move other docs into a published folder, change the Pages workflow to publish more, or put internal notes in `docs/privacy/`.
+**DEV-53** Only `docs/privacy/` is published. Never move other docs into a published folder, change the Pages workflow to publish more, or put internal notes in `docs/privacy/`.
 
-**DEV_54** User data stays on the device. Never send entries, notes or settings anywhere, and never add analytics, crash reporting or remote config without approval (ARCH_04).
+**DEV-54** User data stays on the device. Never send entries, notes or settings anywhere, and never add analytics, crash reporting or remote config without approval (ARCH-04).
 
-**DEV_55** Signing values live only in `local.properties` (`release.storeFile`, `release.storePassword`, `release.keyAlias`, `release.keyPassword`) or the `BAREMINIMUM_STORE_FILE`, `BAREMINIMUM_STORE_PASSWORD`, `BAREMINIMUM_KEY_ALIAS`, `BAREMINIMUM_KEY_PASSWORD` environment variables. Never print, copy, commit or move them, and never touch the upload keystore.
+**DEV-55** Signing values live only in `local.properties` (`release.storeFile`, `release.storePassword`, `release.keyAlias`, `release.keyPassword`) or the `BAREMINIMUM_STORE_FILE`, `BAREMINIMUM_STORE_PASSWORD`, `BAREMINIMUM_KEY_ALIAS`, `BAREMINIMUM_KEY_PASSWORD` environment variables. Never print, copy, commit or move them, and never touch the upload keystore.
 
 ## 10. Dependencies and build
 
-**DEV_56** Ask the developer before adding, removing or upgrading any library, plugin or Gradle, AGP, Kotlin or SDK version (AGENT_12). When approved, add it to `gradle/libs.versions.toml` only (ARCH_02), use the latest stable release compatible with Kotlin 2.5.0, check it supports Android and both iOS targets, and say in the handover why it was needed.
+**DEV-56** Ask the developer before adding, removing or upgrading any library, plugin or Gradle, AGP, Kotlin or SDK version (AGENT-12). When approved, add it to `gradle/libs.versions.toml` only (ARCH-02), use the latest stable release compatible with Kotlin 2.5.0, check it supports Android and both iOS targets, and say in the handover why it was needed.
 
-**DEV_57** Build logic changes go in `build-logic/convention` (ARCH_03). Keep the configuration cache working: no `project` access at execution time and no reading files outside providers in build scripts.
+**DEV-57** Build logic changes go in `build-logic/convention` (ARCH-03). Keep the configuration cache working: no `project` access at execution time and no reading files outside providers in build scripts.
 
 ## 11. Errors and logging
 
-**DEV_58** There is no logging or crash reporting. Do not add `println`, platform logging or a logging library to shipped code; ask first if diagnostics are needed (ARCH_94). Never log entry times, notes or settings.
+**DEV-58** There is no logging or crash reporting. Do not add `println`, platform logging or a logging library to shipped code; ask first if diagnostics are needed (ARCH-94). Never log entry times, notes or settings.
 
-**DEV_59** Errors flow as typed exceptions from repositories (ARCH_23) and are caught in ViewModels (ARCH_65): rethrow `CancellationException`, map the failure to an effect, show a snackbar. Never swallow an exception silently except where the code says why (the `EntryAlreadyRunningException` race in `TodayViewModel.clockIn`, the launch housekeeping in `initKoin`).
+**DEV-59** Errors flow as typed exceptions from repositories (ARCH-23) and are caught in ViewModels (ARCH-65): rethrow `CancellationException`, map the failure to an effect, show a snackbar. Never swallow an exception silently except where the code says why (the `EntryAlreadyRunningException` race in `TodayViewModel.clockIn`, the launch housekeeping in `initKoin`).
 
-**DEV_60** Use `require` / `requireNotNull` for programming errors and invalid arguments, never for conditions the user can cause; those get a typed problem or exception.
+**DEV-60** Use `require` / `requireNotNull` for programming errors and invalid arguments, never for conditions the user can cause; those get a typed problem or exception.
 
 ## 12. Tests
 
 Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` for common code (runs as Android host tests and iOS simulator tests), `core/data/src/iosTest` for repository tests on an in-memory Room database, `shared/src/androidHostTest` for `KoinModulesVerifyTest`. Frameworks: `kotlin.test` (`@Test`, `assertEquals`, `assertFailsWith`), `kotlinx-coroutines-test` (`runTest`, `runCurrent`, `UnconfinedTestDispatcher`, `Dispatchers.setMain`), `koin-test` (`verify`). There is no mocking library; tests use hand-written fakes (`FakeTimeProvider`, `FakeTimeEntryRepository`, `FakeWorkScheduleRepository`, `FakeSettingsRepository`) in each feature module's `commonTest`, and domain tests build data with helpers in `core/domain/src/commonTest/.../calc/TestData.kt` (`at(date, time, zoneId)`, `entry(...)`, `workDay(...)`).
 
-**DEV_61** Prefer fakes that implement the real interface over mocks. Do not add a mocking library. A fake keeps state in a `MutableStateFlow` so flows update like the real repository, and can be told to fail (`failWrites`).
+**DEV-61** Prefer fakes that implement the real interface over mocks. Do not add a mocking library. A fake keeps state in a `MutableStateFlow` so flows update like the real repository, and can be told to fail (`failWrites`).
 
-**DEV_62** New logic must come with tests in the same branch. Every behaviour change must add or update the tests that cover it.
+**DEV-62** New logic must come with tests in the same branch. Every behaviour change must add or update the tests that cover it.
 
-**DEV_63** Every function in `core:domain` `calc` must have `commonTest` coverage, including day attribution, midnight crossing, overlaps, schedule versions and time zone cases (use at least two zones, as the tests do with `Europe/Berlin` and `Asia/Kolkata`).
+**DEV-63** Every function in `core:domain` `calc` must have `commonTest` coverage, including day attribution, midnight crossing, overlaps, schedule versions and time zone cases (use at least two zones, as the tests do with `Europe/Berlin` and `Asia/Kolkata`).
 
-**DEV_64** Every repository behaviour must be tested against an in-memory Room database in `core/data/src/iosTest` (`Room.inMemoryDatabaseBuilder<BareMinimumDatabase>().build(Dispatchers.IO)`). Every database migration must have a test that opens the old schema with data and checks the data after migrating. `SettingsDataSource` is tested against a temporary file in `core/datastore` `commonTest`.
+**DEV-64** Every repository behaviour must be tested against an in-memory Room database in `core/data/src/iosTest` (`Room.inMemoryDatabaseBuilder<BareMinimumDatabase>().build(Dispatchers.IO)`). Every database migration must have a test that opens the old schema with data and checks the data after migrating. `SettingsDataSource` is tested against a temporary file in `core/datastore` `commonTest`.
 
-**DEV_65** Every ViewModel must be tested in its feature's `commonTest` with fakes and a `FakeTimeProvider`: set `Dispatchers.setMain(UnconfinedTestDispatcher())` in `@BeforeTest` and `resetMain()` in `@AfterTest`, collect `uiState` and `effects` in `backgroundScope`, and assert on state and the list of effects.
+**DEV-65** Every ViewModel must be tested in its feature's `commonTest` with fakes and a `FakeTimeProvider`: set `Dispatchers.setMain(UnconfinedTestDispatcher())` in `@BeforeTest` and `resetMain()` in `@AfterTest`, collect `uiState` and `effects` in `backgroundScope`, and assert on state and the list of effects.
 
-**DEV_66** Every bug fix must start with a test that fails without the fix, committed with the fix.
+**DEV-66** Every bug fix must start with a test that fails without the fix, committed with the fix.
 
-**DEV_67** Never delete, skip (`@Ignore`), weaken (looser assertions, removed cases) or rewrite a test to make it pass. If a test is wrong, say why and get the developer's approval before changing it.
+**DEV-67** Never delete, skip (`@Ignore`), weaken (looser assertions, removed cases) or rewrite a test to make it pass. If a test is wrong, say why and get the developer's approval before changing it.
 
-**DEV_68** Tests must be deterministic: no `Clock.System`, real time zones from the device, real delays or random data that affects assertions. Use `FakeTimeProvider` with fixed instants and named zones, `runTest` virtual time, and unique temporary files.
+**DEV-68** Tests must be deterministic: no `Clock.System`, real time zones from the device, real delays or random data that affects assertions. Use `FakeTimeProvider` with fixed instants and named zones, `runTest` virtual time, and unique temporary files.
 
-**DEV_69** Navigation behaviour changes update `NavigatorTest`; Koin changes must keep `KoinModulesVerifyTest` passing (ARCH_35).
+**DEV-69** Navigation behaviour changes update `NavigatorTest`; Koin changes must keep `KoinModulesVerifyTest` passing (ARCH-35).
 
 ## 13. Verification before handing over
 
-**DEV_70** Before handing over, run and report the result of each command from the worktree or checkout you changed:
+**DEV-70** Before handing over, run and report the result of each command from the worktree or checkout you changed:
 
 ```bash
 ./gradlew testAndroidHostTest
@@ -221,94 +221,94 @@ Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` 
 
 `iosSimulatorArm64Test` and linking the iOS framework need a full Xcode install; with only the Command Line Tools they fail with `MissingXcodeException`. If that happens, say the iOS tests were not run and why (the repository tests in `core/data/src/iosTest` run only there).
 
-**DEV_71** When a change touches the release build (dependencies, R8, resources, signing, anything reflective such as serialization or Room), also run `./gradlew :androidApp:bundleRelease` (or `assembleRelease`) and report whether it was signed.
+**DEV-71** When a change touches the release build (dependencies, R8, resources, signing, anything reflective such as serialization or Room), also run `./gradlew :androidApp:bundleRelease` (or `assembleRelease`) and report whether it was signed.
 
-**DEV_72** When a change is visible on screen, install it (`./gradlew :androidApp:installDebug`) and check it on an Android device or emulator in light and dark theme, phone and wide width where layout differs, and say what was checked. For a release build, smoke test as in [docs/05-release.md](docs/05-release.md): clock in and out, all four tabs, the schedule editor, the entry editor and a rotation. If a device check was not possible, say so.
+**DEV-72** When a change is visible on screen, install it (`./gradlew :androidApp:installDebug`) and check it on an Android device or emulator in light and dark theme, phone and wide width where layout differs, and say what was checked. For a release build, smoke test as in [docs/05-release.md](docs/05-release.md): clock in and out, all four tabs, the schedule editor, the entry editor and a rotation. If a device check was not possible, say so.
 
-**DEV_73** Report results honestly: say which commands passed, which failed with the error, and which were not run and why. Never claim a check that was not done.
+**DEV-73** Report results honestly: say which commands passed, which failed with the error, and which were not run and why. Never claim a check that was not done.
 
 ## 14. These documents
 
-**DEV_74** Every code change must follow every rule in [CLAUDE.md](CLAUDE.md), [ARCHITECTURE.md](ARCHITECTURE.md), this document and the product docs in [docs/](docs/README.md). The product spec ([docs/01-product-spec.md](docs/01-product-spec.md)) is the source of truth for behaviour; it wins over the design prototype until a conflict is resolved.
+**DEV-74** Every code change must follow every rule in [CLAUDE.md](CLAUDE.md), [ARCHITECTURE.md](ARCHITECTURE.md), this document and the product docs in [docs/](docs/README.md). The product spec ([docs/01-product-spec.md](docs/01-product-spec.md)) is the source of truth for behaviour; it wins over the design prototype until a conflict is resolved.
 
-**DEV_75** If a change makes any doc wrong or incomplete (including `docs/01` to `docs/05`, `docs/design/README.md`, `docs/privacy/index.html` and `README.md`), update the doc in the same branch.
+**DEV-75** If a change makes any doc wrong or incomplete (including `docs/01` to `docs/05`, `docs/design/README.md`, `docs/privacy/index.html` and `README.md`), update the doc in the same branch.
 
-**DEV_76** An exception to a rule needs the developer's approval before the code is written. Record it in the commit body and the handover with the rule ID and the reason ("Exception to ARCH_61, approved by the developer: ...").
+**DEV-76** An exception to a rule needs the developer's approval before the code is written. Record it in the commit body and the handover with the rule ID and the reason ("Exception to ARCH-61, approved by the developer: ...").
 
-**DEV_77** Doc changes need the developer's explicit approval before they are committed, and go in their own commit with a `docs:` title, separate from code commits. Never edit a rule to make your own change fit it.
+**DEV-77** Doc changes need the developer's explicit approval before they are committed, and go in their own commit with a `docs:` title, separate from code commits. Never edit a rule to make your own change fit it.
 
-**DEV_78** Write the docs in plain, simple English. Describe what is true in the code, not plans; mark planned work as such ("Milestone 2"). New rules take the next free ID of their document (or of their `ARCH_` block) and follow the format at the top of each document.
+**DEV-78** Write the docs in plain, simple English. Describe what is true in the code, not plans; mark planned work as such ("Milestone 2"). New rules take the next free ID of their document (or of their `ARCH-` block) and follow the format at the top of each document.
 
-**DEV_79** Keep [CLAUDE.md](CLAUDE.md) short: it is the entry point and points to the other documents. Detailed rules belong in [ARCHITECTURE.md](ARCHITECTURE.md) and this document; feature descriptions in [docs/](docs/README.md).
+**DEV-79** Keep [CLAUDE.md](CLAUDE.md) short: it is the entry point and points to the other documents. Detailed rules belong in [ARCHITECTURE.md](ARCHITECTURE.md) and this document; feature descriptions in [docs/](docs/README.md).
 
-**DEV_80** A decision that changes the stack, the module layout, stored data, navigation, or a rule's reason gets a decision record in [docs/adr/](docs/adr/README.md), numbered in order, written with the developer's approval like any doc change (DEV_77). Never rewrite an accepted record: write a new one that supersedes it and change only the old one's status line.
+**DEV-80** A decision that changes the stack, the module layout, stored data, navigation, or a rule's reason gets a decision record in [docs/adr/](docs/adr/README.md), numbered in order, written with the developer's approval like any doc change (DEV-77). Never rewrite an accepted record: write a new one that supersedes it and change only the old one's status line.
 
-**DEV_81** Follow the templates in [docs/06-testing.md](docs/06-testing.md) for new tests, and update the guide when a test helper, fake pattern or test command changes.
+**DEV-81** Follow the templates in [docs/06-testing.md](docs/06-testing.md) for new tests, and update the guide when a test helper, fake pattern or test command changes.
 
 ## Recipes
 
 ### Add a screen to an existing feature
 
-1. Read the feature's section in [docs/04-screens.md](docs/04-screens.md) and the spec (DEV_74).
-2. Add the route key `XxxRoute` to the feature's api module and register it in `xxxNavKeys()` (ARCH_40, ARCH_41, DEV_50).
-3. In the impl module, create `<screen>/XxxUiState.kt` (state, events, effects), `XxxViewModel.kt` and `XxxScreen.kt` with the route composable and the stateless screen (ARCH_60 to ARCH_67, DEV_19, DEV_23).
-4. Add `viewModelOf(::XxxViewModel)` to the feature's Koin module (ARCH_30, DEV_21).
-5. Add `entry<XxxRoute> { ... }` to the feature's `xxxEntries(...)`, with callbacks for any navigation, and pass the callbacks from `BareMinimumApp` (ARCH_42, ARCH_43).
-6. Put all text in the module's `strings.xml` with the feature prefix (DEV_32, DEV_33); use theme roles and shared components (ARCH_71, ARCH_73).
-7. Add previews for every state (DEV_24) and check accessibility (DEV_26 to DEV_30).
-8. Test the ViewModel with fakes (DEV_65), run DEV_70, update [docs/04-screens.md](docs/04-screens.md) and [docs/02-architecture.md](docs/02-architecture.md) (DEV_75, DEV_77).
+1. Read the feature's section in [docs/04-screens.md](docs/04-screens.md) and the spec (DEV-74).
+2. Add the route key `XxxRoute` to the feature's api module and register it in `xxxNavKeys()` (ARCH-40, ARCH-41, DEV-50).
+3. In the impl module, create `<screen>/XxxUiState.kt` (state, events, effects), `XxxViewModel.kt` and `XxxScreen.kt` with the route composable and the stateless screen (ARCH-60 to ARCH-67, DEV-19, DEV-23).
+4. Add `viewModelOf(::XxxViewModel)` to the feature's Koin module (ARCH-30, DEV-21).
+5. Add `entry<XxxRoute> { ... }` to the feature's `xxxEntries(...)`, with callbacks for any navigation, and pass the callbacks from `BareMinimumApp` (ARCH-42, ARCH-43).
+6. Put all text in the module's `strings.xml` with the feature prefix (DEV-32, DEV-33); use theme roles and shared components (ARCH-71, ARCH-73).
+7. Add previews for every state (DEV-24) and check accessibility (DEV-26 to DEV-30).
+8. Test the ViewModel with fakes (DEV-65), run DEV-70, update [docs/04-screens.md](docs/04-screens.md) and [docs/02-architecture.md](docs/02-architecture.md) (DEV-75, DEV-77).
 
 ### Add a feature module (new tab or new pushed screen area)
 
-1. Get the developer's approval (a new tab changes navigation; ARCH_43, AGENT_12).
-2. Create `feature/<name>/api/build.gradle.kts` with `alias(libs.plugins.bareminimum.feature.api)` and `feature/<name>/impl/build.gradle.kts` with `alias(libs.plugins.bareminimum.feature.impl)` (ARCH_03).
-3. `include(":feature:<name>:api")` and `include(":feature:<name>:impl")` in `settings.gradle.kts`; add both as `projects.feature.<name>.api/impl` dependencies in `shared/build.gradle.kts` (ARCH_16).
-4. Add the route keys and `<name>NavKeys()` (ARCH_13, ARCH_40), call it in `navSavedStateConfiguration`.
-5. Build the screens with the recipe above; add `<name>Module` to `sharedModule` (ARCH_32) and `<name>Entries(...)` to `BareMinimumApp` (ARCH_43). For a tab, add a `TopLevelDestination` with a `tab_<name>` string and an `ic_<name>.xml` icon in `shared`.
-6. Run DEV_70; update `NavigatorTest` if tab behaviour changed (DEV_69); update the docs (DEV_75).
+1. Get the developer's approval (a new tab changes navigation; ARCH-43, AGENT-12).
+2. Create `feature/<name>/api/build.gradle.kts` with `alias(libs.plugins.bareminimum.feature.api)` and `feature/<name>/impl/build.gradle.kts` with `alias(libs.plugins.bareminimum.feature.impl)` (ARCH-03).
+3. `include(":feature:<name>:api")` and `include(":feature:<name>:impl")` in `settings.gradle.kts`; add both as `projects.feature.<name>.api/impl` dependencies in `shared/build.gradle.kts` (ARCH-16).
+4. Add the route keys and `<name>NavKeys()` (ARCH-13, ARCH-40), call it in `navSavedStateConfiguration`.
+5. Build the screens with the recipe above; add `<name>Module` to `sharedModule` (ARCH-32) and `<name>Entries(...)` to `BareMinimumApp` (ARCH-43). For a tab, add a `TopLevelDestination` with a `tab_<name>` string and an `ic_<name>.xml` icon in `shared`.
+6. Run DEV-70; update `NavigatorTest` if tab behaviour changed (DEV-69); update the docs (DEV-75).
 
 ### Add a business rule
 
-1. Write it as a pure function in the right file of `core:domain` `calc`, taking `now` and zones as parameters (ARCH_50, ARCH_53). Put limits in `EntryRules` or `ScheduleDefaults` (ARCH_51).
-2. Write `commonTest` cases first, including midnight and two time zones (DEV_63, DEV_66 for fixes).
-3. Use it from repositories (to reject invalid writes, ARCH_23) or ViewModels; never from composables (ARCH_67).
-4. Update "Calculations" in [docs/03-data-model.md](docs/03-data-model.md) and the spec if the rule is user-visible (DEV_75).
+1. Write it as a pure function in the right file of `core:domain` `calc`, taking `now` and zones as parameters (ARCH-50, ARCH-53). Put limits in `EntryRules` or `ScheduleDefaults` (ARCH-51).
+2. Write `commonTest` cases first, including midnight and two time zones (DEV-63, DEV-66 for fixes).
+3. Use it from repositories (to reject invalid writes, ARCH-23) or ViewModels; never from composables (ARCH-67).
+4. Update "Calculations" in [docs/03-data-model.md](docs/03-data-model.md) and the spec if the rule is user-visible (DEV-75).
 
 ### Add a database column or table
 
-1. Ask the developer first; this touches stored data (AGENT_12).
-2. Change the entity with `snake_case` `@ColumnInfo` names and the storage formats in ARCH_80, ARCH_81. For a new table, add the entity to `@Database(entities = ...)` and a DAO with `@Query` methods (ARCH_83).
-3. Raise `version` in `BareMinimumDatabase` and write a `Migration(from, to)` (or `@AutoMigration` when Room can derive it); register it on the builder in `provideDatabase` (ARCH_82, DEV_41). Give a new `NOT NULL` column a `defaultValue` so existing rows migrate.
-4. Build once so Room writes the new schema JSON to `core/database/schemas/`, and commit it. Never edit the old JSON files (DEV_41).
-5. Update the mappers in `core:data` `mapper`, the model in `core:model` and the repository (ARCH_22).
-6. Add a migration test and repository tests in `core/data/src/iosTest` (DEV_64), run DEV_70 and DEV_71.
-7. Update the tables in [docs/03-data-model.md](docs/03-data-model.md) and the privacy policy if the data is new in kind (DEV_51).
+1. Ask the developer first; this touches stored data (AGENT-12).
+2. Change the entity with `snake_case` `@ColumnInfo` names and the storage formats in ARCH-80, ARCH-81. For a new table, add the entity to `@Database(entities = ...)` and a DAO with `@Query` methods (ARCH-83).
+3. Raise `version` in `BareMinimumDatabase` and write a `Migration(from, to)` (or `@AutoMigration` when Room can derive it); register it on the builder in `provideDatabase` (ARCH-82, DEV-41). Give a new `NOT NULL` column a `defaultValue` so existing rows migrate.
+4. Build once so Room writes the new schema JSON to `core/database/schemas/`, and commit it. Never edit the old JSON files (DEV-41).
+5. Update the mappers in `core:data` `mapper`, the model in `core:model` and the repository (ARCH-22).
+6. Add a migration test and repository tests in `core/data/src/iosTest` (DEV-64), run DEV-70 and DEV-71.
+7. Update the tables in [docs/03-data-model.md](docs/03-data-model.md) and the privacy policy if the data is new in kind (DEV-51).
 
 ### Add a setting
 
-1. Add a key to `SettingsDataSource.Keys` with a new `snake_case` name (DEV_49), a field with a default in `UserSettings`, the read in `toUserSettings()` with a fallback for invalid values, and a setter.
-2. Add the setter to `SettingsRepository` and `OfflineSettingsRepository`, rejecting invalid values (ARCH_23, ARCH_85, ARCH_86).
-3. Add a case to `SettingsDataSourceTest` (DEV_64) and update the fakes in each feature's `commonTest` that implement `SettingsRepository`.
-4. Show it on the Settings screen through `SettingsViewModel` and `SettingsEvent`, with strings prefixed `settings_` (DEV_33), catching write failures (ARCH_65).
+1. Add a key to `SettingsDataSource.Keys` with a new `snake_case` name (DEV-49), a field with a default in `UserSettings`, the read in `toUserSettings()` with a fallback for invalid values, and a setter.
+2. Add the setter to `SettingsRepository` and `OfflineSettingsRepository`, rejecting invalid values (ARCH-23, ARCH-85, ARCH-86).
+3. Add a case to `SettingsDataSourceTest` (DEV-64) and update the fakes in each feature's `commonTest` that implement `SettingsRepository`.
+4. Show it on the Settings screen through `SettingsViewModel` and `SettingsEvent`, with strings prefixed `settings_` (DEV-33), catching write failures (ARCH-65).
 5. Update the preferences table in [docs/03-data-model.md](docs/03-data-model.md) and the Settings section of [docs/04-screens.md](docs/04-screens.md).
 
 ### Add a string
 
-1. Add it to the `strings.xml` of the module that shows it, with the screen prefix and positional arguments (DEV_32, DEV_33, DEV_34). Use `<plurals>` for counts.
+1. Add it to the `strings.xml` of the module that shows it, with the screen prefix and positional arguments (DEV-32, DEV-33, DEV-34). Use `<plurals>` for counts.
 2. Read it with `stringResource(Res.string.xxx)` (or `pluralStringResource`), or `getString` inside a coroutine for snackbars. Import `Res` from that module's generated package.
-3. Never concatenate translated pieces in code (DEV_35).
+3. Never concatenate translated pieces in code (DEV-35).
 
 ### Add a background job, reminder or notification (Milestone 2)
 
-1. Ask the developer first: there is no background work today, and this adds permissions, a platform dependency and privacy changes (ARCH_91, DEV_52, AGENT_12).
+1. Ask the developer first: there is no background work today, and this adds permissions, a platform dependency and privacy changes (ARCH-91, DEV-52, AGENT-12).
 2. Write the design into [docs/01-product-spec.md](docs/01-product-spec.md) (F7) and [docs/02-architecture.md](docs/02-architecture.md) first: which platform API, which schedule, which channel, how it reads the schedule and `UserSettings` reminder delays.
-3. Keep the rule of when to remind as a pure function in `core:domain` `calc` with tests (ARCH_50, DEV_63). Put the platform scheduling behind an interface with `expect`/`actual` Koin modules named `xxxPlatformModule` (ARCH_31, ARCH_90).
-4. Choose permanent names for job names, channel ids and receiver classes, and record them in [docs/03-data-model.md](docs/03-data-model.md); they must never change after release (DEV_48).
-5. Add the permission or usage description only after approval, and update the privacy policy page and date (DEV_51, DEV_52).
-6. Test on a real device or emulator for both platforms where possible and report it (DEV_72, DEV_73).
+3. Keep the rule of when to remind as a pure function in `core:domain` `calc` with tests (ARCH-50, DEV-63). Put the platform scheduling behind an interface with `expect`/`actual` Koin modules named `xxxPlatformModule` (ARCH-31, ARCH-90).
+4. Choose permanent names for job names, channel ids and receiver classes, and record them in [docs/03-data-model.md](docs/03-data-model.md); they must never change after release (DEV-48).
+5. Add the permission or usage description only after approval, and update the privacy policy page and date (DEV-51, DEV-52).
+6. Test on a real device or emulator for both platforms where possible and report it (DEV-72, DEV-73).
 
 ### Add a shared component
 
-1. Check the design reference ([docs/design/README.md](docs/design/README.md)); do not redesign (ARCH_72).
-2. Add it to `core:designsystem` `component` with theme roles only (ARCH_71), its strings in the design system's `strings.xml`, a KDoc, previews (DEV_24) and accessibility (DEV_26 to DEV_30).
+1. Check the design reference ([docs/design/README.md](docs/design/README.md)); do not redesign (ARCH-72).
+2. Add it to `core:designsystem` `component` with theme roles only (ARCH-71), its strings in the design system's `strings.xml`, a KDoc, previews (DEV-24) and accessibility (DEV-26 to DEV-30).
 3. List it under "Shared components" in [docs/04-screens.md](docs/04-screens.md).

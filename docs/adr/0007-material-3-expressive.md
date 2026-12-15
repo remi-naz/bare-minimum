@@ -21,4 +21,4 @@ A clickable prototype was made in Claude Design and exported on 2026-12-08 (`doc
 
 ## Related rules
 
-ARCH_18, ARCH_70 to ARCH_73
+ARCH-18, ARCH-70 to ARCH-73

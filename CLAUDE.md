@@ -6,15 +6,15 @@ Stack: Kotlin Multiplatform (Kotlin 2.5.0) with Compose Multiplatform 1.13 and M
 
 ## How to read the rules
 
-Each rule starts on its own line with a bold ID, for example **AGENT_3**. "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason. IDs are never renumbered or reused; a rule that no longer applies is marked *(retired)* and kept. A new rule takes the next free ID. Rules cite each other by ID.
+Each rule starts on its own line with a bold ID, for example **AGENT-03**. An ID is the document's prefix, a hyphen and a number padded to at least two digits (`AGENT-03`, `ARCH-05`, `DEV-12`, `ARCH-100`). "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason. IDs are never renumbered or reused; a rule that no longer applies is marked *(retired)* and kept. A new rule takes the next free ID. Rules cite each other by ID.
 
 ## Documents
 
 | Document | What it covers | Rule prefix |
 |---|---|---|
-| [CLAUDE.md](CLAUDE.md) | Entry point for agents: commands, the most broken rules, how agents work here | `AGENT_` |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Stack, modules, layers, DI, navigation, UI foundation, database, platform code, shared helpers | `ARCH_` |
-| [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) | Attribution, git, style, naming, UI, strings, stored data, privacy, dependencies, errors, tests, verification, recipes | `DEV_` |
+| [CLAUDE.md](CLAUDE.md) | Entry point for agents: commands, the most broken rules, how agents work here | `AGENT-` |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Stack, modules, layers, DI, navigation, UI foundation, database, platform code, shared helpers | `ARCH-` |
+| [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) | Attribution, git, style, naming, UI, strings, stored data, privacy, dependencies, errors, tests, verification, recipes | `DEV-` |
 | [AGENTS.md](AGENTS.md) | Pointer to this file for other agent tools | none |
 | [docs/01-product-spec.md](docs/01-product-spec.md) | Features F1 to F7, rules and edge cases, milestones, open questions. Source of truth for behaviour | none |
 | [docs/02-architecture.md](docs/02-architecture.md) | Detailed description of modules, convention plugins, each built feature, data flow, testing | none |
@@ -32,7 +32,7 @@ Each rule starts on its own line with a bold ID, for example **AGENT_3**. "Must"
 2. This file.
 3. [ARCHITECTURE.md](ARCHITECTURE.md) and [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md), then the docs in `docs/`. For behaviour, the product spec wins over the design prototype until a conflict is resolved.
 
-A one-off instruction applies to that task only; it does not change a rule. If two documents disagree, stop and ask which is right, then fix the wrong one (AGENT_16).
+A one-off instruction applies to that task only; it does not change a rule. If two documents disagree, stop and ask which is right, then fix the wrong one (AGENT-16).
 
 ## Commands
 
@@ -47,7 +47,7 @@ A one-off instruction applies to that task only; it does not change a rule. If t
 
 The iOS app is built and run from `iosApp/` in Xcode, which calls `./gradlew :shared:embedAndSignAppleFrameworkForXcode`. Without a full Xcode install, iOS linking and simulator tests fail with `MissingXcodeException`; compiling still works.
 
-Not in the repository (never commit them, DEV_12, DEV_55):
+Not in the repository (never commit them, DEV-12, DEV-55):
 
 - `local.properties`: `sdk.dir`, and the release signing values `release.storeFile`, `release.storePassword`, `release.keyAlias`, `release.keyPassword` (or the `BAREMINIMUM_*` environment variables). Without them the release build is unsigned.
 - The Android upload keystore (`*.jks`), kept outside the repository or in the gitignored `keystore/`.
@@ -55,85 +55,85 @@ Not in the repository (never commit them, DEV_12, DEV_55):
 
 ## The rules most often broken
 
-1. No AI attribution anywhere: no `Co-Authored-By`, "Generated with" or similar in commits, PRs, docs or code (DEV_1).
-2. Agents never open, merge, close or comment on pull requests (AGENT_25), and push the work branch only after asking (AGENT_29).
-3. Doc changes need the developer's approval and go in a separate `docs:` commit (AGENT_17, DEV_77).
-4. "Now" comes only from the injected `TimeProvider`; no `Clock.System` outside `core:common` (ARCH_53).
-5. Koin uses `singleOf` / `factoryOf` / `viewModelOf` with constructor references, never `single { }` (ARCH_30).
-6. A ViewModel exposes one `StateFlow` from `toStateFlow`; intermediate flows stay plain and use `mapLatest`; no direct `stateIn` / `shareIn` (ARCH_60, ARCH_61).
-7. Any schema change raises the Room version with a migration, a committed schema JSON and a migration test; never a destructive fallback (ARCH_82, DEV_41).
-8. All user-visible text comes from `composeResources` strings (DEV_32).
-9. Feature code uses theme roles only, never raw colours or radii (ARCH_71).
-10. Features never depend on each other's impl, or on `core:database` / `core:datastore` (ARCH_11, ARCH_12).
+1. No AI attribution anywhere: no `Co-Authored-By`, "Generated with" or similar in commits, PRs, docs or code (DEV-01).
+2. Agents never open, merge, close or comment on pull requests (AGENT-25), and push the work branch only after asking (AGENT-29).
+3. Doc changes need the developer's approval and go in a separate `docs:` commit (AGENT-17, DEV-77).
+4. "Now" comes only from the injected `TimeProvider`; no `Clock.System` outside `core:common` (ARCH-53).
+5. Koin uses `singleOf` / `factoryOf` / `viewModelOf` with constructor references, never `single { }` (ARCH-30).
+6. A ViewModel exposes one `StateFlow` from `toStateFlow`; intermediate flows stay plain and use `mapLatest`; no direct `stateIn` / `shareIn` (ARCH-60, ARCH-61).
+7. Any schema change raises the Room version with a migration, a committed schema JSON and a migration test; never a destructive fallback (ARCH-82, DEV-41).
+8. All user-visible text comes from `composeResources` strings (DEV-32).
+9. Feature code uses theme roles only, never raw colours or radii (ARCH-71).
+10. Features never depend on each other's impl, or on `core:database` / `core:datastore` (ARCH-11, ARCH-12).
 
 ## Agent rules
 
 ### Before you change anything
 
-**AGENT_1** Read this file, then the sections of [ARCHITECTURE.md](ARCHITECTURE.md), [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) and `docs/` that cover the code you will touch.
+**AGENT-01** Read this file, then the sections of [ARCHITECTURE.md](ARCHITECTURE.md), [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) and `docs/` that cover the code you will touch.
 
-**AGENT_2** Read the existing code around the change and follow its patterns and names (DEV_19). The closest existing feature is the template: `feature/timer` for a tab screen, `feature/entry` for a pushed screen with arguments, `feature/settings` for a settings row.
+**AGENT-02** Read the existing code around the change and follow its patterns and names (DEV-19). The closest existing feature is the template: `feature/timer` for a tab screen, `feature/entry` for a pushed screen with arguments, `feature/settings` for a settings row.
 
-**AGENT_3** If a request can be read more than one way, pick the most likely reading, say which one you chose, and go on. Ask only when the readings lead to different stored data, user-visible behaviour or scope.
+**AGENT-03** If a request can be read more than one way, pick the most likely reading, say which one you chose, and go on. Ask only when the readings lead to different stored data, user-visible behaviour or scope.
 
-**AGENT_4** Check the branch before editing: never work on `main` (DEV_3). If another session may be working in the checkout, work in a separate `git worktree` outside the main folder, based on the branch you were given, and never switch its branch, stash or touch its working tree.
+**AGENT-04** Check the branch before editing: never work on `main` (DEV-03). If another session may be working in the checkout, work in a separate `git worktree` outside the main folder, based on the branch you were given, and never switch its branch, stash or touch its working tree.
 
-**AGENT_5** Check the request against the scope: v1 non-goals and the open design conflicts are not built without the developer's decision (ARCH_18).
+**AGENT-05** Check the request against the scope: v1 non-goals and the open design conflicts are not built without the developer's decision (ARCH-18).
 
 ### While you work
 
-**AGENT_6** Every code change must follow every rule in these documents.
+**AGENT-06** Every code change must follow every rule in these documents.
 
-**AGENT_7** If a rule cannot be followed, stop and ask the developer before writing the code. An approved exception is recorded with the rule ID (DEV_76).
+**AGENT-07** If a rule cannot be followed, stop and ask the developer before writing the code. An approved exception is recorded with the rule ID (DEV-76).
 
-**AGENT_8** Do only what was asked. If you notice other problems, list them as follow-ups in the handover instead of fixing them.
+**AGENT-08** Do only what was asked. If you notice other problems, list them as follow-ups in the handover instead of fixing them.
 
-**AGENT_9** No drive-by refactors, renames, reformatting, dependency bumps or file moves outside the task.
+**AGENT-09** No drive-by refactors, renames, reformatting, dependency bumps or file moves outside the task.
 
-**AGENT_10** Never change git config, commit signing, global settings or files outside the repository you were given.
+**AGENT-10** Never change git config, commit signing, global settings or files outside the repository you were given.
 
-**AGENT_11** A one-off instruction from the developer applies to that task only. It does not change a rule unless the developer asks for the rule to be changed (AGENT_17).
+**AGENT-11** A one-off instruction from the developer applies to that task only. It does not change a rule unless the developer asks for the rule to be changed (AGENT-17).
 
-**AGENT_12** Ask the developer before: adding, removing or upgrading a library or tool (DEV_56); changing stored data, the schema, preferences keys or file names (DEV_38 to DEV_50); anything touching security, signing, permissions, backup or privacy (DEV_51 to DEV_55); adding network calls (ARCH_04); adding background work or notifications (ARCH_91); and changing user-visible behaviour beyond the request (new tabs, flows, defaults, texts that change meaning).
+**AGENT-12** Ask the developer before: adding, removing or upgrading a library or tool (DEV-56); changing stored data, the schema, preferences keys or file names (DEV-38 to DEV-50); anything touching security, signing, permissions, backup or privacy (DEV-51 to DEV-55); adding network calls (ARCH-04); adding background work or notifications (ARCH-91); and changing user-visible behaviour beyond the request (new tabs, flows, defaults, texts that change meaning).
 
-**AGENT_13** Make staged commits, each one logical step that builds and passes the tests (DEV_7), with messages in the format of DEV_8.
+**AGENT-13** Make staged commits, each one logical step that builds and passes the tests (DEV-07), with messages in the format of DEV-08.
 
-**AGENT_14** Never push to `main`, force-push, or rewrite pushed history (DEV_5).
+**AGENT-14** Never push to `main`, force-push, or rewrite pushed history (DEV-05).
 
-**AGENT_15** Never change version numbers or create tags (DEV_11).
+**AGENT-15** Never change version numbers or create tags (DEV-11).
 
 ### Keeping the docs right
 
-**AGENT_16** If a change makes any doc wrong or incomplete, the docs must be updated too, in the same branch (DEV_75).
+**AGENT-16** If a change makes any doc wrong or incomplete, the docs must be updated too, in the same branch (DEV-75).
 
-**AGENT_17** Doc changes need the developer's explicit approval before they are committed, and go in a separate commit with a `docs:` title (DEV_77).
+**AGENT-17** Doc changes need the developer's explicit approval before they are committed, and go in a separate commit with a `docs:` title (DEV-77).
 
-**AGENT_18** Never edit a rule to fit your own change. Propose the rule change to the developer instead.
+**AGENT-18** Never edit a rule to fit your own change. Propose the rule change to the developer instead.
 
-**AGENT_19** New rules take the next free ID of their document (or `ARCH_` block) and follow the rule format; old IDs are never reused (DEV_78).
+**AGENT-19** New rules take the next free ID of their document (or `ARCH-` block) and follow the rule format; old IDs are never reused (DEV-78).
 
 ### Before handing over
 
-**AGENT_20** Run the tests and builds in DEV_70 (and DEV_71 or DEV_72 when they apply) from the worktree or checkout you changed.
+**AGENT-20** Run the tests and builds in DEV-70 (and DEV-71 or DEV-72 when they apply) from the worktree or checkout you changed.
 
-**AGENT_21** Review your own diff against this checklist and fix what fails: attribution (DEV_1); module boundaries (ARCH_10 to ARCH_13); repository shape and validation (ARCH_20 to ARCH_25); Koin DSL and registration (ARCH_30 to ARCH_35); routes and navigation (ARCH_40 to ARCH_45); time and domain rules (ARCH_50 to ARCH_59); ViewModel and state shape (ARCH_60 to ARCH_68); theme and design (ARCH_70 to ARCH_73); stored data (DEV_38 to DEV_50); privacy (DEV_51 to DEV_55); strings (DEV_32 to DEV_35); previews and accessibility (DEV_24 to DEV_30); tests (DEV_62 to DEV_69); docs (DEV_75, DEV_77).
+**AGENT-21** Review your own diff against this checklist and fix what fails: attribution (DEV-01); module boundaries (ARCH-10 to ARCH-13); repository shape and validation (ARCH-20 to ARCH-25); Koin DSL and registration (ARCH-30 to ARCH-35); routes and navigation (ARCH-40 to ARCH-45); time and domain rules (ARCH-50 to ARCH-59); ViewModel and state shape (ARCH-60 to ARCH-68); theme and design (ARCH-70 to ARCH-73); stored data (DEV-38 to DEV-50); privacy (DEV-51 to DEV-55); strings (DEV-32 to DEV-35); previews and accessibility (DEV-24 to DEV-30); tests (DEV-62 to DEV-69); docs (DEV-75, DEV-77).
 
-**AGENT_22** Never delete, skip or weaken tests to make them pass (DEV_67).
+**AGENT-22** Never delete, skip or weaken tests to make them pass (DEV-67).
 
-**AGENT_23** Report results honestly: what passed, what failed with the error, what was not run and why (DEV_73).
+**AGENT-23** Report results honestly: what passed, what failed with the error, what was not run and why (DEV-73).
 
 ### Handing over
 
-**AGENT_24** When done, tell the developer the branch is ready, with: the branch name and its commits, and whether it is pushed (AGENT_29); what changed; behaviour changes; stored-data risks; tests added or updated; test and build results; device checks; the rule IDs used; approved exceptions; doc changes; a suggested PR title (DEV_9) and description (DEV_10); and follow-ups noticed but not done.
+**AGENT-24** When done, tell the developer the branch is ready, with: the branch name and its commits, and whether it is pushed (AGENT-29); what changed; behaviour changes; stored-data risks; tests added or updated; test and build results; device checks; the rule IDs used; approved exceptions; doc changes; a suggested PR title (DEV-09) and description (DEV-10); and follow-ups noticed but not done.
 
-**AGENT_25** Never open, merge, close or comment on pull requests. The developer raises and merges them, so agents never need a `gh` login.
+**AGENT-25** Never open, merge, close or comment on pull requests. The developer raises and merges them, so agents never need a `gh` login.
 
-**AGENT_29** When the work is ready, ask the developer before pushing. After a yes, push the work branch (`git push -u origin <branch>`) and give the link to create the pull request (DEV_82).
+**AGENT-29** When the work is ready, ask the developer before pushing. After a yes, push the work branch (`git push -u origin <branch>`) and give the link to create the pull request (DEV-82).
 
-**AGENT_26** Never add attribution for AI agents or tools anywhere (DEV_1).
+**AGENT-26** Never add attribution for AI agents or tools anywhere (DEV-01).
 
 ### Communication
 
-**AGENT_27** Write in plain English. Lead with the result, then what it depends on.
+**AGENT-27** Write in plain English. Lead with the result, then what it depends on.
 
-**AGENT_28** When there is a choice, give one recommendation with the reason, not a list of options.
+**AGENT-28** When there is a choice, give one recommendation with the reason, not a list of options.

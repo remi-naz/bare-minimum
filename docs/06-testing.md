@@ -1,6 +1,6 @@
 # Testing guide
 
-How tests are written in BareMinimum, with templates to copy. The rules are DEV_61 to DEV_69 and DEV_81 in [DEVELOPMENT_STANDARDS.md](../DEVELOPMENT_STANDARDS.md); this guide shows how to follow them. Everything here describes the tests that exist on `main`.
+How tests are written in BareMinimum, with templates to copy. The rules are DEV-61 to DEV-69 and DEV-81 in [DEVELOPMENT_STANDARDS.md](../DEVELOPMENT_STANDARDS.md); this guide shows how to follow them. Everything here describes the tests that exist on `main`.
 
 ## Libraries
 
@@ -10,7 +10,7 @@ How tests are written in BareMinimum, with templates to copy. The rules are DEV_
 | `kotlinx-coroutines-test` (`runTest`, `TestScope`, `UnconfinedTestDispatcher`, `advanceTimeBy`) | `kotlinx-coroutines-test` | each module's `commonTest` |
 | `koin-test` (`verify`) | `koin-test` | the `bareminimum.koin` convention plugin |
 
-There is no mocking library, no Turbine, no Robolectric, no UI or screenshot test library and no `room-testing`. Do not add one without the developer's approval (AGENT_12, DEV_56, DEV_61).
+There is no mocking library, no Turbine, no Robolectric, no UI or screenshot test library and no `room-testing`. Do not add one without the developer's approval (AGENT-12, DEV-56, DEV-61).
 
 ## Where tests live
 
@@ -25,7 +25,7 @@ There is no mocking library, no Turbine, no Robolectric, no UI or screenshot tes
 | Navigation | `shared/src/commonTest` | `NavigatorTest` |
 | Koin graph | `shared/src/androidHostTest` | `KoinModulesVerifyTest` |
 
-Test classes are named `<ClassUnderTest>Test`. Test functions are `camelCase` sentences that state the behaviour (DEV_20).
+Test classes are named `<ClassUnderTest>Test`. Test functions are `camelCase` sentences that state the behaviour (DEV-20).
 
 ## Running tests
 
@@ -37,13 +37,13 @@ Test classes are named `<ClassUnderTest>Test`. Test functions are `camelCase` se
 ./gradlew :core:data:iosSimulatorArm64Test         # Room repository tests only
 ```
 
-`testAndroidHostTest` does not run `iosTest`, so the Room repository tests run only with `iosSimulatorArm64Test`. On a Mac without full Xcode it fails with `MissingXcodeException`; report that as "not run" (DEV_73). Reports are in `<module>/build/reports/tests/`.
+`testAndroidHostTest` does not run `iosTest`, so the Room repository tests run only with `iosSimulatorArm64Test`. On a Mac without full Xcode it fails with `MissingXcodeException`; report that as "not run" (DEV-73). Reports are in `<module>/build/reports/tests/`.
 
 ## Templates
 
 ### A pure rule in `core:domain` `calc`
 
-Use the helpers in `TestData.kt`: `at(date, time, zoneId)`, `entry(...)`, `workDay(...)`, `schedule(...)` and the zone constants `BERLIN` and `KOLKATA`. Pass `now` as a fixed instant (ARCH_50).
+Use the helpers in `TestData.kt`: `at(date, time, zoneId)`, `entry(...)`, `workDay(...)`, `schedule(...)` and the zone constants `BERLIN` and `KOLKATA`. Pass `now` as a fixed instant (ARCH-50).
 
 ```kotlin
 package dev.ridill.bareminimum.core.domain.calc
@@ -72,7 +72,7 @@ class MyRuleTest {
 }
 ```
 
-Every new rule covers at least: the normal case, an empty input, an entry crossing midnight, a running entry (`end = null`), and two named time zones (DEV_63, DEV_68).
+Every new rule covers at least: the normal case, an empty input, an entry crossing midnight, a running entry (`end = null`), and two named time zones (DEV-63, DEV-68).
 
 ### A ViewModel
 
@@ -133,13 +133,13 @@ class MyViewModelTest {
 
 Rules this shows:
 
-- Time moves only by setting `FakeTimeProvider.current`; the ticker is advanced with `advanceTimeBy` on the test scheduler (DEV_68).
+- Time moves only by setting `FakeTimeProvider.current`; the ticker is advanced with `advanceTimeBy` on the test scheduler (DEV-68).
 - Effects (snackbar, navigate back) are read by collecting `viewModel.effects` in `backgroundScope` into a list, as `EntryEditorViewModelTest` does.
 - Test a failed write by making the fake throw (the entry feature's `FakeTimeEntryRepository` has a `failWrites` flag) and checking that the state keeps the input and the error is reported. Copy the shape of `failedSaveKeepsTheEditsAndReportsIt` in `EntryEditorViewModelTest`, which also shows collecting effects into a list.
 
 ### A fake repository
 
-Fakes implement the real interface from `core:domain` and keep their data in a `MutableStateFlow`, so every `observe` flow updates when a test or the ViewModel writes (DEV_61). Copy the closest existing `Fakes.kt` into the feature's `commonTest`; features cannot share test code today (ARCHITECTURE.md "Known gaps").
+Fakes implement the real interface from `core:domain` and keep their data in a `MutableStateFlow`, so every `observe` flow updates when a test or the ViewModel writes (DEV-61). Copy the closest existing `Fakes.kt` into the feature's `commonTest`; features cannot share test code today (ARCHITECTURE.md "Known gaps").
 
 ```kotlin
 internal class FakeSettingsRepository : SettingsRepository {
@@ -199,11 +199,11 @@ private fun TestScope.dataSource(): SettingsDataSource {
 }
 ```
 
-A new setting adds a case for its default and for a stored value. Never change an existing key name (DEV_49).
+A new setting adds a case for its default and for a stored value. Never change an existing key name (DEV-49).
 
 ### A database migration
 
-There is no migration yet: the database is at version 1. The first schema change needs a migration test that creates the database at the old version from the exported schema, runs the migration and checks the data (DEV_41). Room's `MigrationTestHelper` from `androidx.room:room-testing` does this on both Android and native targets, but that library is not in the catalog yet. Ask the developer before adding it (AGENT_12), then add a test that:
+There is no migration yet: the database is at version 1. The first schema change needs a migration test that creates the database at the old version from the exported schema, runs the migration and checks the data (DEV-41). Room's `MigrationTestHelper` from `androidx.room:room-testing` does this on both Android and native targets, but that library is not in the catalog yet. Ask the developer before adding it (AGENT-12), then add a test that:
 
 1. Creates the database at version N with data in every table.
 2. Runs the migration to N+1 with `runMigrationsAndValidate`.
@@ -211,13 +211,13 @@ There is no migration yet: the database is at version 1. The first schema change
 
 ### Navigation and Koin
 
-- Back stack behaviour is tested in `NavigatorTest` against a plain `NavigationState`, without Compose. A change to tabs, back handling or pushing the editor adds or updates a case there (DEV_69).
-- `KoinModulesVerifyTest` runs `verify()` on `sharedModule` and `platformModule`. A ViewModel that takes a route through `parametersOf` adds the route class to `extraTypes`; a new platform type, like `Context`, too (ARCH_35).
+- Back stack behaviour is tested in `NavigatorTest` against a plain `NavigationState`, without Compose. A change to tabs, back handling or pushing the editor adds or updates a case there (DEV-69).
+- `KoinModulesVerifyTest` runs `verify()` on `sharedModule` and `platformModule`. A ViewModel that takes a route through `parametersOf` adds the route class to `extraTypes`; a new platform type, like `Context`, too (ARCH-35).
 
 ## Checklist for a change
 
-- New or changed logic has tests in the same branch, written first for a bug fix (DEV_62, DEV_66).
-- No test was deleted, skipped or loosened (DEV_67).
-- No `Clock.System`, device zone, real delay or random data affects an assertion (DEV_68).
+- New or changed logic has tests in the same branch, written first for a bug fix (DEV-62, DEV-66).
+- No test was deleted, skipped or loosened (DEV-67).
+- No `Clock.System`, device zone, real delay or random data affects an assertion (DEV-68).
 - Fakes updated for every interface change.
-- `./gradlew testAndroidHostTest` passes; `./gradlew iosSimulatorArm64Test` passes or is reported as not run with the reason (DEV_70, DEV_73).
+- `./gradlew testAndroidHostTest` passes; `./gradlew iosSimulatorArm64Test` passes or is reported as not run with the reason (DEV-70, DEV-73).

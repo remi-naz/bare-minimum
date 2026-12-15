@@ -20,4 +20,4 @@ One goal is that history is never silently rewritten: changing the schedule must
 
 ## Related rules
 
-ARCH_24, ARCH_51, ARCH_57, DEV_46, DEV_47
+ARCH-24, ARCH-51, ARCH-57, DEV-46, DEV-47

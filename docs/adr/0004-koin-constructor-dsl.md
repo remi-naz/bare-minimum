@@ -20,4 +20,4 @@ Koin can be configured with lambdas (`single { Impl(get()) }`) or with construct
 
 ## Related rules
 
-ARCH_30 to ARCH_35, DEV_21, DEV_22
+ARCH-30 to ARCH-35, DEV-21, DEV-22

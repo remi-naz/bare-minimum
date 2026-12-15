@@ -6,7 +6,7 @@ Each file records one decision: what was decided, when, why, and what it means f
 
 - One file per decision, named `NNNN-short-title.md`, numbered in order. Numbers are never reused.
 - Sections: **Status** (Accepted, Superseded by NNNN, or Retired), **Date**, **Context**, **Decision**, **Consequences**, **Related rules**.
-- Records are not rewritten when a decision changes. Write a new record that supersedes the old one, and change only the old one's status line (DEV_80).
+- Records are not rewritten when a decision changes. Write a new record that supersedes the old one, and change only the old one's status line (DEV-80).
 - Reasons are the ones recorded at the time (docs, commit messages). Where none was written down, the record says so rather than guessing.
 
 ## Records

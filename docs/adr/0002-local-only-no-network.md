@@ -19,4 +19,4 @@ All data stays on the device in Room and DataStore. There is no backend, no netw
 
 ## Related rules
 
-ARCH_04, ARCH_18, ARCH_92, DEV_51, DEV_54
+ARCH-04, ARCH-18, ARCH-92, DEV-51, DEV-54
