@@ -154,6 +154,8 @@ Repository interfaces are in `core:domain` `repository`: `TimeEntryRepository`, 
 
 **ARCH-28** Room queries run on `DispatcherProvider.io` through `setQueryCoroutineContext` in `provideDatabase`; repositories and ViewModels must not wrap Room calls in `withContext`.
 
+**ARCH-29** Repository implementations in `core:data`, and the data sources they read (`SettingsDataSource`), must transform `Flow`s with `mapLatest`, not `map`, so a new value from Room or DataStore cancels mapping a stale one. Use plain `map` only where every value must be delivered in order even when a newer one arrives (an event stream), and say why in a comment. `mapLatest` needs `@OptIn(ExperimentalCoroutinesApi::class)` on the class.
+
 ## Dependency injection
 
 Koin is started once per process by `initKoin(config)` in `shared` (`dev.ridill.bareminimum.di`, `InitKoin.kt`) with `modules(sharedModule, platformModule)`. Android calls it from `BareMinimumApplication.onCreate` with `androidLogger()` and `androidContext(...)`; iOS calls it in the `configure` block of `ComposeUIViewController` in `MainViewController`. After starting Koin it runs `InitializeAppDataUseCase` in the background.
