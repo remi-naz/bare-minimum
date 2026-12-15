@@ -12,29 +12,31 @@ import dev.ridill.bareminimum.core.domain.repository.InvalidEntryException
 import dev.ridill.bareminimum.core.domain.repository.TimeEntryRepository
 import dev.ridill.bareminimum.core.model.EntrySource
 import dev.ridill.bareminimum.core.model.TimeEntry
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
 /** [TimeEntryRepository] backed by Room. */
-class OfflineTimeEntryRepository(
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class OfflineTimeEntryRepository(
     private val dao: TimeEntryDao,
 ) : TimeEntryRepository {
 
     override fun observeRunning(): Flow<TimeEntry?> =
-        dao.observeRunning().map { it?.toModel() }
+        dao.observeRunning().mapLatest { it?.toModel() }
 
     override fun observeEntriesBetween(from: LocalDate, toInclusive: LocalDate): Flow<List<TimeEntry>> =
         dao.observeBetween(from.toString(), toInclusive.toString())
-            .map { entities -> entities.map { it.toModel() } }
+            .mapLatest { entities -> entities.map { it.toModel() } }
 
     override fun observeEntry(id: Long): Flow<TimeEntry?> =
-        dao.observeById(id).map { it?.toModel() }
+        dao.observeById(id).mapLatest { it?.toModel() }
 
     override fun observeEarliestDate(): Flow<LocalDate?> =
-        dao.observeEarliestDate().map { it?.let(LocalDate::parse) }
+        dao.observeEarliestDate().mapLatest { it?.let(LocalDate::parse) }
 
     override suspend fun clockIn(start: Instant, zone: TimeZone, note: String): Long {
         val entry = TimeEntry(

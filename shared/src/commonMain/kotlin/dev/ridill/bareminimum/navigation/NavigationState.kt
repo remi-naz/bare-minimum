@@ -22,7 +22,7 @@ import kotlinx.serialization.PolymorphicSerializer
  * configuration changes and process death.
  */
 @Composable
-fun rememberNavigationState(
+internal fun rememberNavigationState(
     startRoute: NavKey = TopLevelDestination.Start.route,
     topLevelRoutes: List<NavKey> = TopLevelDestination.entries.map { it.route },
 ): NavigationState {
@@ -52,7 +52,7 @@ fun rememberNavigationState(
  * The user always exits through the start tab ("exit through home"): the visible entries are the
  * start tab's stack, then the selected tab's stack when it is another tab.
  */
-class NavigationState(
+internal class NavigationState(
     val startRoute: NavKey,
     topLevelRoute: MutableState<NavKey>,
     val backStacks: Map<NavKey, NavBackStack<NavKey>>,

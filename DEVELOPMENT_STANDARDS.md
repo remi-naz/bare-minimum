@@ -49,7 +49,7 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 
 **DEV-15** Use `sealed interface` for events, effects and problem types, and `data object` for members without fields. Use exhaustive `when` without an `else` branch on sealed types and enums, so a new member is a compile error.
 
-**DEV-16** Keep visibility as small as possible: feature UI types, screens and ViewModels are `internal`; mappers are `internal`; only what another module needs is public.
+**DEV-16** Keep visibility as small as possible. Every class, object and interface is `internal` (or `private`) by default: repository implementations, data sources, providers, mappers, navigation helpers, feature UI types, screens and ViewModels. A type is public only when another module uses it: domain interfaces, models and exceptions, route keys, Koin module `val`s, DAOs and entities used by `core:data`, theme types, and what Swift or the Android manifest needs (`MainViewController`, `MainActivity`, `BareMinimumApplication`). Test source sets of the same module can see `internal` types, so tests are no reason to make a type public. A public function or property must not expose an `internal` type; make it `internal` too.
 
 **DEV-17** Every public or non-obvious declaration has a short KDoc that says what it is and any rule it enforces, in the style of the existing code ("`(end ?: now) - start`, never negative."). Comments explain why, not what. No commented-out code and no `TODO` without the developer's agreement.
 
