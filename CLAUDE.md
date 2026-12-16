@@ -56,7 +56,7 @@ Not in the repository (never commit them, DEV-12, DEV-55):
 ## The rules most often broken
 
 1. No AI attribution anywhere: no `Co-Authored-By`, "Generated with" or similar in commits, PRs, docs or code (DEV-01).
-2. Agents never open, merge, close or comment on pull requests (AGENT-25), and push the work branch only after asking (AGENT-29).
+2. Agents never open, merge, close or comment on pull requests (AGENT-25), and always push the work branch after committing, without asking in chat (AGENT-29).
 3. Doc changes need the developer's approval and go in a separate `docs:` commit (AGENT-17, DEV-77).
 4. "Now" comes only from the injected `TimeProvider`; no `Clock.System` outside `core:common` (ARCH-53).
 5. Koin uses `singleOf` / `factoryOf` / `viewModelOf` with constructor references, never `single { }` (ARCH-30).
@@ -125,11 +125,11 @@ Not in the repository (never commit them, DEV-12, DEV-55):
 
 ### Handing over
 
-**AGENT-24** When done, tell the developer the branch is ready, with: the branch name and its commits, and whether it is pushed (AGENT-29); what changed; behaviour changes; stored-data risks; tests added or updated; test and build results; device checks; the rule IDs used; approved exceptions; doc changes; a suggested PR title (DEV-09) and description (DEV-10); and follow-ups noticed but not done.
+**AGENT-24** When done, tell the developer the branch is ready, with: the branch name and its commits, and confirmation that it is pushed (AGENT-29); what changed; behaviour changes; stored-data risks; tests added or updated; test and build results; device checks; the rule IDs used; approved exceptions; doc changes; a suggested PR title (DEV-09) and description (DEV-10); and follow-ups noticed but not done.
 
 **AGENT-25** Never open, merge, close or comment on pull requests. The developer raises and merges them, so agents never need a `gh` login.
 
-**AGENT-29** When the work is ready, ask the developer before pushing. After a yes, push the work branch (`git push -u origin <branch>`) and give the link to create the pull request (DEV-82).
+**AGENT-29** After committing, always push the work branch (`git push -u origin <branch>` the first time, `git push` after). Do not ask in chat or wait for a reply first: the tool's permission prompt is the developer's approval. Then give the link to create the pull request; the developer raises it (AGENT-25, DEV-82).
 
 **AGENT-26** Never add attribution for AI agents or tools anywhere (DEV-01).
 
