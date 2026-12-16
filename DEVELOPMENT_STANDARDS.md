@@ -27,7 +27,7 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 
 **DEV-06** Only the developer opens, merges, closes or comments on pull requests. Agents never do (AGENT-25): that would need a `gh` login on the developer's machine.
 
-**DEV-82** When the work is ready, the agent asks the developer before pushing. After a yes, it pushes the work branch with `git push -u origin <branch>` and gives the developer the GitHub link to create the pull request, so the code can be found on GitHub. Never push without asking, and never push `main` or force-push without being asked (DEV-05).
+**DEV-82** After committing, the agent always pushes the work branch (`git push -u origin <branch>` the first time, `git push` after) and gives the developer the GitHub link to create the pull request, so the code can be found on GitHub. It does not ask in chat or wait for a reply before pushing: the tool's permission prompt is the developer's approval. The developer raises the pull request (DEV-06). Never push `main` or force-push without being asked (DEV-05).
 
 **DEV-07** Make staged commits: each commit is one logical step, builds, and passes the tests. Do not mix unrelated changes in one commit.
 
