@@ -82,7 +82,7 @@ BareMinimum/
 │   ├── data/                  repository/ (Offline* implementations), mapper/ (entity <-> model), di/
 │   ├── database/              Room: BareMinimumDatabase, entity/, dao/, platform databaseBuilder(), di/, schemas/ (exported JSON)
 │   ├── datastore/             PreferencesDataStore (file name, factory), SettingsDataSource, platform createPreferencesDataStore(), di/
-│   └── designsystem/          theme/ (BareMinimumTheme, colours, shapes, extended colours), component/ (DurationText, ProgressMeter, EntryRow, DayBar)
+│   └── designsystem/          theme/ (BareMinimumTheme, colours, shapes, extended colours), component/ (DurationText, ProgressMeter, EntryRow, DayBar), preview/ (LoremIpsum, BooleanPreviewParameterProvider)
 ├── feature/
 │   ├── timer/{api,impl}       Timer tab: the Today screen (clock in/out, today and week totals)
 │   ├── timesheet/{api,impl}   Timesheet tab: week or month summary with day bars, day-grouped history, swipe to delete
@@ -344,6 +344,7 @@ Reuse these; never write a second version:
 | Validation | `validateEntry`, `canSave`, `validateWorkDay` | `calc/Validation.kt` |
 | Duration text and its spoken form | `DurationText`, `formatDuration`, `speakDuration`, `TabularFigures` | `core:designsystem` `component/DurationText.kt` |
 | Worked vs expected bar, day bar, entry row | `ProgressMeter`, `DayBar`, `EntryRow` | `core:designsystem` `component/` |
+| Placeholder text and Boolean variants in previews | `LoremIpsum.words(count)` (five words by default), `BooleanPreviewParameterProvider` | `core:designsystem` `preview/PreviewHelpers.kt` |
 | Undo after the editor deletes | `EntryDeletions` + `DeletedEntryUndo` | `feature:entry:impl` `undo/` |
 
 **ARCH-100** Use the helpers in the table above instead of writing new ones. If one does not fit, extend it in place (with tests) rather than adding a near copy.
