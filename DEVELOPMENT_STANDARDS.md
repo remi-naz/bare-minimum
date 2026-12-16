@@ -23,11 +23,11 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 
 **DEV-04** Branch names are `<type>/<short-kebab-description>`, with type one of `feature`, `fix`, `refactor`, `docs`, `release`, `chore`. Example: `fix/clock-out-crash`.
 
-**DEV-05** Never push to `main`, force-push a branch others have pulled, or rewrite pushed history (rebase, amend, reset) unless the developer asks for it.
+**DEV-05** Never push to `main`, force-push a branch others have pulled, or rewrite pushed history (rebase, amend, reset) unless the developer asks for it. Exception: an agent may push its own work branch with `git push --force-with-lease` after rebasing it onto the target branch (DEV-82).
 
 **DEV-06** Only the developer opens, merges, closes or comments on pull requests. Agents never do (AGENT-25): that would need a `gh` login on the developer's machine.
 
-**DEV-82** After committing, the agent always pushes the work branch (`git push -u origin <branch>` the first time, `git push` after) and gives the developer the GitHub link to create the pull request, so the code can be found on GitHub. It does not ask in chat or wait for a reply before pushing: the tool's permission prompt is the developer's approval. The developer raises the pull request (DEV-06). Never push `main` or force-push without being asked (DEV-05).
+**DEV-82** After committing, the agent always pushes the work branch and gives the developer the GitHub link to create the pull request, so the code can be found on GitHub. It does not ask in chat or wait for a reply before pushing: the tool's permission prompt is the developer's approval. Before giving the link to create the pull request, it runs `git fetch origin` and rebases the branch onto the target branch (`main` unless the developer named another): `git rebase origin/<target>`. It resolves conflicts only when the right result is clear, then builds and runs the tests again; otherwise it runs `git rebase --abort` and tells the developer which files conflict. It pushes with `git push -u origin <branch>` the first time; if the branch was already pushed and the rebase rewrote it, it uses `git push --force-with-lease`. The developer raises the pull request (DEV-06). Never push `main` or use plain `--force` (DEV-05).
 
 **DEV-07** Make staged commits: each commit is one logical step, builds, and passes the tests. Do not mix unrelated changes in one commit.
 
