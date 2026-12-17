@@ -10,7 +10,7 @@ ARCH-66 said that navigation state survives process death through serializable r
 ## Decision
 
 - Every ViewModel takes a `SavedStateHandle` constructor parameter. Koin supplies it with `viewModelOf`.
-- The primitive values a ViewModel builds its state from (selections, drafts and input text, dialog and mode flags, ids, enums, `kotlinx-datetime` values) are read from and written to that handle, not kept only in private fields or `MutableStateFlow`s. `getMutableStateFlow(key, default)` is used for values that feed the state flow, and the `saved { }` delegate from `androidx.lifecycle.serialization` for enums, dates and other `@Serializable` values.
+- The primitive values a ViewModel builds its state from (selections, drafts and input text, dialog and mode flags, ids, enums, `kotlinx-datetime` values) are read from and written to that handle, not kept only in private fields or `MutableStateFlow`s. User input above all is written to the handle as it changes. Complex state (UI models, derived values, the `UiState`) is not saved but built from these primitives and repository data. `getMutableStateFlow(key, default)` is used for values that feed the state flow, and the `saved { }` delegate from `androidx.lifecycle.serialization` for enums, dates and other `@Serializable` values.
 - Data that comes from repositories is not saved; it is reloaded.
 - Feature impl modules get `androidx.lifecycle:lifecycle-viewmodel-savedstate` (same lifecycle version, multiplatform including iOS), `kotlinx-serialization-core` and the serialization plugin from the `bareminimum.feature.impl` convention plugin.
 - This supersedes the "ViewModel state is rebuilt from repositories" part of ARCH-66, which is retired and replaced by ARCH-69.
