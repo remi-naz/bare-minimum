@@ -120,7 +120,7 @@ Not in the repository (never commit them, DEV-12, DEV-55):
 
 **AGENT-20** Run the tests and builds in DEV-70 (and DEV-71 or DEV-72 when they apply) from the worktree or checkout you changed.
 
-**AGENT-21** Review your own diff against this checklist and fix what fails: attribution (DEV-01); module boundaries (ARCH-10 to ARCH-13); repository shape and validation (ARCH-20 to ARCH-29); visibility (DEV-16); comments (DEV-17, DEV-83); Koin DSL and registration (ARCH-30 to ARCH-35); routes and navigation (ARCH-40 to ARCH-45); time and domain rules (ARCH-50 to ARCH-59); ViewModel and state shape (ARCH-60 to ARCH-69, ARCH-102); theme, design, spacing and sizes (UI-01 to UI-07); composable API and screen structure (UI-08 to UI-17); stored data (DEV-38 to DEV-50); privacy (DEV-51 to DEV-55); strings (DEV-32 to DEV-35); previews and accessibility (UI-18 to UI-24); tests (DEV-62 to DEV-69); docs (DEV-75, DEV-77).
+**AGENT-21** Review your own diff against this checklist and fix what fails: attribution (DEV-01); module boundaries (ARCH-10 to ARCH-13); repository shape and validation (ARCH-20 to ARCH-29); visibility (DEV-16); comments (DEV-17, DEV-83); Koin DSL, registration and abstractions (ARCH-30 to ARCH-36); routes and navigation (ARCH-40 to ARCH-45); time and domain rules (ARCH-50 to ARCH-59); ViewModel and state shape (ARCH-60 to ARCH-69, ARCH-102); theme, design, spacing and sizes (UI-01 to UI-07); composable API and screen structure (UI-08 to UI-17); stored data (DEV-38 to DEV-50); privacy (DEV-51 to DEV-55); strings (DEV-32 to DEV-35); previews and accessibility (UI-18 to UI-24); tests (DEV-62 to DEV-69); docs (DEV-75, DEV-77).
 
 **AGENT-22** Never delete, skip or weaken tests to make them pass (DEV-67).
 
