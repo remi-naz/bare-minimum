@@ -20,11 +20,11 @@ import androidx.compose.ui.unit.dp
  * - [extraLarge] 32: space around a hero value such as the big timer.
  * - [extraExtraLarge] 48: space above and below empty and first-launch states.
  *
- * [screenPadding] and [sectionGap] name the two values the screens use most, so a screen says
- * what it means rather than which step it picked.
+ * [screenPadding], [screenVerticalPadding] and [sectionGap] name the values the screens use
+ * most, so a screen says what it means rather than which step it picked.
  */
 @Immutable
-internal data class Spacing(
+data class Spacing(
     val extraSmall: Dp,
     val small: Dp,
     val smallIncreased: Dp,
@@ -36,6 +36,9 @@ internal data class Spacing(
 ) {
     /** Horizontal padding between a screen's edge and its content. */
     val screenPadding: Dp get() = mediumIncreased
+
+    /** Vertical padding above and below a screen's content, inside its scroll container. */
+    val screenVerticalPadding: Dp get() = small
 
     /** Vertical gap between the sections or blocks of a screen. */
     val sectionGap: Dp get() = medium

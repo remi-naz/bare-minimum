@@ -20,7 +20,7 @@ The rules for writing Compose UI in BareMinimum: the theme and its tokens, the s
 
 ## The theme today
 
-`BareMinimumTheme(darkTheme = isSystemInDarkTheme())` in `core:designsystem` `theme` wraps `MaterialExpressiveTheme` with `LightColors` / `DarkColors`, `BareMinimumShapes` and `MotionScheme.expressive()`. Through `CompositionLocal`s it also provides `ExtendedColors` (day-off colour families, read as `MaterialTheme.extendedColors`) and `Spacing` (read as `MaterialTheme.spacing`). Both extensions are `internal` until a feature uses them (DEV-16). `App()` in `shared` wraps `BareMinimumApp()` in the theme.
+`BareMinimumTheme(darkTheme = isSystemInDarkTheme())` in `core:designsystem` `theme` wraps `MaterialExpressiveTheme` with `LightColors` / `DarkColors`, `BareMinimumShapes` and `MotionScheme.expressive()`. Through `CompositionLocal`s it also provides `ExtendedColors` (day-off colour families, read as `MaterialTheme.extendedColors`) and `Spacing` (read as `MaterialTheme.spacing`). `MaterialTheme.spacing` and `Spacing` are public so features can use them; `MaterialTheme.extendedColors` and `ExtendedColors` stay `internal` until a feature uses them (DEV-16). `App()` in `shared` wraps `BareMinimumApp()` in the theme.
 
 - Shapes: `extraSmall` 12 dp, `small` 14, `medium` 20, `large` 24, `extraLarge` 30, plus `MaterialTheme.shapes.pill` for fully round ends (table in [docs/design/README.md](docs/design/README.md)).
 - Spacing, on a 4 dp grid (`theme/Spacing.kt`):
@@ -36,6 +36,7 @@ The rules for writing Compose UI in BareMinimum: the theme and its tokens, the s
 | `extraLarge` | 32 dp | Space around a hero value such as the big timer |
 | `extraExtraLarge` | 48 dp | Space above and below empty and first-launch states |
 | `screenPadding` | = `mediumIncreased` (20 dp) | Named alias: a screen's horizontal edge padding |
+| `screenVerticalPadding` | = `small` (8 dp) | Named alias: padding above and below a screen's content, inside its scroll container |
 | `sectionGap` | = `medium` (16 dp) | Named alias: the vertical gap between a screen's blocks |
 
 - Typography is the Material default (Geist and Geist Mono are not wired in yet).
@@ -53,7 +54,7 @@ The rules for writing Compose UI in BareMinimum: the theme and its tokens, the s
 
 **UI-05** Layouts must adapt to phone and tablet widths with window size classes. App-wide wrappers are the shell's: `NavigationSuiteScaffold` (bar or rail) and the single app-wide `SnackbarHost`. A screen that needs its own snackbars (the entry editor) hosts them in its own `Scaffold`. *(was ARCH-74)*
 
-**UI-06** Padding, gaps, `Arrangement.spacedBy(...)` and `Spacer` sizes must come from `MaterialTheme.spacing`: the named aliases first (`screenPadding`, `sectionGap`), otherwise the step that fits the table above. Never write a `dp` literal for spacing in feature code or shared components. Pick the nearest step rather than an off-grid value; a new step is added to `Spacing` only with the developer's approval (UI-03).
+**UI-06** Padding, gaps, `Arrangement.spacedBy(...)` and `Spacer` sizes must come from `MaterialTheme.spacing`: the named aliases first (`screenPadding`, `screenVerticalPadding`, `sectionGap`), otherwise the step that fits the table above. Never write a `dp` literal for spacing in feature code or shared components. Pick the nearest step rather than an off-grid value; a new step is added to `Spacing` only with the developer's approval (UI-03).
 
 **UI-07** Any other size a screen needs (a content width, a component height, a chart height, a stroke, a touch target) must be a named property, never a literal inside the layout code: a `private val` at the top of the file (`private val MaxContentWidth = 600.dp`), an `internal val` in the feature's `ui/` package when several files of the module use it, or a design system value when several features use it (UI-04). Name it by what it is, in `PascalCase` like the existing `MaxContentWidth`, with a short comment when the number is not obvious. `0.dp` and `Dp.Hairline` may be written directly.
 
@@ -106,7 +107,7 @@ These follow the [Compose API guidelines](https://github.com/androidx/androidx/b
 The rules added on 2026-12-17 (UI-06 to UI-14, UI-16, UI-17) were written before the code follows them. The developer will bring the screens in line in later changes; until then, new code follows the rules and existing code is changed only when a task asks for it (AGENT-08, AGENT-09).
 
 - Screens and shared components still write spacing as `dp` literals (mostly 4, 8, 12, 16 and 20 dp, a few 2 and 6 dp) instead of `MaterialTheme.spacing` (UI-06, UI-07).
-- `MaterialTheme.spacing` and `Spacing` are `internal` to `core:designsystem` until the first feature uses them; that change makes them public (DEV-16).
+- Today, Settings and Timesheet put 16 dp above (and, except Timesheet, below) their content instead of `screenVerticalPadding` (8 dp), which Schedule and the entry editor already use (UI-06).
 - Several private sections take the whole `uiState`, `onEvent` or both: `ClockCard` (Today), `ScheduleContent`, `DayRow` and `CopyDaysDialog` (Schedule), `EntryEditorContent` and `WorkedRow` (entry editor), `PeriodSwitcher`, `SummaryCard` and `DayCard` (Timesheet), and `ScheduleRow` (Settings) (UI-16).
 - The Schedule and entry editor top app bars have no scroll behaviour (UI-17).
 - Some private composables have no `modifier` parameter (UI-08).

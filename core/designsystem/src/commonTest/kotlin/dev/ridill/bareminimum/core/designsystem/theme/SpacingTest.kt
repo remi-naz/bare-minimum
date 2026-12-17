@@ -31,8 +31,9 @@ internal class SpacingTest {
     }
 
     @Test
-    fun screenPaddingAndSectionGapMatchTheDesign() {
+    fun aliasesMatchTheDesign() {
         assertEquals(20.dp, BareMinimumSpacing.screenPadding)
+        assertEquals(8.dp, BareMinimumSpacing.screenVerticalPadding)
         assertEquals(16.dp, BareMinimumSpacing.sectionGap)
     }
 }

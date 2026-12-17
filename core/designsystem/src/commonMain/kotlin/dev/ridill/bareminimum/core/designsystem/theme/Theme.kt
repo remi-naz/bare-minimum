@@ -38,7 +38,7 @@ internal val MaterialTheme.extendedColors: ExtendedColors
     get() = LocalExtendedColors.current
 
 /** Spacing scale for padding and gaps ([Spacing]). */
-internal val MaterialTheme.spacing: Spacing
+val MaterialTheme.spacing: Spacing
     @Composable
     @ReadOnlyComposable
     get() = LocalSpacing.current
