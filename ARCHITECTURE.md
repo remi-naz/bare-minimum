@@ -144,7 +144,7 @@ Repository interfaces are in `core:domain` `repository`: `TimeEntryRepository`, 
 
 **ARCH-23** Repositories must reject invalid writes even though the UI validates first: entries run `validateEntry` and throw `InvalidEntryException` with the blocking problems; schedules run `validateWorkDay` for all 7 days and throw `InvalidScheduleException`; settings reject negative reminder delays with `require`. New failure cases get a typed exception next to the repository interface, never a bare `Exception`.
 
-**ARCH-24** A write that must check and change data together must be one `@Transaction open suspend fun` on the DAO (`insertKeepingOneRunning`, `updateKeepingOneRunning`, `stopRunning`, `restoreKeepingOneRunning`, `saveVersion`, `insertIfEmpty`). Never split such a check across repository calls.
+**ARCH-24** A write that must check and change data together must be one `@Transaction suspend fun` on the DAO (`insertKeepingOneRunning`, `updateKeepingOneRunning`, `stopRunning`, `restoreKeepingOneRunning`, `saveVersion`, `insertIfEmpty`), written with a body in the DAO interface (ARCH-87). Never split such a check across repository calls.
 
 **ARCH-25** At most one entry may be running (`end_epoch_ms IS NULL AND deleted_at_epoch_ms IS NULL`). There is no database index enforcing it (Room's `@Index` cannot express a partial `WHERE` index; adding one with raw SQL is a schema change under ARCH-82), only the DAO transactions in ARCH-24, so every write path that can create or revive a running entry must go through a `...KeepingOneRunning` method and signal a conflict with `EntryAlreadyRunningException`.
 
@@ -313,6 +313,8 @@ Settings: one Preferences DataStore file `bareminimum.preferences_pb` (`PREFEREN
 
 **ARCH-86** A new setting is a new key in `SettingsDataSource.Keys` with a `snake_case` name, a field with a default in `UserSettings`, a setter on `SettingsRepository`, and a row in the preferences table of [docs/03-data-model.md](docs/03-data-model.md).
 
+**ARCH-87** A Room DAO must be an `interface XxxDao` annotated `@Dao`, never an `abstract class`. A transaction (ARCH-24) is a `@Transaction suspend fun` with a body in the interface that calls the DAO's own `@Query` / `@Insert` methods. Why: a DAO holds no state, so it needs nothing an abstract class gives; an interface is simpler to fake or wrap in tests; and it is the form the Room KMP documentation uses, which supports `@Transaction` functions with a body in an interface. The existing abstract-class DAOs are listed under "Known gaps"; convert them only when the developer schedules it.
+
 ## Platform code, background work, notifications, backup and security
 
 **ARCH-90** Platform code (`androidMain`, `iosMain`) is allowed only for: the Room database builder (file path), the DataStore file path, the platform Koin modules, notifications (Milestone 2) and the share sheet (Milestone 2 CSV export). `MainActivity`, `BareMinimumApplication` and `MainViewController` only host `App()` and start Koin.
@@ -360,3 +362,4 @@ These are true on `main` today and are called out so nobody builds on them by ac
 - `initKoin` ignores launch housekeeping failures with `runCatching` and records nothing (ARCH-58, ARCH-94).
 - Test fakes are copied into each feature's `commonTest` (ARCH-101 has the same pattern for formatters).
 - There is no CI for builds or tests; the only workflow deploys the privacy page.
+- `TimeEntryDao` and `WorkScheduleDao` in `core:database` are `abstract class`es with `@Transaction open suspend fun` transactions, against ARCH-87. Converting them changes no schema or stored data.
