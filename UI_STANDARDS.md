@@ -54,9 +54,11 @@ The rules for writing Compose UI in BareMinimum: the theme and its tokens, the s
 
 **UI-05** Layouts must adapt to phone and tablet widths with window size classes. App-wide wrappers are the shell's: `NavigationSuiteScaffold` (bar or rail) and the single app-wide `SnackbarHost`. A screen that needs its own snackbars (the entry editor) hosts them in its own `Scaffold`. *(was ARCH-74)*
 
-**UI-06** Padding, gaps, `Arrangement.spacedBy(...)` and `Spacer` sizes must come from `MaterialTheme.spacing`: the named aliases first (`screenPadding`, `screenVerticalPadding`, `sectionGap`), otherwise the step that fits the table above. Never write a `dp` literal for spacing in feature code or shared components. Pick the nearest step rather than an off-grid value; a new step is added to `Spacing` only with the developer's approval (UI-03).
+**UI-06** Padding, gaps, `Arrangement.spacedBy(...)` and `Spacer` sizes (how to choose between them: UI-25) must come from `MaterialTheme.spacing`: the named aliases first (`screenPadding`, `screenVerticalPadding`, `sectionGap`), otherwise the step that fits the table above. Never write a `dp` literal for spacing in feature code or shared components. Pick the nearest step rather than an off-grid value; a new step is added to `Spacing` only with the developer's approval (UI-03).
 
 **UI-07** Any other size a screen needs (a content width, a component height, a chart height, a stroke, a touch target) must be a named property, never a literal inside the layout code: a `private val` at the top of the file (`private val MaxContentWidth = 600.dp`), an `internal val` in the feature's `ui/` package when several files of the module use it, or a design system value when several features use it (UI-04). Name it by what it is, in `PascalCase` like the existing `MaxContentWidth`, with a short comment when the number is not obvious. `0.dp` and `Dp.Hairline` may be written directly.
+
+**UI-25** Space between the children of a `Row` or `Column` (and `LazyRow` / `LazyColumn` items) comes from the parent, not from padding on the children. When every gap is the same, use `Arrangement.spacedBy(MaterialTheme.spacing.xxx)` (`verticalArrangement` or `horizontalArrangement`). When the gaps differ, use `Spacer(Modifier.height(...))` or `Spacer(Modifier.width(...))` between the children. Never put top, bottom, start or end padding on a child (`Modifier.padding(top = ...)`) to push it away from its sibling. `Modifier.padding` is for space inside an element or between a container and its edge (screen padding, card content padding). Values come from `MaterialTheme.spacing` (UI-06). Helper composables for spacers and arrangements will follow; this rule will name them when they exist.
 
 ## 2. Composable API
 
@@ -104,10 +106,11 @@ These follow the [Compose API guidelines](https://github.com/androidx/androidx/b
 
 ## Known gaps
 
-The rules added on 2026-12-17 (UI-06 to UI-14, UI-16, UI-17) were written before the code follows them. The developer will bring the screens in line in later changes; until then, new code follows the rules and existing code is changed only when a task asks for it (AGENT-08, AGENT-09).
+The rules added on 2026-12-17 (UI-06 to UI-14, UI-16, UI-17, UI-25) were written before the code follows them. The developer will bring the screens in line in later changes; until then, new code follows the rules and existing code is changed only when a task asks for it (AGENT-08, AGENT-09).
 
 - Screens and shared components still write spacing as `dp` literals (mostly 4, 8, 12, 16 and 20 dp, a few 2 and 6 dp) instead of `MaterialTheme.spacing` (UI-06, UI-07).
 - Today, Settings and Timesheet put 16 dp above (and, except Timesheet, below) their content instead of `screenVerticalPadding` (8 dp), which Schedule and the entry editor already use (UI-06).
 - Several private sections take the whole `uiState`, `onEvent` or both: `ClockCard` (Today), `ScheduleContent`, `DayRow` and `CopyDaysDialog` (Schedule), `EntryEditorContent` and `WorkedRow` (entry editor), `PeriodSwitcher`, `SummaryCard` and `DayCard` (Timesheet), and `ScheduleRow` (Settings) (UI-16).
 - The Schedule and entry editor top app bars have no scroll behaviour (UI-17).
 - Some private composables have no `modifier` parameter (UI-08).
+- Some children push their siblings away with directional padding instead of `Arrangement.spacedBy` or a `Spacer`: the title and second section header in `SettingsScreen.kt`, the time fields and problem messages in `DayRow` (`ScheduleScreen.kt`), and the title item in `TimesheetScreen.kt` (UI-25).
