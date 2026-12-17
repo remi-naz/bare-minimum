@@ -9,8 +9,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 
 /**
- * App theme: Material 3 Expressive with the BareMinimum colours, shapes and the expressive motion
- * scheme. Follows the system dark setting.
+ * App theme: Material 3 Expressive with the BareMinimum colours, shapes, spacing and the expressive
+ * motion scheme. Follows the system dark setting.
  */
 @Composable
 fun BareMinimumTheme(
@@ -18,7 +18,10 @@ fun BareMinimumTheme(
     content: @Composable () -> Unit,
 ) {
     val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
-    CompositionLocalProvider(LocalExtendedColors provides extendedColors) {
+    CompositionLocalProvider(
+        LocalExtendedColors provides extendedColors,
+        LocalSpacing provides BareMinimumSpacing,
+    ) {
         MaterialExpressiveTheme(
             colorScheme = if (darkTheme) DarkColors else LightColors,
             motionScheme = MotionScheme.expressive(),
@@ -33,3 +36,9 @@ internal val MaterialTheme.extendedColors: ExtendedColors
     @Composable
     @ReadOnlyComposable
     get() = LocalExtendedColors.current
+
+/** Spacing scale for padding and gaps ([Spacing]). */
+internal val MaterialTheme.spacing: Spacing
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalSpacing.current
