@@ -4,7 +4,9 @@ import androidx.room.ConstructedBy
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
+import androidx.room.TypeConverters
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import dev.ridill.bareminimum.core.database.converter.DateTimeConverters
 import dev.ridill.bareminimum.core.database.dao.TimeEntryDao
 import dev.ridill.bareminimum.core.database.dao.WorkScheduleDao
 import dev.ridill.bareminimum.core.database.entity.TimeEntryEntity
@@ -22,6 +24,7 @@ import kotlin.coroutines.CoroutineContext
     exportSchema = true,
 )
 @ConstructedBy(BareMinimumDatabaseConstructor::class)
+@TypeConverters(DateTimeConverters::class)
 abstract class BareMinimumDatabase : RoomDatabase() {
     abstract fun timeEntryDao(): TimeEntryDao
     abstract fun workScheduleDao(): WorkScheduleDao
