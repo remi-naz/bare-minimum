@@ -71,7 +71,7 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 | Repository implementation | `OfflineXxxRepository` | `core.data.repository` |
 | Mapper | internal `toModel()` / `toEntity()` in `XxxMapper.kt` | `core.data.mapper` |
 | Room entity | `XxxEntity`; relation `XxxWithYyy` (`ScheduleWithDays`) | `core.database.entity` |
-| DAO | `abstract class XxxDao` | `core.database.dao` |
+| DAO | `interface XxxDao` (ARCH-87) | `core.database.dao` |
 | DataStore access | `XxxDataSource` | `core.datastore` |
 | Koin module | `val xxxModule`; platform `val xxxPlatformModule` | `<module>.di`, file `XxxModule.kt` |
 | Route key | `XxxRoute` (`@Serializable`, `NavKey`) | `feature.<name>.api` |
