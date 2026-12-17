@@ -136,7 +136,7 @@ class MyViewModelTest {
 Rules this shows:
 
 - Time moves only by setting `FakeTimeProvider.current`; the ticker is advanced with `advanceTimeBy` on the test scheduler (DEV-68).
-- Every ViewModel takes a `SavedStateHandle` (ARCH-69). Build it with `SavedStateHandle()` by default, and test restoring after process death by passing a pre-filled handle, for example `SavedStateHandle(mapOf("note" to "Draft"))` with the ViewModel's key, then checking that the state shows the saved value. For values stored with the `saved { }` delegate, write them through a first ViewModel and build a second one on the same handle.
+- Every ViewModel takes a `SavedStateHandle` (ARCH-69). Build it with `SavedStateHandle()` by default, and test restoring after process death by passing a pre-filled handle, for example `SavedStateHandle(mapOf("NOTE" to "Draft"))` with the ViewModel's key (keys are named as ARCH-69 says), then checking that the state shows the saved value. For values stored with the `saved { }` delegate, write them through a first ViewModel and build a second one on the same handle.
 - Effects (snackbar, navigate back) are read by collecting `viewModel.effects` in `backgroundScope` into a list, as `EntryEditorViewModelTest` does.
 - Test a failed write by making the fake throw (the entry feature's `FakeTimeEntryRepository` has a `failWrites` flag) and checking that the state keeps the input and the error is reported. Copy the shape of `failedSaveKeepsTheEditsAndReportsIt` in `EntryEditorViewModelTest`, which also shows collecting effects into a list.
 
