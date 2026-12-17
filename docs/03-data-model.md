@@ -60,6 +60,8 @@ In the `core:database` module. Entities match the tables below; the exported sch
 
 Database name: `bareminimum.db`, version 1. All instants are stored as epoch milliseconds (`Long`).
 
+Type converters: `DateTimeConverters` (in `converter/`) maps `kotlinx.datetime` local types to fixed-width ISO text: `LocalDate` as `yyyy-MM-dd`, `LocalTime` as `HH:mm:ss.SSSSSSSSS`, `LocalDateTime` as `yyyy-MM-ddTHH:mm:ss.SSSSSSSSS`. Fixed width keeps text order equal to time order, so SQL comparisons on these columns are correct. Instants have no converter; they are mapped to and from epoch milliseconds in `core:data` mappers.
+
 ### `time_entry`
 
 | Column | Type | Notes |
