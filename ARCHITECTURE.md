@@ -266,15 +266,17 @@ fun onIntent(intent: TodayIntent) {
 
 **ARCH-63** One-off effects (navigate, close, show a snackbar) must go through a `Channel<XxxEffect>(Channel.BUFFERED)` exposed as `receiveAsFlow()`, sent with `trySend` from `onIntent` or `send` inside a coroutine. Never model them as state flags that the UI resets.
 
-**ARCH-64** ViewModels must not hold Compose types, `Context`, platform objects, `Navigator`, string resources, formatted text or anything from another screen. They hold domain models, repository interfaces, `TimeProvider` and private `MutableStateFlow`s for local state (drafts, dialogs, busy flags). Formatting to text happens in composables from string resources.
+**ARCH-64** ViewModels must not hold Compose types, `Context`, platform objects, `Navigator`, string resources, formatted text or anything from another screen. They hold domain models, repository interfaces, `TimeProvider` and a `SavedStateHandle` that holds their local state (drafts, selections, dialog flags), read and written as ARCH-69 says; only in-flight flags such as a busy flag stay in a private `MutableStateFlow`. Formatting to text happens in composables from string resources.
 
 **ARCH-65** Writes run in `viewModelScope.launch` with a busy flag guarded by `compareAndSet(expect = false, update = true)`, and must catch failures: rethrow `CancellationException`, catch the typed domain exception or `Exception`, and send an effect such as `SaveFailed` so the UI shows a snackbar. A failed write must never crash the app. (`TodayViewModel.clockOut`, its note autosave and `SettingsViewModel`'s week start write do not catch yet; see the known gaps below.)
 
-**ARCH-66** Saved state: navigation state survives process death through serializable route keys; ViewModel state does not and is rebuilt from repositories. Transient UI-only state (which picker is open) may live in the screen with `remember`; anything the ViewModel needs for its logic lives in the ViewModel. Never put drafts in `rememberSaveable` and the ViewModel at the same time.
+**ARCH-66** *(retired 2026-12-17, replaced by ARCH-69)* Saved state: navigation state survives process death through serializable route keys; ViewModel state does not and is rebuilt from repositories. Transient UI-only state (which picker is open) may live in the screen with `remember`; anything the ViewModel needs for its logic lives in the ViewModel. Never put drafts in `rememberSaveable` and the ViewModel at the same time.
 
 **ARCH-67** No business logic in composables. A composable may only lay out state, format it for display and forward intents (ARCH-102).
 
 **ARCH-68** Live values (running timers, the date rolling over at midnight) must come from `TimeProvider.ticker(period)` and be recomputed from stored instants on each tick (Today and Timesheet tick every second while an entry runs and every minute otherwise). Nothing counts in memory.
+
+**ARCH-69** Every ViewModel must survive process death through `SavedStateHandle`. It takes a `SavedStateHandle` constructor parameter (Koin supplies it with `viewModelOf`, so `KoinModulesVerifyTest` lists `SavedStateHandle` as an extra type), and every primitive value it builds its state from (selections, drafts and input text, dialog and mode flags, ids, enums, `kotlinx-datetime` values) is read from and written to that handle, never kept only in a private `MutableStateFlow` or field. Use `savedStateHandle.getMutableStateFlow(key, default)` for values that feed the state flow, and the `saved { }` delegate from `androidx.lifecycle.serialization` for enums, dates and other `@Serializable` values. Keys are `private const val` names in the ViewModel's file. Data that comes from repositories is not saved; it is reloaded. Transient UI-only state (which picker is open) may still live in the screen with `remember`, and a draft never lives in both `rememberSaveable` and the ViewModel. ViewModel tests build the ViewModel with `SavedStateHandle()` and cover restoring from a pre-filled handle.
 
 ## UI foundation
 
@@ -365,6 +367,7 @@ Reuse these; never write a second version:
 These are true on `main` today and are called out so nobody builds on them by accident. Fixing them is follow-up work for the developer to schedule.
 
 - `TodayViewModel.clockOut()`, its delayed note save, and `SettingsViewModel`'s `SetWeekStart` write do not catch exceptions. A storage failure there crashes the app, against ARCH-65 and "Errors and validation" in [docs/02-architecture.md](docs/02-architecture.md).
+- Existing ViewModels (Today, Timesheet, Settings, Schedule, Entry editor, Entry undo) do not take a `SavedStateHandle` yet and lose drafts and selections on process death, against ARCH-69.
 - The one-running-entry rule has no database constraint (ARCH-25).
 - `initKoin` ignores launch housekeeping failures with `runCatching` and records nothing (ARCH-58, ARCH-94).
 - Test fakes are copied into each feature's `commonTest` (ARCH-101 has the same pattern for formatters).

@@ -101,8 +101,10 @@ class MyViewModelTest {
         LocalDateTime(LocalDate.parse(date), LocalTime.parse(time)).toInstant(zone)
 
     /** A ViewModel whose state is collected for the rest of the test. */
-    private fun TestScope.viewModel(): MyViewModel {
-        val viewModel = MyViewModel(entries, settings, time)
+    private fun TestScope.viewModel(
+        savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    ): MyViewModel {
+        val viewModel = MyViewModel(savedStateHandle, entries, settings, time)
         backgroundScope.launch { viewModel.uiState.collect {} }
         runCurrent()
         return viewModel
@@ -134,6 +136,7 @@ class MyViewModelTest {
 Rules this shows:
 
 - Time moves only by setting `FakeTimeProvider.current`; the ticker is advanced with `advanceTimeBy` on the test scheduler (DEV-68).
+- Every ViewModel takes a `SavedStateHandle` (ARCH-69). Build it with `SavedStateHandle()` by default, and test restoring after process death by passing a pre-filled handle, for example `SavedStateHandle(mapOf("note" to "Draft"))` with the ViewModel's key, then checking that the state shows the saved value. For values stored with the `saved { }` delegate, write them through a first ViewModel and build a second one on the same handle.
 - Effects (snackbar, navigate back) are read by collecting `viewModel.effects` in `backgroundScope` into a list, as `EntryEditorViewModelTest` does.
 - Test a failed write by making the fake throw (the entry feature's `FakeTimeEntryRepository` has a `failWrites` flag) and checking that the state keeps the input and the error is reported. Copy the shape of `failedSaveKeepsTheEditsAndReportsIt` in `EntryEditorViewModelTest`, which also shows collecting effects into a list.
 
@@ -212,7 +215,7 @@ There is no migration yet: the database is at version 1. The first schema change
 ### Navigation and Koin
 
 - Back stack behaviour is tested in `NavigatorTest` against a plain `NavigationState`, without Compose. A change to tabs, back handling, pushing the editor or when the bar shows adds or updates a case there (DEV-69).
-- `KoinModulesVerifyTest` runs `verify()` on `sharedModule` and `platformModule`. A ViewModel that takes a route through `parametersOf` adds the route class to `extraTypes`; a new platform type, like `Context`, too (ARCH-35).
+- `KoinModulesVerifyTest` runs `verify()` on `sharedModule` and `platformModule`. A ViewModel that takes a route through `parametersOf` adds the route class to `extraTypes`, and `SavedStateHandle` (ARCH-69) is listed there too; a new platform type, like `Context`, too (ARCH-35).
 
 ## Checklist for a change
 
