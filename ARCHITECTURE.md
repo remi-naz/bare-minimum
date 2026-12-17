@@ -1,6 +1,6 @@
 # BareMinimum architecture standard
 
-This document describes how BareMinimum is built today and sets the rules that every change must follow. Read [CLAUDE.md](CLAUDE.md) first. Rules for the act of changing code (branches, commits, naming, tests, verification) are in [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md). The detailed descriptions of each feature and screen are in [docs/](docs/README.md); this document holds the rules.
+This document describes how BareMinimum is built today and sets the rules that every change must follow. Read [CLAUDE.md](CLAUDE.md) first. Rules for the act of changing code (branches, commits, naming, tests, verification) are in [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md), and the rules for Compose UI in [UI_STANDARDS.md](UI_STANDARDS.md). The detailed descriptions of each feature and screen are in [docs/](docs/README.md); this document holds the rules.
 
 ## How to read the rules
 
@@ -8,7 +8,7 @@ This document describes how BareMinimum is built today and sets the rules that e
 - "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason in the change.
 - IDs are grouped in blocks by section (`ARCH-0x` stack and build, `ARCH-1x` modules, and so on), so a new rule goes in its section with the next free number of that block.
 - IDs are never renumbered or reused. A rule that no longer applies is marked *(retired)* and kept.
-- Rules cite each other by ID where they overlap. `AGENT-` IDs are in [CLAUDE.md](CLAUDE.md) and `DEV-` IDs in [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md).
+- Rules cite each other by ID where they overlap. `AGENT-` IDs are in [CLAUDE.md](CLAUDE.md), `DEV-` IDs in [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) and `UI-` IDs in [UI_STANDARDS.md](UI_STANDARDS.md).
 
 | Block | Section |
 |---|---|
@@ -19,7 +19,7 @@ This document describes how BareMinimum is built today and sets the rules that e
 | `ARCH-4x` | Navigation |
 | `ARCH-5x` | Domain layer and time |
 | `ARCH-6x` | Presentation layer |
-| `ARCH-7x` | UI foundation |
+| `ARCH-7x` | UI foundation (moved to [UI_STANDARDS.md](UI_STANDARDS.md)) |
 | `ARCH-8x` | Database and settings storage |
 | `ARCH-9x` | Platform code, background work, notifications, backup and security |
 | `ARCH-10x` | Shared services and helpers |
@@ -82,7 +82,7 @@ BareMinimum/
 │   ├── data/                  repository/ (Offline* implementations), mapper/ (entity <-> model), di/
 │   ├── database/              Room: BareMinimumDatabase, entity/, dao/, platform databaseBuilder(), di/, schemas/ (exported JSON)
 │   ├── datastore/             PreferencesDataStore (file name, factory), SettingsDataSource, platform createPreferencesDataStore(), di/
-│   └── designsystem/          theme/ (BareMinimumTheme, colours, shapes, extended colours), component/ (DurationText, ProgressMeter, EntryRow, DayBar), preview/ (LoremIpsum, BooleanPreviewParameterProvider)
+│   └── designsystem/          theme/ (BareMinimumTheme, colours, shapes, extended colours, spacing), component/ (DurationText, ProgressMeter, EntryRow, DayBar), preview/ (LoremIpsum, BooleanPreviewParameterProvider)
 ├── feature/
 │   ├── timer/{api,impl}       Timer tab: the Today screen (clock in/out, today and week totals)
 │   ├── timesheet/{api,impl}   Timesheet tab: week or month summary with day bars, day-grouped history, swipe to delete
@@ -273,17 +273,17 @@ fun onEvent(event: TodayEvent) { when (event) { ... } }
 
 ## UI foundation
 
-`BareMinimumTheme(darkTheme = isSystemInDarkTheme())` in `core:designsystem` `theme` wraps `MaterialExpressiveTheme` with `LightColors` / `DarkColors`, `BareMinimumShapes` and `MotionScheme.expressive()`, and provides `ExtendedColors` (day-off colour families) through `MaterialTheme.extendedColors`, which stay `internal` until a feature uses them (DEV-16). `App()` in `shared` wraps `BareMinimumApp()` in it. Shapes: `extraSmall` 12 dp, `small` 14, `medium` 20, `large` 24, `extraLarge` 30, plus `MaterialTheme.shapes.pill` for fully round ends. Typography is the Material default. Shared components in `component/`: `DurationText`, `formatDuration`, `speakDuration`, `TabularFigures`, `ProgressMeter`, `EntryRow`, `DayBar`. There is no spacing token object; screens use literal `dp` spacing (20 dp horizontal screen padding and 16 dp between sections are the common values) and a `MaxContentWidth` of 600 dp.
+The theme (`BareMinimumTheme`, colours, shapes, `MaterialTheme.extendedColors`, the spacing scale `MaterialTheme.spacing`) and the rules for writing Compose UI are in [UI_STANDARDS.md](UI_STANDARDS.md). The rules that were here moved there on 2026-12-17; their IDs are kept as pointers.
 
-**ARCH-70** Every screen and preview must be wrapped in `BareMinimumTheme` (screens get it from `App()`). Light and dark themes follow the system setting; never force one in app code.
+**ARCH-70** *(moved)* Now UI-01 in [UI_STANDARDS.md](UI_STANDARDS.md).
 
-**ARCH-71** Feature code must use theme roles only: `MaterialTheme.colorScheme`, `MaterialTheme.shapes` (including `pill`), `MaterialTheme.typography` and `MaterialTheme.extendedColors`. Never write a raw `Color(...)` or a corner radius in feature code. Colours and shapes change only in `core:designsystem` `theme`.
+**ARCH-71** *(moved)* Now UI-02 in [UI_STANDARDS.md](UI_STANDARDS.md).
 
-**ARCH-72** Do not redesign the visual design. The prototype in `docs/design/prototype/` is being revised in Claude Design; the spec ([docs/01-product-spec.md](docs/01-product-spec.md)) wins where they differ until a conflict is resolved.
+**ARCH-72** *(moved)* Now UI-03 in [UI_STANDARDS.md](UI_STANDARDS.md).
 
-**ARCH-73** Reuse the shared components (`DurationText`, `ProgressMeter`, `EntryRow`, `DayBar`) for the things they show. A composable used by two or more features moves to `core:designsystem` `component`, with its strings in the design system's own `Res`.
+**ARCH-73** *(moved)* Now UI-04 in [UI_STANDARDS.md](UI_STANDARDS.md).
 
-**ARCH-74** Layouts must adapt to phone and tablet widths with window size classes. App-wide wrappers are the shell's: `NavigationSuiteScaffold` (bar or rail) and the single app-wide `SnackbarHost`. A screen that needs its own snackbars (the entry editor) hosts them in its own `Scaffold`.
+**ARCH-74** *(moved)* Now UI-05 in [UI_STANDARDS.md](UI_STANDARDS.md).
 
 ## Database and settings storage
 

@@ -41,7 +41,7 @@ core/
   data                   Repository implementations over Room and DataStore, with entity mappers
   database               Room database, entities, DAOs, platform databaseBuilder()
   datastore              Preferences DataStore, SettingsDataSource, platform createPreferencesDataStore()
-  designsystem           BareMinimumTheme, shared components and preview helpers (see docs/design/README.md)
+  designsystem           BareMinimumTheme (colours, shapes, spacing), shared components and preview helpers (see docs/design/README.md)
 feature/
   timer/api, timer/impl            Timer tab (spec: Today)
   timesheet/api, timesheet/impl    Timesheet tab (spec: History)
