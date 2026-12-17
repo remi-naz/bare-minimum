@@ -185,6 +185,8 @@ Koin is started once per process by `initKoin(config)` in `shared` (`dev.ridill.
 
 **ARCH-35** `KoinModulesVerifyTest` (`shared/src/androidHostTest`) must keep passing; it verifies constructor parameters of everything in `sharedModule` and `platformModule`, but cannot see inside provider functions or lambdas, which is one more reason for ARCH-30.
 
+**ARCH-36** No abstraction for its own sake. Create an `interface` or `abstract class` only when at least one of these is true: (1) it has at least two implementations, or there is a concrete reason a second one will come (a fake for tests counts, DEV-61); (2) it inverts a dependency to make an architectural boundary clear and enforced (a repository interface in `core:domain` with its implementation in `core:data`, ARCH-20). Otherwise write a plain class and inject it through its constructor (`singleOf(::Xxx)` or `factoryOf(::Xxx)`, ARCH-30), with no interface and no `bind`. Say which condition applies when you add an abstraction. Room's own types (DAOs under ARCH-87, `BareMinimumDatabase`) are required by the library and fall outside this rule. Every abstraction in the code today meets it: `TimeProvider` and `DispatcherProvider` have fakes, and the repository interfaces have fakes and mark the `core:domain` boundary.
+
 ## Navigation
 
 Navigation 3, built in `shared` (`dev.ridill.bareminimum.navigation` and `dev.ridill.bareminimum.ui`):
