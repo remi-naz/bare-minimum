@@ -250,7 +250,12 @@ val uiState: StateFlow<TodayUiState> = combine(now, running, schedules, week, lo
 private val effectChannel = Channel<TodayEffect>(Channel.BUFFERED)
 val effects: Flow<TodayEffect> = effectChannel.receiveAsFlow()
 
-fun onIntent(intent: TodayIntent) { when (intent) { ... } }
+fun onIntent(intent: TodayIntent) {
+    when (intent) {
+        is TodayIntent.OnClockOutClick -> { clockOut() }
+        ...
+    }
+}
 ```
 
 **ARCH-60** One ViewModel per screen, exposing exactly one immutable `val uiState: StateFlow<XxxUiState>` built with `toStateFlow(viewModelScope, initial)` from `core:common` (`flow/FlowSharing.kt`, default `WhileSubscribed(5_000)`), one `fun onIntent(intent: XxxIntent)` (ARCH-102), and, when needed, `val effects: Flow<XxxEffect>`.
@@ -275,7 +280,7 @@ fun onIntent(intent: TodayIntent) { when (intent) { ... } }
 
 The theme (`BareMinimumTheme`, colours, shapes, `MaterialTheme.extendedColors`, the spacing scale `MaterialTheme.spacing`) and the rules for writing Compose UI are in [UI_STANDARDS.md](UI_STANDARDS.md). The rules that were here moved there on 2026-12-17; their IDs are kept as pointers.
 
-**ARCH-102** Input from the UI to a ViewModel is an intent. Each ViewModel takes it through one `fun onIntent(intent: XxxIntent)`, where `XxxIntent` is a `sealed interface` in `XxxUiState.kt` (ARCH-62). Intent members are named after the user interaction the UI saw, never after what the ViewModel will do with it: `On` + subject + a present-tense interaction, as in UI-10 (`OnSaveClick`, `OnBreakToggle`, `OnStartTimeChange(value)`, `OnDiscardConfirm`, `OnNoteChange(text)`), not `SaveSchedule`, `UpdateStartTime` or `ClockIn`. The UI only reports what happened; the ViewModel decides what it means, so the same tap can do different things depending on state without the UI knowing. An intent carries only what the UI has at that moment (the new text, the tapped day). The word "event" is not used on this path: one-off output from the ViewModel to the UI is an effect (`XxxEffect`, ARCH-63).
+**ARCH-102** Input from the UI to a ViewModel is an intent. Each ViewModel takes it through one `fun onIntent(intent: XxxIntent)`, where `XxxIntent` is a `sealed interface` in `XxxUiState.kt` (ARCH-62). Intent members are named after the user interaction the UI saw, never after what the ViewModel will do with it: `On` + subject + a present-tense interaction, as in UI-10 (`OnSaveClick`, `OnBreakToggle`, `OnStartTimeChange(value)`, `OnDiscardConfirm`, `OnNoteChange(text)`), not `SaveSchedule`, `UpdateStartTime` or `ClockIn`. The UI only reports what happened; the ViewModel decides what it means, so the same tap can do different things depending on state without the UI knowing. An intent carries only what the UI has at that moment (the new text, the tapped day). In `onIntent`, every branch of `when (intent)` wraps its body in braces, even a single call: `is TodayIntent.OnClockOutClick -> { clockOut() }`, never `is TodayIntent.OnClockOutClick -> clockOut()`. The word "event" is not used on this path: one-off output from the ViewModel to the UI is an effect (`XxxEffect`, ARCH-63).
 
 **ARCH-70** *(moved)* Now UI-01 in [UI_STANDARDS.md](UI_STANDARDS.md).
 
