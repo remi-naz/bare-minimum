@@ -1,6 +1,6 @@
 # Agents
 
-All instructions for AI agents working on BareMinimum are in [CLAUDE.md](CLAUDE.md). Read it first, then [ARCHITECTURE.md](ARCHITECTURE.md) and [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md). The rules there apply to every agent and tool, whatever it is called.
+All instructions for AI agents working on BareMinimum are in [CLAUDE.md](CLAUDE.md). Read it first, then [ARCHITECTURE.md](ARCHITECTURE.md), [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) and [UI_STANDARDS.md](UI_STANDARDS.md). The rules there apply to every agent and tool, whatever it is called.
 
 These rules are not negotiable:
 

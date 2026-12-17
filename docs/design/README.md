@@ -169,6 +169,10 @@ Each radius is 2 dp rounder than the prototype's (listed under "Shape and spacin
 
 Feature code and shared components never hard-code a radius or `CircleShape`: they read `MaterialTheme.shapes` (including `MaterialTheme.shapes.pill`). `RectangleShape` is fine where a surface must have no corners, such as the full-screen entry editor.
 
+### Spacing
+
+`MaterialTheme.spacing` (`theme/Spacing.kt`, added 2026-12-17) is a 4 dp scale: `extraSmall` 4, `small` 8, `smallIncreased` 12, `medium` 16, `mediumIncreased` 20, `large` 24, `extraLarge` 32, `extraExtraLarge` 48, with the aliases `screenPadding` (20, the prototype's screen padding) and `sectionGap` (16, its gap between blocks). The names follow the M3 Expressive shape scale. What each step is for, and the rules for using it, are in [UI_STANDARDS.md](../../UI_STANDARDS.md) (UI-06, UI-07). The screens still use `dp` literals until they move to the scale.
+
 ### Motion
 
 `MotionScheme.expressive()`, Material's recommended scheme for Expressive.

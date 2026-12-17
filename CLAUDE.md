@@ -6,7 +6,7 @@ Stack: Kotlin Multiplatform (Kotlin 2.5.0) with Compose Multiplatform 1.13 and M
 
 ## How to read the rules
 
-Each rule starts on its own line with a bold ID, for example **AGENT-03**. An ID is the document's prefix, a hyphen and a number padded to at least two digits (`AGENT-03`, `ARCH-05`, `DEV-12`, `ARCH-100`). "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason. IDs are never renumbered or reused; a rule that no longer applies is marked *(retired)* and kept. A new rule takes the next free ID. Rules cite each other by ID.
+Each rule starts on its own line with a bold ID, for example **AGENT-03**. An ID is the document's prefix, a hyphen and a number padded to at least two digits (`AGENT-03`, `ARCH-05`, `DEV-12`, `UI-06`, `ARCH-100`). "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason. IDs are never renumbered or reused; a rule that no longer applies is marked *(retired)* and kept. A new rule takes the next free ID. Rules cite each other by ID.
 
 ## Documents
 
@@ -14,7 +14,8 @@ Each rule starts on its own line with a bold ID, for example **AGENT-03**. An ID
 |---|---|---|
 | [CLAUDE.md](CLAUDE.md) | Entry point for agents: commands, the most broken rules, how agents work here | `AGENT-` |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Stack, modules, layers, DI, navigation, UI foundation, database, platform code, shared helpers | `ARCH-` |
-| [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) | Attribution, git, style, naming, UI, strings, stored data, privacy, dependencies, errors, tests, verification, recipes | `DEV-` |
+| [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) | Attribution, git, style, naming, strings, stored data, privacy, dependencies, errors, tests, verification, recipes | `DEV-` |
+| [UI_STANDARDS.md](UI_STANDARDS.md) | Compose UI: theme, spacing and sizes, composable API, screen structure, top app bars, previews, messages, accessibility | `UI-` |
 | [AGENTS.md](AGENTS.md) | Pointer to this file for other agent tools | none |
 | [docs/01-product-spec.md](docs/01-product-spec.md) | Features F1 to F7, rules and edge cases, milestones, open questions. Source of truth for behaviour | none |
 | [docs/02-architecture.md](docs/02-architecture.md) | Detailed description of modules, convention plugins, each built feature, data flow, testing | none |
@@ -30,7 +31,7 @@ Each rule starts on its own line with a bold ID, for example **AGENT-03**. An ID
 
 1. The developer's direct instruction for the current task.
 2. This file.
-3. [ARCHITECTURE.md](ARCHITECTURE.md) and [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md), then the docs in `docs/`. For behaviour, the product spec wins over the design prototype until a conflict is resolved.
+3. [ARCHITECTURE.md](ARCHITECTURE.md), [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) and [UI_STANDARDS.md](UI_STANDARDS.md), then the docs in `docs/`. For behaviour, the product spec wins over the design prototype until a conflict is resolved.
 
 A one-off instruction applies to that task only; it does not change a rule. If two documents disagree, stop and ask which is right, then fix the wrong one (AGENT-16).
 
@@ -63,7 +64,7 @@ Not in the repository (never commit them, DEV-12, DEV-55):
 6. A ViewModel exposes one `StateFlow` from `toStateFlow`; intermediate flows stay plain and use `mapLatest`; no direct `stateIn` / `shareIn` (ARCH-60, ARCH-61). Repository implementations also use `mapLatest` (ARCH-29).
 7. Any schema change raises the Room version with a migration, a committed schema JSON and a migration test; never a destructive fallback (ARCH-82, DEV-41).
 8. All user-visible text comes from `composeResources` strings (DEV-32).
-9. Feature code uses theme roles only, never raw colours or radii (ARCH-71).
+9. Feature code uses theme roles only, never raw colours, radii or spacing `dp` values (UI-02, UI-06).
 10. Features never depend on each other's impl, or on `core:database` / `core:datastore` (ARCH-11, ARCH-12).
 11. Every declaration, including top-level functions, composables and properties, starts out `internal`; it is public only when used outside its module (DEV-16).
 
@@ -71,7 +72,7 @@ Not in the repository (never commit them, DEV-12, DEV-55):
 
 ### Before you change anything
 
-**AGENT-01** Read this file, then the sections of [ARCHITECTURE.md](ARCHITECTURE.md), [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) and `docs/` that cover the code you will touch.
+**AGENT-01** Read this file, then the sections of [ARCHITECTURE.md](ARCHITECTURE.md), [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md), [UI_STANDARDS.md](UI_STANDARDS.md) and `docs/` that cover the code you will touch.
 
 **AGENT-02** Read the existing code around the change and follow its patterns and names (DEV-19). The closest existing feature is the template: `feature/timer` for a tab screen, `feature/entry` for a pushed screen with arguments, `feature/settings` for a settings row.
 
@@ -117,7 +118,7 @@ Not in the repository (never commit them, DEV-12, DEV-55):
 
 **AGENT-20** Run the tests and builds in DEV-70 (and DEV-71 or DEV-72 when they apply) from the worktree or checkout you changed.
 
-**AGENT-21** Review your own diff against this checklist and fix what fails: attribution (DEV-01); module boundaries (ARCH-10 to ARCH-13); repository shape and validation (ARCH-20 to ARCH-29); visibility (DEV-16); Koin DSL and registration (ARCH-30 to ARCH-35); routes and navigation (ARCH-40 to ARCH-45); time and domain rules (ARCH-50 to ARCH-59); ViewModel and state shape (ARCH-60 to ARCH-68); theme and design (ARCH-70 to ARCH-73); stored data (DEV-38 to DEV-50); privacy (DEV-51 to DEV-55); strings (DEV-32 to DEV-35); previews and accessibility (DEV-24 to DEV-30); tests (DEV-62 to DEV-69); docs (DEV-75, DEV-77).
+**AGENT-21** Review your own diff against this checklist and fix what fails: attribution (DEV-01); module boundaries (ARCH-10 to ARCH-13); repository shape and validation (ARCH-20 to ARCH-29); visibility (DEV-16); Koin DSL and registration (ARCH-30 to ARCH-35); routes and navigation (ARCH-40 to ARCH-45); time and domain rules (ARCH-50 to ARCH-59); ViewModel and state shape (ARCH-60 to ARCH-68); theme, design, spacing and sizes (UI-01 to UI-07); composable API and screen structure (UI-08 to UI-17); stored data (DEV-38 to DEV-50); privacy (DEV-51 to DEV-55); strings (DEV-32 to DEV-35); previews and accessibility (UI-18 to UI-24); tests (DEV-62 to DEV-69); docs (DEV-75, DEV-77).
 
 **AGENT-22** Never delete, skip or weaken tests to make them pass (DEV-67).
 

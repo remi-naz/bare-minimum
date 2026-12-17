@@ -1,13 +1,13 @@
 # BareMinimum development standards
 
-The rules for changing code in BareMinimum: attribution, git, style, naming, UI, resources, stored data, privacy, dependencies, errors, tests and verification, then step-by-step recipes for common changes. Read [CLAUDE.md](CLAUDE.md) first; the architecture rules are in [ARCHITECTURE.md](ARCHITECTURE.md).
+The rules for changing code in BareMinimum: attribution, git, style, naming, resources, stored data, privacy, dependencies, errors, tests and verification, then step-by-step recipes for common changes. Read [CLAUDE.md](CLAUDE.md) first; the architecture rules are in [ARCHITECTURE.md](ARCHITECTURE.md) and the Compose UI rules in [UI_STANDARDS.md](UI_STANDARDS.md).
 
 ## How to read the rules
 
 - Each rule starts on its own line with a bold ID, for example **DEV-12**. `DEV-` IDs are numbered in order through the document. An ID is the document's prefix, a hyphen and a number padded to at least two digits (`AGENT-03`, `ARCH-05`, `DEV-12`, `ARCH-100`).
 - "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason in the change.
 - IDs are never renumbered or reused. A new rule takes the next free number (the highest `DEV-` ID plus one), even if it sits in an earlier section. A rule that no longer applies is marked *(retired)* and kept.
-- Rules cite each other by ID where they overlap. `AGENT-` IDs are in [CLAUDE.md](CLAUDE.md) and `ARCH-` IDs in [ARCHITECTURE.md](ARCHITECTURE.md).
+- Rules cite each other by ID where they overlap. `AGENT-` IDs are in [CLAUDE.md](CLAUDE.md), `ARCH-` IDs in [ARCHITECTURE.md](ARCHITECTURE.md) and `UI-` IDs in [UI_STANDARDS.md](UI_STANDARDS.md).
 
 ## 1. Attribution
 
@@ -98,23 +98,25 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 
 ## 6. UI conventions, previews, messages and accessibility
 
-**DEV-23** Screens follow the shape in ARCH-60 to ARCH-67: a stateless `XxxScreen(uiState, onEvent, modifier)` and a thin route composable that collects with `collectAsStateWithLifecycle()` and handles effects in `LaunchedEffect(viewModel)` with `rememberUpdatedState` for callbacks.
+These rules moved to [UI_STANDARDS.md](UI_STANDARDS.md) on 2026-12-17; their IDs are kept as pointers.
 
-**DEV-24** Every screen has Compose `@Preview`s, wrapped in `BareMinimumTheme`, for each of its states: loading, empty or first launch, normal, dark (`BareMinimumTheme(darkTheme = true)`), and its error, warning or dialog states (see the previews in `EntryEditorScreen.kt` and `TodayScreen.kt`).
+**DEV-23** *(moved)* Now UI-15 in [UI_STANDARDS.md](UI_STANDARDS.md).
 
-**DEV-25** Messages to the user: errors from a failed write show as a snackbar ("Couldn’t save the entry. Try again."), validation problems show inline next to the field in the error colour, warnings in the tertiary colour, and destructive or lossy actions ask first with an `AlertDialog` (discard changes) or offer Undo (delete). Never show raw exception text.
+**DEV-24** *(moved)* Now UI-18 in [UI_STANDARDS.md](UI_STANDARDS.md).
 
-**DEV-26** Touch targets must be at least 48 dp (`heightIn(min = 48.dp)` or larger; rows use 56 dp).
+**DEV-25** *(moved)* Now UI-19 in [UI_STANDARDS.md](UI_STANDARDS.md).
 
-**DEV-27** Durations must have a spoken description in words ("5 hours 48 minutes") through `speakDuration` or `DurationText`.
+**DEV-26** *(moved)* Now UI-20 in [UI_STANDARDS.md](UI_STANDARDS.md).
 
-**DEV-28** The live timer must not announce every tick. Only the status changes on clock in and clock out are a live region (`LiveRegionMode.Polite` on the status pill).
+**DEV-27** *(moved)* Now UI-21 in [UI_STANDARDS.md](UI_STANDARDS.md).
 
-**DEV-29** Colour is never the only signal: pair it with text or an icon ("over", "Target met", "Running").
+**DEV-28** *(moved)* Now UI-22 in [UI_STANDARDS.md](UI_STANDARDS.md).
 
-**DEV-30** Decorative icons have `contentDescription = null`; icons that are the only label of a control have a description from string resources. Merge related text for screen readers with `semantics(mergeDescendants = true)` where a row reads as one item.
+**DEV-29** *(moved)* Now UI-23 in [UI_STANDARDS.md](UI_STANDARDS.md).
 
-**DEV-31** Use the theme for colour and shape (ARCH-71). Spacing uses the existing values (20 dp screen padding, 16 dp between sections, `MaxContentWidth` 600 dp for content on wide windows) rather than new ones.
+**DEV-30** *(moved)* Now UI-24 in [UI_STANDARDS.md](UI_STANDARDS.md).
+
+**DEV-31** *(moved)* Now UI-02 (colour and shape), UI-06 and UI-07 (spacing and sizes) in [UI_STANDARDS.md](UI_STANDARDS.md).
 
 ## 7. Strings, resources, icons and formatting
 
@@ -229,7 +231,7 @@ Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` 
 
 ## 14. These documents
 
-**DEV-74** Every code change must follow every rule in [CLAUDE.md](CLAUDE.md), [ARCHITECTURE.md](ARCHITECTURE.md), this document and the product docs in [docs/](docs/README.md). The product spec ([docs/01-product-spec.md](docs/01-product-spec.md)) is the source of truth for behaviour; it wins over the design prototype until a conflict is resolved.
+**DEV-74** Every code change must follow every rule in [CLAUDE.md](CLAUDE.md), [ARCHITECTURE.md](ARCHITECTURE.md), this document, [UI_STANDARDS.md](UI_STANDARDS.md) and the product docs in [docs/](docs/README.md). The product spec ([docs/01-product-spec.md](docs/01-product-spec.md)) is the source of truth for behaviour; it wins over the design prototype until a conflict is resolved.
 
 **DEV-75** If a change makes any doc wrong or incomplete (including `docs/01` to `docs/05`, `docs/design/README.md`, `docs/privacy/index.html` and `README.md`), update the doc in the same branch.
 
@@ -239,7 +241,7 @@ Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` 
 
 **DEV-78** Write the docs in plain, simple English. Describe what is true in the code, not plans; mark planned work as such ("Milestone 2"). New rules take the next free ID of their document (or of their `ARCH-` block) and follow the format at the top of each document.
 
-**DEV-79** Keep [CLAUDE.md](CLAUDE.md) short: it is the entry point and points to the other documents. Detailed rules belong in [ARCHITECTURE.md](ARCHITECTURE.md) and this document; feature descriptions in [docs/](docs/README.md).
+**DEV-79** Keep [CLAUDE.md](CLAUDE.md) short: it is the entry point and points to the other documents. Detailed rules belong in [ARCHITECTURE.md](ARCHITECTURE.md), this document and [UI_STANDARDS.md](UI_STANDARDS.md); feature descriptions in [docs/](docs/README.md).
 
 **DEV-80** A decision that changes the stack, the module layout, stored data, navigation, or a rule's reason gets a decision record in [docs/adr/](docs/adr/README.md), numbered in order, written with the developer's approval like any doc change (DEV-77). Never rewrite an accepted record: write a new one that supersedes it and change only the old one's status line.
 
@@ -251,11 +253,11 @@ Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` 
 
 1. Read the feature's section in [docs/04-screens.md](docs/04-screens.md) and the spec (DEV-74).
 2. Add the route key `XxxRoute` to the feature's api module and register it in `xxxNavKeys()` (ARCH-40, ARCH-41, DEV-50).
-3. In the impl module, create `<screen>/XxxUiState.kt` (state, events, effects), `XxxViewModel.kt` and `XxxScreen.kt` with the route composable and the stateless screen (ARCH-60 to ARCH-67, DEV-19, DEV-23).
+3. In the impl module, create `<screen>/XxxUiState.kt` (state, events, effects), `XxxViewModel.kt` and `XxxScreen.kt` with the route composable and the stateless screen (ARCH-60 to ARCH-67, DEV-19, UI-15); split long screens into private sections that take only what they use (UI-16), and give a top app bar a scroll behaviour (UI-17).
 4. Add `viewModelOf(::XxxViewModel)` to the feature's Koin module (ARCH-30, DEV-21).
 5. Add `entry<XxxRoute> { ... }` to the feature's `xxxEntries(...)`, with callbacks for any navigation, and pass the callbacks from `BareMinimumApp` (ARCH-42, ARCH-43).
-6. Put all text in the module's `strings.xml` with the feature prefix (DEV-32, DEV-33); use theme roles and shared components (ARCH-71, ARCH-73).
-7. Add previews for every state (DEV-24) and check accessibility (DEV-26 to DEV-30).
+6. Put all text in the module's `strings.xml` with the feature prefix (DEV-32, DEV-33); use theme roles, `MaterialTheme.spacing` and shared components (UI-02, UI-04, UI-06, UI-07), and follow the composable API rules (UI-08 to UI-14).
+7. Add previews for every state (UI-18) and check accessibility (UI-20 to UI-24).
 8. Test the ViewModel with fakes (DEV-65), run DEV-70, update [docs/04-screens.md](docs/04-screens.md) and [docs/02-architecture.md](docs/02-architecture.md) (DEV-75, DEV-77).
 
 ### Add a feature module (new tab or new pushed screen area)
@@ -309,6 +311,6 @@ Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` 
 
 ### Add a shared component
 
-1. Check the design reference ([docs/design/README.md](docs/design/README.md)); do not redesign (ARCH-72).
-2. Add it to `core:designsystem` `component` with theme roles only (ARCH-71), its strings in the design system's `strings.xml`, a KDoc, previews (DEV-24) and accessibility (DEV-26 to DEV-30).
+1. Check the design reference ([docs/design/README.md](docs/design/README.md)); do not redesign (UI-03).
+2. Add it to `core:designsystem` `component` with theme roles and spacing only (UI-02, UI-06), a `modifier` as its first optional parameter (UI-08), its strings in the design system's `strings.xml`, a KDoc, previews (UI-18) and accessibility (UI-20 to UI-24).
 3. List it under "Shared components" in [docs/04-screens.md](docs/04-screens.md).
