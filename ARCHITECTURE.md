@@ -98,7 +98,7 @@ Inside a feature impl module (`feature/<name>/impl/src/commonMain/kotlin/dev/rid
 ```
 di/XxxModule.kt                 val xxxModule = module { viewModelOf(::XxxViewModel) }
 navigation/XxxEntry.kt          fun EntryProviderScope<NavKey>.xxxEntries(callbacks...)
-<screen>/XxxUiState.kt          XxxUiState, XxxEvent, XxxEffect, UI models (XxxUi)
+<screen>/XxxUiState.kt          XxxUiState, XxxIntent, XxxEffect, UI models (XxxUi)
 <screen>/XxxViewModel.kt        internal class XxxViewModel
 <screen>/XxxScreen.kt           XxxRoute (thin, gets the ViewModel), XxxScreen (stateless), previews
 ui/                             feature-local formatting helpers (DateFormats.kt, DayNames.kt)
@@ -128,7 +128,7 @@ Screen folders today: `timer/impl/today`, `timesheet/impl/history`, `settings/im
 ## Data layer
 
 ```
-Composable screen  --Event-->  ViewModel  --suspend call-->  Repository (core:domain interface)
+Composable screen  --Intent--> ViewModel  --suspend call-->  Repository (core:domain interface)
        ^                           |                                 |  core:data Offline* implementation
        |                           |                                 v
        '---- StateFlow<UiState> ---'<----------- Flow<Model> ---- Room DAO / SettingsDataSource
@@ -241,7 +241,7 @@ Routes today: `TimerRoute`, `TimesheetRoute`, `CalendarRoute`, `SettingsRoute`, 
 
 ## Presentation layer
 
-Every screen has: a stateless `XxxScreen(uiState, onEvent, modifier)`, a thin `XxxRoute` composable that gets the ViewModel with `koinViewModel()`, collects `uiState` with `collectAsStateWithLifecycle()` and handles effects in a `LaunchedEffect(viewModel)`, and one `internal class XxxViewModel : ViewModel()`.
+Every screen has: a stateless `XxxScreen(uiState, onIntent, modifier)`, a thin `XxxRoute` composable that gets the ViewModel with `koinViewModel()`, collects `uiState` with `collectAsStateWithLifecycle()` and handles effects in a `LaunchedEffect(viewModel)`, and one `internal class XxxViewModel : ViewModel()`.
 
 ```kotlin
 val uiState: StateFlow<TodayUiState> = combine(now, running, schedules, week, local, ::buildState)
@@ -250,16 +250,21 @@ val uiState: StateFlow<TodayUiState> = combine(now, running, schedules, week, lo
 private val effectChannel = Channel<TodayEffect>(Channel.BUFFERED)
 val effects: Flow<TodayEffect> = effectChannel.receiveAsFlow()
 
-fun onEvent(event: TodayEvent) { when (event) { ... } }
+fun onIntent(intent: TodayIntent) {
+    when (intent) {
+        is TodayIntent.OnClockOutClick -> { clockOut() }
+        ...
+    }
+}
 ```
 
-**ARCH-60** One ViewModel per screen, exposing exactly one immutable `val uiState: StateFlow<XxxUiState>` built with `toStateFlow(viewModelScope, initial)` from `core:common` (`flow/FlowSharing.kt`, default `WhileSubscribed(5_000)`), one `fun onEvent(event: XxxEvent)`, and, when needed, `val effects: Flow<XxxEffect>`.
+**ARCH-60** One ViewModel per screen, exposing exactly one immutable `val uiState: StateFlow<XxxUiState>` built with `toStateFlow(viewModelScope, initial)` from `core:common` (`flow/FlowSharing.kt`, default `WhileSubscribed(5_000)`), one `fun onIntent(intent: XxxIntent)` (ARCH-102), and, when needed, `val effects: Flow<XxxEffect>`.
 
 **ARCH-61** Intermediate flows inside a ViewModel stay plain cold `Flow`s, transformed with `mapLatest` (not `map`), except event streams where a slow collector must not drop values (the Undo messages in `EntryUndoViewModel` use `map`). Only a flow that several others read and that must not run twice (the running entry and the clock ticker in `TodayViewModel` and `TimesheetViewModel`) is shared with `toSharedFlow(viewModelScope)`. Never call `stateIn` or `shareIn` with `SharingStarted` directly in a ViewModel, and never expose a `SharedFlow` or `MutableStateFlow`.
 
-**ARCH-62** UI state must be an immutable `data class XxxUiState` with defaults that describe the loading state (`isLoading = true`), derived values as `get()` properties (`canSave`), and UI models named `XxxUi`. Events and effects are `sealed interface XxxEvent` / `XxxEffect` with `data object` and `data class` members, all in `XxxUiState.kt`. Feature UI types are `internal`.
+**ARCH-62** UI state must be an immutable `data class XxxUiState` with defaults that describe the loading state (`isLoading = true`), derived values as `get()` properties (`canSave`), and UI models named `XxxUi`. Intents and effects are `sealed interface XxxIntent` / `XxxEffect` with `data object` and `data class` members, all in `XxxUiState.kt`. Feature UI types are `internal`.
 
-**ARCH-63** One-off effects (navigate, close, show a snackbar) must go through a `Channel<XxxEffect>(Channel.BUFFERED)` exposed as `receiveAsFlow()`, sent with `trySend` from `onEvent` or `send` inside a coroutine. Never model them as state flags that the UI resets.
+**ARCH-63** One-off effects (navigate, close, show a snackbar) must go through a `Channel<XxxEffect>(Channel.BUFFERED)` exposed as `receiveAsFlow()`, sent with `trySend` from `onIntent` or `send` inside a coroutine. Never model them as state flags that the UI resets.
 
 **ARCH-64** ViewModels must not hold Compose types, `Context`, platform objects, `Navigator`, string resources, formatted text or anything from another screen. They hold domain models, repository interfaces, `TimeProvider` and private `MutableStateFlow`s for local state (drafts, dialogs, busy flags). Formatting to text happens in composables from string resources.
 
@@ -267,13 +272,15 @@ fun onEvent(event: TodayEvent) { when (event) { ... } }
 
 **ARCH-66** Saved state: navigation state survives process death through serializable route keys; ViewModel state does not and is rebuilt from repositories. Transient UI-only state (which picker is open) may live in the screen with `remember`; anything the ViewModel needs for its logic lives in the ViewModel. Never put drafts in `rememberSaveable` and the ViewModel at the same time.
 
-**ARCH-67** No business logic in composables. A composable may only lay out state, format it for display and forward events.
+**ARCH-67** No business logic in composables. A composable may only lay out state, format it for display and forward intents (ARCH-102).
 
 **ARCH-68** Live values (running timers, the date rolling over at midnight) must come from `TimeProvider.ticker(period)` and be recomputed from stored instants on each tick (Today and Timesheet tick every second while an entry runs and every minute otherwise). Nothing counts in memory.
 
 ## UI foundation
 
 The theme (`BareMinimumTheme`, colours, shapes, `MaterialTheme.extendedColors`, the spacing scale `MaterialTheme.spacing`) and the rules for writing Compose UI are in [UI_STANDARDS.md](UI_STANDARDS.md). The rules that were here moved there on 2026-12-17; their IDs are kept as pointers.
+
+**ARCH-102** Input from the UI to a ViewModel is an intent. Each ViewModel takes it through one `fun onIntent(intent: XxxIntent)`, where `XxxIntent` is a `sealed interface` in `XxxUiState.kt` (ARCH-62). Intent members are named after the user interaction the UI saw, never after what the ViewModel will do with it: `On` + subject + a present-tense interaction, as in UI-10 (`OnSaveClick`, `OnBreakToggle`, `OnStartTimeChange(value)`, `OnDiscardConfirm`, `OnNoteChange(text)`), not `SaveSchedule`, `UpdateStartTime` or `ClockIn`. The UI only reports what happened; the ViewModel decides what it means, so the same tap can do different things depending on state without the UI knowing. An intent carries only what the UI has at that moment (the new text, the tapped day). In `onIntent`, every branch of `when (intent)` wraps its body in braces, even a single call: `is TodayIntent.OnClockOutClick -> { clockOut() }`, never `is TodayIntent.OnClockOutClick -> clockOut()`. The word "event" is not used on this path: one-off output from the ViewModel to the UI is an effect (`XxxEffect`, ARCH-63).
 
 **ARCH-70** *(moved)* Now UI-01 in [UI_STANDARDS.md](UI_STANDARDS.md).
 
@@ -363,3 +370,4 @@ These are true on `main` today and are called out so nobody builds on them by ac
 - Test fakes are copied into each feature's `commonTest` (ARCH-101 has the same pattern for formatters).
 - There is no CI for builds or tests; the only workflow deploys the privacy page.
 - `TimeEntryDao` and `WorkScheduleDao` in `core:database` are `abstract class`es with `@Transaction open suspend fun` transactions, against ARCH-87. Converting them changes no schema or stored data.
+- Every ViewModel, screen, preview and test still uses `onEvent` and `XxxEvent`, with members named after the action (`ClockIn`, `SetStart`, `Save`) instead of the interaction. Renaming them to `onIntent` / `XxxIntent` with interaction names is pending (ARCH-102). [docs/02-architecture.md](docs/02-architecture.md) and [docs/04-screens.md](docs/04-screens.md) describe the code as it is until then.

@@ -47,7 +47,7 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 
 **DEV-14** Prefer immutable data: `val`, `data class` with `copy`, read-only `List`/`Map`/`Set`. Mutable state lives only in private `MutableStateFlow`s inside ViewModels (ARCH-64).
 
-**DEV-15** Use `sealed interface` for events, effects and problem types, and `data object` for members without fields. Use exhaustive `when` without an `else` branch on sealed types and enums, so a new member is a compile error.
+**DEV-15** Use `sealed interface` for intents, effects and problem types, and `data object` for members without fields. Use exhaustive `when` without an `else` branch on sealed types and enums, so a new member is a compile error.
 
 **DEV-16** Every declaration starts out `internal` (or `private`): classes, objects, interfaces, top-level and extension functions, composables, properties, constants, typealiases, Koin module `val`s, `expect`/`actual` pairs and test classes. Make a declaration public only when something outside its module uses it: another Gradle module (domain interfaces, models and exceptions, rules in `core.domain.calc` that features call, route keys and `xxxNavKeys()`, `xxxEntries(...)`, Koin modules other modules include, DAOs, entities and the database used by `core:data`, theme and shared components used by features, `App()` used by `androidApp`); Swift through the exported framework (`MainViewController`); the Android manifest or platform reflection (`BareMinimumApplication`, `MainActivity`); or Gradle (convention plugin classes registered in `build-logic`'s `gradlePlugin { }`). When a declaration becomes used outside its module, make it public in the same change; when its last outside use goes, make it `internal` again. A public declaration may stay public when its signature exposes it to another module (an entity in the type of a public DAO method or relation, a model returned by a public function). Test source sets of the same module can see `internal` declarations, so tests are no reason to make anything public. An `expect` and its `actual`s have the same visibility. A public function or property must not expose an `internal` type; make it `internal` too.
 
@@ -78,9 +78,9 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 | Route registration | `fun PolymorphicModuleBuilder<NavKey>.xxxNavKeys()` | `feature.<name>.api` |
 | Entry provider | `fun EntryProviderScope<NavKey>.xxxEntries(...)` in `XxxEntry.kt` | `feature.<name>.impl.navigation` |
 | ViewModel | `internal class XxxViewModel` | `feature.<name>.impl.<screen>` |
-| UI state, events, effects | `XxxUiState`, `XxxEvent`, `XxxEffect` in `XxxUiState.kt` | `feature.<name>.impl.<screen>` |
+| UI state, intents, effects | `XxxUiState`, `XxxIntent`, `XxxEffect` in `XxxUiState.kt`; intent members per ARCH-102 | `feature.<name>.impl.<screen>` |
 | UI model | `XxxUi` (`TodayEntryUi`, `OverlapUi`, `DayBarUi`) | `feature.<name>.impl.<screen>` |
-| Stateless screen | `internal fun XxxScreen(uiState, onEvent, modifier)` in `XxxScreen.kt` | `feature.<name>.impl.<screen>` |
+| Stateless screen | `internal fun XxxScreen(uiState, onIntent, modifier)` in `XxxScreen.kt` | `feature.<name>.impl.<screen>` |
 | Route composable | `internal fun XxxRoute(...)` (`TodayRoute`, `SettingsHomeRoute`, `ScheduleEditorRoute`, `TimesheetHistoryRoute`); `XxxDestination` when `XxxRoute` would clash with a route key (`EntryEditorDestination`) | same file as the screen |
 | Preview | `private fun XxxScreenStatePreview()` | same file as the screen |
 | Shared composable | `PascalCase` noun (`DurationText`, `ProgressMeter`) | `core.designsystem.component` |
@@ -253,7 +253,7 @@ Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` 
 
 1. Read the feature's section in [docs/04-screens.md](docs/04-screens.md) and the spec (DEV-74).
 2. Add the route key `XxxRoute` to the feature's api module and register it in `xxxNavKeys()` (ARCH-40, ARCH-41, DEV-50).
-3. In the impl module, create `<screen>/XxxUiState.kt` (state, events, effects), `XxxViewModel.kt` and `XxxScreen.kt` with the route composable and the stateless screen (ARCH-60 to ARCH-67, DEV-19, UI-15); split long screens into private sections that take only what they use (UI-16), and give a top app bar a scroll behaviour (UI-17).
+3. In the impl module, create `<screen>/XxxUiState.kt` (state, intents, effects), `XxxViewModel.kt` and `XxxScreen.kt` with the route composable and the stateless screen (ARCH-60 to ARCH-68, ARCH-102, DEV-19, UI-15); split long screens into private sections that take only what they use (UI-16), and give a top app bar a scroll behaviour (UI-17).
 4. Add `viewModelOf(::XxxViewModel)` to the feature's Koin module (ARCH-30, DEV-21).
 5. Add `entry<XxxRoute> { ... }` to the feature's `xxxEntries(...)`, with callbacks for any navigation, and pass the callbacks from `BareMinimumApp` (ARCH-42, ARCH-43).
 6. Put all text in the module's `strings.xml` with the feature prefix (DEV-32, DEV-33); use theme roles, `MaterialTheme.spacing` and shared components (UI-02, UI-04, UI-06, UI-07), and follow the composable API rules (UI-08 to UI-14).
@@ -291,7 +291,7 @@ Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` 
 1. Add a key to `SettingsDataSource.Keys` with a new `snake_case` name (DEV-49), a field with a default in `UserSettings`, the read in `toUserSettings()` with a fallback for invalid values, and a setter.
 2. Add the setter to `SettingsRepository` and `OfflineSettingsRepository`, rejecting invalid values (ARCH-23, ARCH-85, ARCH-86).
 3. Add a case to `SettingsDataSourceTest` (DEV-64) and update the fakes in each feature's `commonTest` that implement `SettingsRepository`.
-4. Show it on the Settings screen through `SettingsViewModel` and `SettingsEvent`, with strings prefixed `settings_` (DEV-33), catching write failures (ARCH-65).
+4. Show it on the Settings screen through `SettingsViewModel` and `SettingsIntent` (ARCH-102), with strings prefixed `settings_` (DEV-33), catching write failures (ARCH-65).
 5. Update the preferences table in [docs/03-data-model.md](docs/03-data-model.md) and the Settings section of [docs/04-screens.md](docs/04-screens.md).
 
 ### Add a string
