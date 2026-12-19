@@ -2,15 +2,16 @@ package dev.ridill.bareminimum.feature.settings.impl.schedule
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,7 +22,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,6 +49,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -68,7 +69,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
@@ -97,16 +97,12 @@ import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_copy_summary_no_break
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_copy_title
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_day_off
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_discard
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_discard_text
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_discard_title
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_effective_from
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_effective_from_description
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_error_break_too_long
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_error_end_before_start
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_error_negative_break
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_expected_every_week
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_keep_editing
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_legend_break
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_legend_working
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_save
@@ -159,7 +155,7 @@ internal fun ScheduleEditorRoute(
     // System back asks before dropping unsaved changes, like the back arrow.
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = uiState.hasChanges,
+        isBackEnabled = true,
         onBackCompleted = { viewModel.onEvent(ScheduleEvent.Back) },
     )
     ScheduleScreen(
@@ -202,7 +198,7 @@ internal fun ScheduleScreen(
                 actions = {
                     TextButton(
                         onClick = { onEvent(ScheduleEvent.Save) },
-                        enabled = uiState.canSave,
+//                        enabled = uiState.canSave,
                         modifier = Modifier.padding(end = 8.dp),
                     ) {
                         Text(stringResource(Res.string.schedule_save))
@@ -227,23 +223,23 @@ internal fun ScheduleScreen(
         }
     }
 
-    if (uiState.showDiscardDialog) {
-        AlertDialog(
-            onDismissRequest = { onEvent(ScheduleEvent.DismissDiscard) },
-            title = { Text(stringResource(Res.string.schedule_discard_title)) },
-            text = { Text(stringResource(Res.string.schedule_discard_text)) },
-            confirmButton = {
-                TextButton(onClick = { onEvent(ScheduleEvent.ConfirmDiscard) }) {
-                    Text(stringResource(Res.string.schedule_discard))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { onEvent(ScheduleEvent.DismissDiscard) }) {
-                    Text(stringResource(Res.string.schedule_keep_editing))
-                }
-            },
-        )
-    }
+//    if (uiState.showDiscardDialog) {
+//        AlertDialog(
+//            onDismissRequest = { onEvent(ScheduleEvent.DismissDiscard) },
+//            title = { Text(stringResource(Res.string.schedule_discard_title)) },
+//            text = { Text(stringResource(Res.string.schedule_discard_text)) },
+//            confirmButton = {
+//                TextButton(onClick = { onEvent(ScheduleEvent.ConfirmDiscard) }) {
+//                    Text(stringResource(Res.string.schedule_discard))
+//                }
+//            },
+//            dismissButton = {
+//                TextButton(onClick = { onEvent(ScheduleEvent.DismissDiscard) }) {
+//                    Text(stringResource(Res.string.schedule_keep_editing))
+//                }
+//            },
+//        )
+//    }
 }
 
 /** Which value of the open day is being edited in a dialog. Transient UI state, not kept in the ViewModel. */
@@ -268,7 +264,7 @@ private fun ScheduleContent(
         WeekCard(
             effectiveFromDate = uiState.effectiveFrom,
             weeklyTotalDuration = uiState.weekTotal,
-            workingDays = uiState.workingDaysSelection,
+            workingDays = uiState.workingDaySelection,
             onWorkingDayToggle = { day, checked ->
                 onEvent(
                     ScheduleEvent.OnWorkingDayToggle(day, checked)
@@ -279,8 +275,9 @@ private fun ScheduleContent(
         )
 
         TimelineCard(
-            uiState = uiState,
-            onEvent = onEvent
+            workingDaySelection = uiState.workingDaySelection,
+            dayTimings = uiState.dayTiming,
+            range = uiState.dayTimingRange,
         )
         Text(
             text = stringResource(Res.string.schedule_tap_hint),
@@ -343,7 +340,7 @@ private fun ScheduleContent(
 //        }
 //    }
 
-    uiState.copyDialog?.let { dialog -> CopyDaysDialog(dialog = dialog, onEvent = onEvent) }
+//    uiState.copyDialog?.let { dialog -> CopyDaysDialog(dialog = dialog, onEvent = onEvent) }
 }
 
 /** The week's expected total, the working-day count and toggles, and when the changes apply. */
@@ -543,8 +540,9 @@ private fun connectedShapes(
 /** One bar per day on a shared hour scale, with the day's expected time. Tapping a day opens its sheet. */
 @Composable
 private fun TimelineCard(
-    uiState: ScheduleUiState,
-    onEvent: (ScheduleEvent) -> Unit,
+    workingDaySelection: Set<DayOfWeek>,
+    dayTimings: Map<DayOfWeek, DayTiming>,
+    range: TimelineRange,
 ) {
     Surface(
         modifier = Modifier
@@ -558,14 +556,15 @@ private fun TimelineCard(
         ) {
             Row(modifier = Modifier.padding(horizontal = RowPadding)) {
                 Spacer(Modifier.width(DayLabelWidth + RowGap))
-                HourLabels(range = uiState.timeline, modifier = Modifier.weight(1f))
+//                HourLabels(range = uiState.timeline, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(RowGap + TotalWidth))
             }
-            uiState.days.forEach { day ->
+            dayTimings.forEach { [day, timing] ->
                 TimelineRow(
                     day = day,
-                    range = uiState.timeline,
-                    isSelected = false,
+                    timing = timing,
+                    range = range,
+                    isWorking = day in workingDaySelection,
                     onClick = {},
                 )
             }
@@ -614,12 +613,13 @@ private fun HourLabels(range: TimelineRange, modifier: Modifier = Modifier) {
 
 @Composable
 private fun TimelineRow(
-    day: DayTiming,
+    day: DayOfWeek,
+    timing: DayTiming,
     range: TimelineRange,
-    isSelected: Boolean,
+    isWorking: Boolean,
     onClick: () -> Unit,
 ) {
-//    val name = dayName(day.dayOfWeek)
+//    val name = dayName(day)
 //    val description = when {
 //        day.problems.isNotEmpty() -> stringResource(
 //            Res.string.schedule_row_description_problem,
@@ -635,35 +635,31 @@ private fun TimelineRow(
 //            speakDuration(day.expected),
 //        )
 //    }
-//    Row(
-//        modifier = Modifier
-//            .fillMaxWidth()
-//            .heightIn(min = 48.dp)
-//            .background(
-//                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-//                shape = MaterialTheme.shapes.pill,
-//            )
-//            .clip(MaterialTheme.shapes.pill)
-//            .clickable(onClick = onClick)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(MaterialTheme.shapes.pill)
+            .clickable(onClick = onClick)
 //            .clearAndSetSemantics { contentDescription = description }
-//            .padding(horizontal = RowPadding),
-//        verticalAlignment = Alignment.CenterVertically,
-//        horizontalArrangement = Arrangement.spacedBy(RowGap),
-//    ) {
-//        Text(
-//            text = shortDayName(day.dayOfWeek),
-//            modifier = Modifier.width(DayLabelWidth),
-//            style = MaterialTheme.typography.titleSmall,
-//            color = MaterialTheme.colorScheme.onSurface,
-//        )
-//        DayTrack(
-//            startTime = day.start,
-//            endTime = day.end,
-//            isWorking = day.isWorking,
-//            range = range,
-//            modifier = Modifier
-//                .weight(1f)
-//        )
+            .padding(horizontal = RowPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RowGap),
+    ) {
+        Text(
+            text = shortDayName(day),
+            modifier = Modifier.width(DayLabelWidth),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        DayTrack(
+            startTime = timing.start,
+            endTime = timing.end,
+            isWorking = isWorking,
+            range = range,
+            modifier = Modifier
+                .weight(1f)
+        )
 //        Text(
 //            text = when {
 //                day.problems.isNotEmpty() -> stringResource(Res.string.schedule_check_hours)
@@ -682,7 +678,7 @@ private fun TimelineRow(
 //            textAlign = TextAlign.End,
 //            maxLines = 1,
 //        )
-//    }
+    }
 }
 
 /**
@@ -754,7 +750,7 @@ private fun DayTrack(
 
     Box(
         modifier = modifier
-            .height(TrackHeight)
+            .defaultMinSize(minHeight = TrackHeight)
             .then(if (isWorking) workingDayDrawModifier else dayOffDrawModifier)
     )
 }
@@ -1102,7 +1098,6 @@ private fun BreakDialog(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TimePickerDialog(
     title: String,
@@ -1186,93 +1181,93 @@ private val DefaultState = ScheduleUiState(
 //    hasChanges = true,
 //)
 
-@Preview
-@Composable
-private fun ScheduleScreenLoadingPreview() {
-    BareMinimumTheme { ScheduleScreen(uiState = ScheduleUiState(), onEvent = {}) }
-}
-
-@Preview
-@Composable
-private fun ScheduleScreenDefaultPreview() {
-    BareMinimumTheme { ScheduleScreen(uiState = DefaultState, onEvent = {}) }
-}
-
-@Preview
-@Composable
-private fun ScheduleScreenNoWorkingDaysPreview() {
-    BareMinimumTheme {
-        ScheduleScreen(
-            uiState = DefaultState.copy(
-                days = DefaultState.days.map {
-                    it.copy(
-//                        isWorking = false,
-                        expected = Duration.ZERO
-                    )
-                },
-                weekTotal = Duration.ZERO,
-                hasChanges = true,
-            ),
-            onEvent = {},
-        )
-    }
-}
-
-@Preview
-@Composable
-private fun ScheduleScreenEditedPreview() {
-//    BareMinimumTheme { ScheduleScreen(uiState = EditedState, onEvent = {}) }
-}
-
-@Preview
-@Composable
-private fun ScheduleScreenDaySelectedPreview() {
-    BareMinimumTheme {
-        ScheduleScreen(uiState = DefaultState.copy(selectedDay = DayOfWeek.WEDNESDAY), onEvent = {})
-    }
-}
-
-@Preview
-@Composable
-private fun ScheduleScreenProblemPreview() {
-    BareMinimumTheme {
-//        ScheduleScreen(uiState = EditedState.copy(selectedDay = DayOfWeek.WEDNESDAY), onEvent = {})
-    }
-}
-
-@Preview
-@Composable
-private fun ScheduleScreenCopyPreview() {
-    BareMinimumTheme {
-        ScheduleScreen(
-            uiState = DefaultState.copy(
-                selectedDay = DayOfWeek.WEDNESDAY,
-                copyDialog = CopyDialogUi(
-                    source = DayOfWeek.WEDNESDAY,
-                    start = LocalTime(9, 0),
-                    end = LocalTime(17, 0),
-                    breakMinutes = 30,
-                    targets = DayOfWeek.entries - DayOfWeek.WEDNESDAY,
-                    selected = setOf(DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
-                ),
-            ),
-            onEvent = {},
-        )
-    }
-}
-
-@Preview
-@Composable
-private fun ScheduleScreenDarkPreview() {
-    BareMinimumTheme(darkTheme = true) { ScheduleScreen(uiState = DefaultState, onEvent = {}) }
-}
-
-@Preview
-@Composable
-private fun ScheduleScreenDiscardPreview() {
-    BareMinimumTheme {
+//@Preview
+//@Composable
+//private fun ScheduleScreenLoadingPreview() {
+//    BareMinimumTheme { ScheduleScreen(uiState = ScheduleUiState(), onEvent = {}) }
+//}
+//
+//@Preview
+//@Composable
+//private fun ScheduleScreenDefaultPreview() {
+//    BareMinimumTheme { ScheduleScreen(uiState = DefaultState, onEvent = {}) }
+//}
+//
+//@Preview
+//@Composable
+//private fun ScheduleScreenNoWorkingDaysPreview() {
+//    BareMinimumTheme {
 //        ScheduleScreen(
-//            uiState = EditedState.copy(showDiscardDialog = true),
-//            onEvent = {})
-    }
-}
+//            uiState = DefaultState.copy(
+//                days = DefaultState.days.map {
+//                    it.copy(
+////                        isWorking = false,
+//                        expected = Duration.ZERO
+//                    )
+//                },
+//                weekTotal = Duration.ZERO,
+//                hasChanges = true,
+//            ),
+//            onEvent = {},
+//        )
+//    }
+//}
+//
+//@Preview
+//@Composable
+//private fun ScheduleScreenEditedPreview() {
+////    BareMinimumTheme { ScheduleScreen(uiState = EditedState, onEvent = {}) }
+//}
+//
+//@Preview
+//@Composable
+//private fun ScheduleScreenDaySelectedPreview() {
+//    BareMinimumTheme {
+//        ScheduleScreen(uiState = DefaultState.copy(selectedDay = DayOfWeek.WEDNESDAY), onEvent = {})
+//    }
+//}
+//
+//@Preview
+//@Composable
+//private fun ScheduleScreenProblemPreview() {
+//    BareMinimumTheme {
+////        ScheduleScreen(uiState = EditedState.copy(selectedDay = DayOfWeek.WEDNESDAY), onEvent = {})
+//    }
+//}
+//
+//@Preview
+//@Composable
+//private fun ScheduleScreenCopyPreview() {
+//    BareMinimumTheme {
+//        ScheduleScreen(
+//            uiState = DefaultState.copy(
+//                selectedDay = DayOfWeek.WEDNESDAY,
+//                copyDialog = CopyDialogUi(
+//                    source = DayOfWeek.WEDNESDAY,
+//                    start = LocalTime(9, 0),
+//                    end = LocalTime(17, 0),
+//                    breakMinutes = 30,
+//                    targets = DayOfWeek.entries - DayOfWeek.WEDNESDAY,
+//                    selected = setOf(DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
+//                ),
+//            ),
+//            onEvent = {},
+//        )
+//    }
+//}
+//
+//@Preview
+//@Composable
+//private fun ScheduleScreenDarkPreview() {
+//    BareMinimumTheme(darkTheme = true) { ScheduleScreen(uiState = DefaultState, onEvent = {}) }
+//}
+//
+//@Preview
+//@Composable
+//private fun ScheduleScreenDiscardPreview() {
+//    BareMinimumTheme {
+////        ScheduleScreen(
+////            uiState = EditedState.copy(showDiscardDialog = true),
+////            onEvent = {})
+//    }
+//}

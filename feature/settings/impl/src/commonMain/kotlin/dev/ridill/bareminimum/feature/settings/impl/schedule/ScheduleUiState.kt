@@ -1,66 +1,24 @@
 package dev.ridill.bareminimum.feature.settings.impl.schedule
 
-import dev.ridill.bareminimum.core.domain.calc.WorkDayProblem
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.time.Duration
 
-/** Everything the schedule editor shows. Built by [ScheduleViewModel]. */
 internal data class ScheduleUiState(
     val isLoading: Boolean = true,
-    /** The first day the edited schedule counts for (`scheduleEditEffectiveFrom`). */
     val effectiveFrom: LocalDate? = null,
-    /** Sum of every row's expected time. */
     val weekTotal: Duration = Duration.ZERO,
-    val workingDaysSelection: Set<DayOfWeek> = emptySet(),
-    /** Seven rows, ordered from the user's week start. */
-    val days: List<DayTiming> = emptyList(),
-    /** The hours the week timeline spans. Always covers 06 to 22 and every working day. */
-    val timeline: TimelineRange = TimelineRange.Default,
-    /** The rows differ from the schedule in force today. */
-    val hasChanges: Boolean = false,
-    val isSaving: Boolean = false,
-    /** Back was pressed with unsaved changes. */
-    val showDiscardDialog: Boolean = false,
-    /** The day whose sheet is open, or null when no day is selected. */
-    val selectedDay: DayOfWeek? = null,
-    /** The "Copy to" dialog, or null when it is closed. */
-    val copyDialog: CopyDialogUi? = null,
-) {
-    /** Save is enabled when something changed, nothing is invalid and no save is running. */
-    val canSave: Boolean
-        get() = hasChanges && !isSaving && days.none { it.problems.isNotEmpty() }
+    val workingDaySelection: Set<DayOfWeek> = emptySet(),
+    val dayTiming: Map<DayOfWeek, DayTiming> = emptyMap(),
+    val dayTimingRange: TimelineRange = TimelineRange.Default,
+)
 
-    /** The row of [selectedDay], when the sheet is open. */
-    val selected: DayTiming?
-        get() = null
-//            selectedDay?.let { day -> days.firstOrNull { it.dayOfWeek == day } }
-
-    val workingDayCount: Int
-        get() = workingDaysSelection.size
-}
-
-/** One weekday. */
 internal data class DayTiming(
     val start: LocalTime,
     val end: LocalTime,
     val breakDuration: Duration?,
-    /** The break as typed: digits only, empty counts as 0. */
-    val breakText: String,
-    /** `(end - start) - break`, or zero on a day off. */
-    val expected: Duration,
-    /** From `validateWorkDay`. Empty when the day can be saved. */
-    val problems: List<WorkDayProblem>,
-) {
-    /** Times can be edited on working days, and on a day off whose times still need fixing. */
-    val showTimes: Boolean get() = problems.isNotEmpty()
-
-    /** A working day with valid hours can be copied to other days. */
-    val canCopy: Boolean get() = problems.isEmpty()
-
-    val breakMinutes: Int get() = breakText.toIntOrNull() ?: 0
-}
+)
 
 /**
  * The span of the week timeline in whole hours, [startHour] to [endHour] (24 is midnight at the
@@ -103,6 +61,7 @@ internal sealed interface ScheduleEvent {
         val day: DayOfWeek,
         val checked: Boolean
     ) : ScheduleEvent
+
     data class SetStart(val day: DayOfWeek, val time: LocalTime) : ScheduleEvent
     data class SetEnd(val day: DayOfWeek, val time: LocalTime) : ScheduleEvent
 
