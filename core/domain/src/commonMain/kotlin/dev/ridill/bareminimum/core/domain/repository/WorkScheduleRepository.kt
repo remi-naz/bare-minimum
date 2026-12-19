@@ -10,6 +10,8 @@ import kotlinx.datetime.LocalDate
 /** Versioned work schedules. Past versions are never changed. */
 interface WorkScheduleRepository {
 
+    fun getScheduleOnDate(date: LocalDate): Flow<WorkSchedule?>
+
     /** Every version, oldest first. Resolve a date with `scheduleOn` / `expectedOn`. */
     fun observeSchedules(): Flow<List<WorkSchedule>>
 
