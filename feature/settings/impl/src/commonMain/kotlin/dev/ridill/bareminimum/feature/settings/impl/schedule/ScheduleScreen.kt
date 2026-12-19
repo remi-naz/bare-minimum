@@ -655,6 +655,7 @@ private fun TimelineRow(
         DayTrack(
             startTime = timing.start,
             endTime = timing.end,
+            breakDuration = timing.breakDuration,
             isWorking = isWorking,
             range = range,
             modifier = Modifier
@@ -689,12 +690,14 @@ private fun TimelineRow(
 private fun DayTrack(
     startTime: LocalTime,
     endTime: LocalTime,
+    breakDuration: Duration?,
     isWorking: Boolean,
     range: TimelineRange,
     modifier: Modifier = Modifier,
 ) {
     val shape = MaterialTheme.shapes.pill
     val indicatorColor = MaterialTheme.colorScheme.primary
+    val breakColor = MaterialTheme.colorScheme.secondary
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val dayOffOutlineColor = MaterialTheme.colorScheme.outline
 
@@ -740,10 +743,30 @@ private fun DayTrack(
             val indicatorWidth = totalWidth * (indicatorEndFraction - indicatorStartFraction)
             val indicatorOutline = shape
                 .createOutline(size.copy(width = indicatorWidth), layoutDirection, this)
+            val indicatorX = totalWidth * indicatorStartFraction
+
+            val breakFraction = if (breakDuration == null) 0f
+            else breakDuration.inWholeMinutes.toFloat() / ((endTime.hour - startTime.hour) * 60f)
+            val breakWidth = totalWidth * breakFraction
+            val breakOutline = if (breakFraction <= 0f) null
+            else shape.createOutline(
+                size = Size(width = breakWidth, height = size.height / 2f),
+                layoutDirection = layoutDirection,
+                density = this
+            )
             onDrawBehind {
                 drawOutline(outline = trackOutline, color = trackColor)
-                translate(left = totalWidth * indicatorStartFraction) {
+                translate(left = indicatorX) {
                     drawOutline(outline = indicatorOutline, color = indicatorColor)
+                }
+
+                breakOutline?.let {
+                    translate(
+                        left = (indicatorX + (indicatorWidth / 2f) - (breakWidth / 2f)),
+                        top = (size.height / 2f) - (size.height / 4f)
+                    ) {
+                        drawOutline(outline = it, color = breakColor)
+                    }
                 }
             }
         }
@@ -765,6 +788,7 @@ private fun PreviewDayTrack(
             DayTrack(
                 startTime = LocalTime(9, 0),
                 endTime = LocalTime(17, 0),
+                breakDuration = 30.minutes,
                 isWorking = isWorking,
                 range = TimelineRange(6, 22),
                 modifier = Modifier
