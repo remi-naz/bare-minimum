@@ -62,7 +62,7 @@ internal class ScheduleViewModelTest {
         return viewModel
     }
 
-    private fun ScheduleViewModel.day(day: DayOfWeek): ScheduleDayUi =
+    private fun ScheduleViewModel.day(day: DayOfWeek): DayTiming =
         uiState.value.days.first { it.dayOfWeek == day }
 
     @Test
@@ -111,7 +111,7 @@ internal class ScheduleViewModelTest {
 
         viewModel.onEvent(ScheduleEvent.SetEnd(DayOfWeek.FRIDAY, LocalTime(13, 0)))
         viewModel.onEvent(ScheduleEvent.SetBreak(DayOfWeek.FRIDAY, "0"))
-        viewModel.onEvent(ScheduleEvent.SetWorking(DayOfWeek.SATURDAY, true))
+        viewModel.onEvent(ScheduleEvent.OnWorkingDayToggle(DayOfWeek.SATURDAY, true))
         viewModel.onEvent(ScheduleEvent.SetStart(DayOfWeek.SATURDAY, LocalTime(10, 0)))
 
         assertEquals(4.hours, viewModel.day(DayOfWeek.FRIDAY).expected)
@@ -169,7 +169,7 @@ internal class ScheduleViewModelTest {
         val viewModel = viewModel()
 
         viewModel.onEvent(ScheduleEvent.SetEnd(DayOfWeek.MONDAY, LocalTime(8, 0)))
-        viewModel.onEvent(ScheduleEvent.SetWorking(DayOfWeek.MONDAY, false))
+        viewModel.onEvent(ScheduleEvent.OnWorkingDayToggle(DayOfWeek.MONDAY, false))
 
         val monday = viewModel.day(DayOfWeek.MONDAY)
         assertEquals(listOf(WorkDayProblem.EndNotAfterStart), monday.problems)
@@ -196,7 +196,7 @@ internal class ScheduleViewModelTest {
         assertEquals(5, viewModel.uiState.value.workingDayCount)
         assertEquals(LocalDate(2026, 12, 7), viewModel.uiState.value.effectiveFrom) // Monday of this week
 
-        viewModel.onEvent(ScheduleEvent.SetWorking(DayOfWeek.FRIDAY, false))
+        viewModel.onEvent(ScheduleEvent.OnWorkingDayToggle(DayOfWeek.FRIDAY, false))
         assertEquals(4, viewModel.uiState.value.workingDayCount)
     }
 
@@ -443,7 +443,7 @@ internal class ScheduleViewModelTest {
     @Test
     fun backWithChangesAsksFirst() = runTest {
         val viewModel = viewModel()
-        viewModel.onEvent(ScheduleEvent.SetWorking(DayOfWeek.SUNDAY, true))
+        viewModel.onEvent(ScheduleEvent.OnWorkingDayToggle(DayOfWeek.SUNDAY, true))
 
         viewModel.onEvent(ScheduleEvent.Back)
         assertTrue(viewModel.uiState.value.showDiscardDialog)

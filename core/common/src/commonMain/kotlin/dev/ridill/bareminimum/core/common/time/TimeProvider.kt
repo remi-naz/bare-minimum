@@ -1,6 +1,8 @@
 package dev.ridill.bareminimum.core.common.time
 
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -11,6 +13,10 @@ import kotlin.time.Instant
 interface TimeProvider {
     fun now(): Instant
     fun timeZone(): TimeZone
+
+    fun dateTimeNow(
+        timeZone: TimeZone = timeZone()
+    ): LocalDateTime = now().toLocalDateTime(timeZone)
 }
 
 /** Reads the system clock and zone. Tests use a fake [TimeProvider] instead. */

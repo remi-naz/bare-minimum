@@ -2,15 +2,12 @@ package dev.ridill.bareminimum.feature.settings.impl.schedule
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -31,11 +27,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -46,7 +39,6 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,15 +49,18 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -74,6 +69,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -83,32 +80,28 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.ridill.bareminimum.core.designsystem.component.TabularFigures
 import dev.ridill.bareminimum.core.designsystem.component.formatDuration
 import dev.ridill.bareminimum.core.designsystem.component.speakDuration
+import dev.ridill.bareminimum.core.designsystem.preview.BooleanPreviewParameterProvider
 import dev.ridill.bareminimum.core.designsystem.theme.BareMinimumTheme
 import dev.ridill.bareminimum.core.designsystem.theme.pill
+import dev.ridill.bareminimum.core.designsystem.theme.spacing
 import dev.ridill.bareminimum.core.domain.calc.WorkDayProblem
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.Res
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.ic_arrow_back
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.ic_calendar_today
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.ic_content_copy
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_back
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_break
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_break_none
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_break_suffix
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_check_hours
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_copy_confirm
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_copy_days_group
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_copy_summary
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_copy_summary_no_break
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_copy_title
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_copy_to
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_day_expected
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_day_off
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_discard
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_discard_text
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_discard_title
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_effective_from
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_effective_from_description
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_end
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_error_break_too_long
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_error_end_before_start
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_error_negative_break
@@ -116,13 +109,8 @@ import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_keep_editing
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_legend_break
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_legend_working
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_no_time
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_row_description
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_row_description_off
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_row_description_problem
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_save
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_save_failed
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_start
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_tap_hint
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_time_cancel
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_time_ok
@@ -136,9 +124,6 @@ import dev.ridill.bareminimum.feature.settings.impl.ui.monthName
 import dev.ridill.bareminimum.feature.settings.impl.ui.narrowDayName
 import dev.ridill.bareminimum.feature.settings.impl.ui.shortDayName
 import dev.ridill.bareminimum.feature.settings.impl.ui.shortMonthName
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -148,6 +133,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 
 /** Gets the ViewModel and wires its effects. [onClose] leaves the editor. */
 @Composable
@@ -187,7 +175,7 @@ internal fun ScheduleEditorRoute(
  * with the total and working-day toggles, a timeline with one bar per day, and a sheet with the
  * tapped day's start, end and break. Stateless apart from the open time picker or break dialog.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ScheduleScreen(
     uiState: ScheduleUiState,
@@ -195,6 +183,7 @@ internal fun ScheduleScreen(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
+    val topAppBarScrollBehaviour = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
@@ -211,7 +200,7 @@ internal fun ScheduleScreen(
                     }
                 },
                 actions = {
-                    Button(
+                    TextButton(
                         onClick = { onEvent(ScheduleEvent.Save) },
                         enabled = uiState.canSave,
                         modifier = Modifier.padding(end = 8.dp),
@@ -219,16 +208,15 @@ internal fun ScheduleScreen(
                         Text(stringResource(Res.string.schedule_save))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
+                scrollBehavior = topAppBarScrollBehaviour,
             )
         },
     ) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .nestedScroll(topAppBarScrollBehaviour.nestedScrollConnection),
             contentAlignment = Alignment.TopCenter,
         ) {
             if (uiState.isLoading) {
@@ -261,7 +249,6 @@ internal fun ScheduleScreen(
 /** Which value of the open day is being edited in a dialog. Transient UI state, not kept in the ViewModel. */
 private enum class DayField { Start, End, Break }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ScheduleContent(
     uiState: ScheduleUiState,
@@ -272,87 +259,112 @@ private fun ScheduleContent(
             .widthIn(max = MaxContentWidth)
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(
+                horizontal = MaterialTheme.spacing.screenPadding,
+                vertical = MaterialTheme.spacing.screenVerticalPadding
+            ),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sectionGap),
     ) {
-        WeekCard(uiState = uiState, onEvent = onEvent)
-        TimelineCard(uiState = uiState, onEvent = onEvent)
+        WeekCard(
+            effectiveFromDate = uiState.effectiveFrom,
+            weeklyTotalDuration = uiState.weekTotal,
+            workingDays = uiState.workingDaysSelection,
+            onWorkingDayToggle = { day, checked ->
+                onEvent(
+                    ScheduleEvent.OnWorkingDayToggle(day, checked)
+                )
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+        )
+
+        TimelineCard(
+            uiState = uiState,
+            onEvent = onEvent
+        )
         Text(
             text = stringResource(Res.string.schedule_tap_hint),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth(),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
     }
 
-    val selected = uiState.selected
-    if (selected != null) {
-        var editing by remember(selected.dayOfWeek) { mutableStateOf<DayField?>(null) }
-        ModalBottomSheet(
-            onDismissRequest = { onEvent(ScheduleEvent.DismissDay) },
-            sheetState = rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            ),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        ) {
-            DaySheetContent(
-                day = selected,
-                onEdit = { editing = it },
-                onCopy = { onEvent(ScheduleEvent.OpenCopy(selected.dayOfWeek)) },
-            )
-        }
+//    val selected = uiState.selected
+//    if (selected != null) {
+//        var editing by remember(selected.dayOfWeek) { mutableStateOf<DayField?>(null) }
+//        ModalBottomSheet(
+//            onDismissRequest = { onEvent(ScheduleEvent.DismissDay) },
+//            sheetState = rememberBottomSheetState(
+//                initialValue = SheetValue.Hidden,
+//                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+//            ),
+//            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+//        ) {
+//            DaySheetContent(
+//                day = selected,
+//                onEdit = { editing = it },
+//                onCopy = { onEvent(ScheduleEvent.OpenCopy(selected.dayOfWeek)) },
+//            )
+//        }
 
-        when (editing) {
-            DayField.Start, DayField.End -> {
-                val isStart = editing == DayField.Start
-                TimePickerDialog(
-                    title = stringResource(if (isStart) Res.string.schedule_start else Res.string.schedule_end),
-                    initial = if (isStart) selected.start else selected.end,
-                    onConfirm = { time ->
-                        onEvent(
-                            if (isStart) {
-                                ScheduleEvent.SetStart(selected.dayOfWeek, time)
-                            } else {
-                                ScheduleEvent.SetEnd(selected.dayOfWeek, time)
-                            },
-                        )
-                        editing = null
-                    },
-                    onDismiss = { editing = null },
-                )
-            }
-            DayField.Break -> BreakDialog(
-                initial = selected.breakText,
-                onConfirm = { text ->
-                    onEvent(ScheduleEvent.SetBreak(selected.dayOfWeek, text))
-                    editing = null
-                },
-                onDismiss = { editing = null },
-            )
-            null -> Unit
-        }
-    }
+//        when (editing) {
+//            DayField.Start, DayField.End -> {
+//                val isStart = editing == DayField.Start
+//                TimePickerDialog(
+//                    title = stringResource(if (isStart) Res.string.schedule_start else Res.string.schedule_end),
+//                    initial = if (isStart) selected.start else selected.end,
+//                    onConfirm = { time ->
+//                        onEvent(
+//                            if (isStart) {
+//                                ScheduleEvent.SetStart(selected.dayOfWeek, time)
+//                            } else {
+//                                ScheduleEvent.SetEnd(selected.dayOfWeek, time)
+//                            },
+//                        )
+//                        editing = null
+//                    },
+//                    onDismiss = { editing = null },
+//                )
+//            }
+//
+//            DayField.Break -> BreakDialog(
+//                initial = selected.breakText,
+//                onConfirm = { text ->
+//                    onEvent(ScheduleEvent.SetBreak(selected.dayOfWeek, text))
+//                    editing = null
+//                },
+//                onDismiss = { editing = null },
+//            )
+//
+//            null -> Unit
+//        }
+//    }
 
     uiState.copyDialog?.let { dialog -> CopyDaysDialog(dialog = dialog, onEvent = onEvent) }
 }
 
 /** The week's expected total, the working-day count and toggles, and when the changes apply. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun WeekCard(
-    uiState: ScheduleUiState,
-    onEvent: (ScheduleEvent) -> Unit,
+    effectiveFromDate: LocalDate?,
+    weeklyTotalDuration: Duration,
+    workingDays: Set<DayOfWeek>,
+    onWorkingDayToggle: (DayOfWeek, Boolean) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
     ) {
         Column(
-            modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
+            modifier = Modifier
+                .padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -361,31 +373,41 @@ private fun WeekCard(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                uiState.effectiveFrom?.let { EffectiveFromChip(date = it) }
+                effectiveFromDate?.let { EffectiveFromChip(date = it) }
             }
-            val total = uiState.weekTotal
-            val totalDescription = stringResource(Res.string.schedule_week_total_description, speakDuration(total))
+            val totalDescription =
+                stringResource(
+                    Res.string.schedule_week_total_description,
+                    speakDuration(weeklyTotalDuration)
+                )
             Row(
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    text = formatDuration(total),
-                    modifier = Modifier.clearAndSetSemantics { contentDescription = totalDescription },
+                    text = formatDuration(weeklyTotalDuration),
+                    modifier = Modifier.clearAndSetSemantics {
+                        contentDescription = totalDescription
+                    },
                     style = MaterialTheme.typography.displayMedium.merge(TabularFigures)
                         .copy(fontWeight = FontWeight.Light),
                 )
                 Text(
                     text = pluralStringResource(
                         Res.plurals.schedule_working_days,
-                        uiState.workingDayCount,
-                        uiState.workingDayCount,
+                        workingDays.size,
+                        workingDays.size,
                     ),
                     modifier = Modifier.padding(bottom = 8.dp),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            WorkingDayToggles(days = uiState.days, onEvent = onEvent)
+            WorkingDayToggles(
+                workingDays = workingDays,
+                onDayToggle = onWorkingDayToggle,
+                modifier = Modifier
+                    .fillMaxWidth()
+            )
         }
     }
 }
@@ -429,45 +451,48 @@ private fun EffectiveFromChip(date: LocalDate) {
 }
 
 /** A connected button group, M to S from the week start, that switches days on and off. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun WorkingDayToggles(
-    days: List<ScheduleDayUi>,
-    onEvent: (ScheduleEvent) -> Unit,
+    workingDays: Set<DayOfWeek>,
+    onDayToggle: (DayOfWeek, Boolean) -> Unit,
+    modifier: Modifier = Modifier
 ) {
+    val allDays = remember { DayOfWeek.entries }
     val groupLabel = stringResource(Res.string.schedule_working_days_group)
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp)
+        modifier = modifier
             .semantics { contentDescription = groupLabel },
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
-        days.forEachIndexed { index, day ->
-            val name = dayName(day.dayOfWeek)
+        allDays.forEach { day ->
+            val isChecked = day in workingDays
+            val selectedIndex = workingDays.indexOf(day)
+            val dayName = dayName(day)
             ToggleButton(
-                checked = day.isWorking,
-                onCheckedChange = { onEvent(ScheduleEvent.SetWorking(day.dayOfWeek, it)) },
+                checked = day in workingDays,
+                onCheckedChange = { onDayToggle(day, it) },
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .semantics { contentDescription = name },
-                shapes = connectedShapes(index, days.size),
+                    .semantics { contentDescription = dayName },
+                shapes = connectedShapes(
+                    checked = isChecked,
+                    selectedIndex = selectedIndex,
+                    selectionSize = workingDays.size
+                ),
                 colors = ToggleButtonDefaults.colors(
                     containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     checkedContainerColor = MaterialTheme.colorScheme.onPrimary,
                     checkedContentColor = MaterialTheme.colorScheme.primary,
                 ),
-                border = if (day.isWorking) {
-                    null
-                } else {
-                    BorderStroke(1.5.dp, MaterialTheme.colorScheme.onPrimary.copy(alpha = OffDayBorderAlpha))
-                },
+                border = if (isChecked) null else BorderStroke(
+                    1.5.dp,
+                    MaterialTheme.colorScheme.onPrimary.copy(alpha = OffDayBorderAlpha)
+                ),
                 contentPadding = PaddingValues(0.dp),
             ) {
                 Text(
-                    text = narrowDayName(day.dayOfWeek),
+                    text = narrowDayName(day),
                     modifier = Modifier.clearAndSetSemantics {},
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 )
@@ -476,12 +501,43 @@ private fun WorkingDayToggles(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@PreviewLightDark
 @Composable
-private fun connectedShapes(index: Int, count: Int) = when (index) {
-    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-    count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+private fun PreviewWorkingDayToggles() {
+    BareMinimumTheme {
+        WorkingDayToggles(
+            workingDays = setOf(
+                DayOfWeek.MONDAY,
+                DayOfWeek.TUESDAY,
+                DayOfWeek.WEDNESDAY,
+                DayOfWeek.THURSDAY,
+                DayOfWeek.FRIDAY,
+            ),
+            onDayToggle = { _, _ -> },
+            modifier = Modifier
+                .fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun connectedShapes(
+    checked: Boolean,
+    selectedIndex: Int,
+    selectionSize: Int
+) = when {
+    !checked -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+    selectedIndex == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes(
+        checkedShape = ButtonGroupDefaults.connectedLeadingButtonShape
+    )
+
+    selectedIndex == selectionSize - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes(
+        checkedShape = ButtonGroupDefaults.connectedTrailingButtonShape
+    )
+
+    else -> ButtonGroupDefaults.connectedMiddleButtonShapes(
+        checkedShape = MaterialTheme.shapes.extraSmall
+    )
 }
 
 /** One bar per day on a shared hour scale, with the day's expected time. Tapping a day opens its sheet. */
@@ -491,7 +547,8 @@ private fun TimelineCard(
     onEvent: (ScheduleEvent) -> Unit,
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
     ) {
@@ -508,11 +565,16 @@ private fun TimelineCard(
                 TimelineRow(
                     day = day,
                     range = uiState.timeline,
-                    isSelected = day.dayOfWeek == uiState.selectedDay,
-                    onClick = { onEvent(ScheduleEvent.SelectDay(day.dayOfWeek)) },
+                    isSelected = false,
+                    onClick = {},
                 )
             }
-            Legend(modifier = Modifier.padding(start = RowPadding + DayLabelWidth + RowGap, top = 6.dp))
+            Legend(
+                modifier = Modifier.padding(
+                    start = RowPadding + DayLabelWidth + RowGap,
+                    top = 6.dp
+                )
+            )
         }
     }
 }
@@ -533,13 +595,17 @@ private fun HourLabels(range: TimelineRange, modifier: Modifier = Modifier) {
             }
         },
     ) { measurables, constraints ->
-        val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        val placeables =
+            measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
         val width = constraints.maxWidth
         val height = placeables.maxOfOrNull { it.height } ?: 0
         layout(width, height) {
             placeables.forEachIndexed { index, placeable ->
                 val centre = width * index / (placeables.size - 1).coerceAtLeast(1)
-                val x = (centre - placeable.width / 2).coerceIn(0, (width - placeable.width).coerceAtLeast(0))
+                val x = (centre - placeable.width / 2).coerceIn(
+                    0,
+                    (width - placeable.width).coerceAtLeast(0)
+                )
                 placeable.place(x, 0)
             }
         }
@@ -548,64 +614,75 @@ private fun HourLabels(range: TimelineRange, modifier: Modifier = Modifier) {
 
 @Composable
 private fun TimelineRow(
-    day: ScheduleDayUi,
+    day: DayTiming,
     range: TimelineRange,
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
-    val name = dayName(day.dayOfWeek)
-    val description = when {
-        day.problems.isNotEmpty() -> stringResource(Res.string.schedule_row_description_problem, name)
-        !day.isWorking -> stringResource(Res.string.schedule_row_description_off, name)
-        else -> stringResource(
-            Res.string.schedule_row_description,
-            name,
-            day.start.format(TimeFormat),
-            day.end.format(TimeFormat),
-            speakDuration(day.expected),
-        )
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .background(
-                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                shape = MaterialTheme.shapes.pill,
-            )
-            .clip(MaterialTheme.shapes.pill)
-            .clickable(onClick = onClick)
-            .clearAndSetSemantics { contentDescription = description }
-            .padding(horizontal = RowPadding),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(RowGap),
-    ) {
-        Text(
-            text = shortDayName(day.dayOfWeek),
-            modifier = Modifier.width(DayLabelWidth),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        DayTrack(day = day, range = range, isSelected = isSelected, modifier = Modifier.weight(1f))
-        Text(
-            text = when {
-                day.problems.isNotEmpty() -> stringResource(Res.string.schedule_check_hours)
-                day.isWorking -> formatDuration(day.expected)
-                else -> stringResource(Res.string.schedule_day_off)
-            },
-            modifier = Modifier.width(TotalWidth),
-            style = MaterialTheme.typography.bodyMedium.merge(TabularFigures).copy(
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-            ),
-            color = when {
-                day.problems.isNotEmpty() -> MaterialTheme.colorScheme.error
-                day.isWorking -> MaterialTheme.colorScheme.onSurface
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            textAlign = TextAlign.End,
-            maxLines = 1,
-        )
-    }
+//    val name = dayName(day.dayOfWeek)
+//    val description = when {
+//        day.problems.isNotEmpty() -> stringResource(
+//            Res.string.schedule_row_description_problem,
+//            name
+//        )
+//
+//        !day.isWorking -> stringResource(Res.string.schedule_row_description_off, name)
+//        else -> stringResource(
+//            Res.string.schedule_row_description,
+//            name,
+//            day.start.format(TimeFormat),
+//            day.end.format(TimeFormat),
+//            speakDuration(day.expected),
+//        )
+//    }
+//    Row(
+//        modifier = Modifier
+//            .fillMaxWidth()
+//            .heightIn(min = 48.dp)
+//            .background(
+//                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+//                shape = MaterialTheme.shapes.pill,
+//            )
+//            .clip(MaterialTheme.shapes.pill)
+//            .clickable(onClick = onClick)
+//            .clearAndSetSemantics { contentDescription = description }
+//            .padding(horizontal = RowPadding),
+//        verticalAlignment = Alignment.CenterVertically,
+//        horizontalArrangement = Arrangement.spacedBy(RowGap),
+//    ) {
+//        Text(
+//            text = shortDayName(day.dayOfWeek),
+//            modifier = Modifier.width(DayLabelWidth),
+//            style = MaterialTheme.typography.titleSmall,
+//            color = MaterialTheme.colorScheme.onSurface,
+//        )
+//        DayTrack(
+//            startTime = day.start,
+//            endTime = day.end,
+//            isWorking = day.isWorking,
+//            range = range,
+//            modifier = Modifier
+//                .weight(1f)
+//        )
+//        Text(
+//            text = when {
+//                day.problems.isNotEmpty() -> stringResource(Res.string.schedule_check_hours)
+//                day.isWorking -> formatDuration(day.expected)
+//                else -> stringResource(Res.string.schedule_day_off)
+//            },
+//            modifier = Modifier.width(TotalWidth),
+//            style = MaterialTheme.typography.bodyMedium.merge(TabularFigures).copy(
+//                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+//            ),
+//            color = when {
+//                day.problems.isNotEmpty() -> MaterialTheme.colorScheme.error
+//                day.isWorking -> MaterialTheme.colorScheme.onSurface
+//                else -> MaterialTheme.colorScheme.onSurfaceVariant
+//            },
+//            textAlign = TextAlign.End,
+//            maxLines = 1,
+//        )
+//    }
 }
 
 /**
@@ -614,34 +691,90 @@ private fun TimelineRow(
  */
 @Composable
 private fun DayTrack(
-    day: ScheduleDayUi,
+    startTime: LocalTime,
+    endTime: LocalTime,
+    isWorking: Boolean,
     range: TimelineRange,
-    isSelected: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val pill = MaterialTheme.shapes.pill
-    val trackModifier = when {
-        day.problems.isNotEmpty() -> Modifier.border(1.5.dp, MaterialTheme.colorScheme.error, pill)
-        day.isWorking -> Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, pill)
-        else -> Modifier.dashedPill(MaterialTheme.colorScheme.outlineVariant)
-    }
-    Box(modifier = modifier.height(TrackHeight).then(trackModifier)) {
-        if (!day.isWorking || day.problems.isNotEmpty()) return@Box
-        val startFraction = range.fractionOf(day.start)
-        val endFraction = range.fractionOf(day.end)
-        Row(modifier = Modifier.fillMaxSize()) {
-            if (startFraction > 0f) Spacer(Modifier.weight(startFraction))
-            Box(
-                modifier = Modifier
-                    .weight((endFraction - startFraction).coerceAtLeast(MinBarWeight))
-                    .fillMaxHeight()
-                    .padding(vertical = if (isSelected) 0.dp else 4.dp)
-                    .background(MaterialTheme.colorScheme.primary, pill),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (day.breakMinutes > 0) BreakDot()
+    val shape = MaterialTheme.shapes.pill
+    val indicatorColor = MaterialTheme.colorScheme.primary
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val dayOffOutlineColor = MaterialTheme.colorScheme.outline
+
+    val dayOffDrawModifier = Modifier
+        .drawWithCache {
+            val strokeWidth = 1.5.dp.toPx()
+            val inset = strokeWidth / 2
+            val dayOffTrackOutline = shape.createOutline(
+                size = Size(size.width - strokeWidth, size.height - strokeWidth),
+                layoutDirection = layoutDirection,
+                density = this
+            )
+
+            val dashedPathEffect = PathEffect.dashPathEffect(
+                floatArrayOf(
+                    4.dp.toPx(),
+                    3.dp.toPx()
+                )
+            )
+
+            onDrawBehind {
+                translate(inset, inset) {
+                    drawOutline(
+                        outline = dayOffTrackOutline,
+                        color = dayOffOutlineColor,
+                        style = Stroke(
+                            width = strokeWidth,
+                            pathEffect = dashedPathEffect,
+                        )
+                    )
+                }
             }
-            if (endFraction < 1f) Spacer(Modifier.weight(1f - endFraction))
+        }
+
+
+    val workingDayDrawModifier = Modifier
+        .drawWithCache {
+            val trackOutline = shape.createOutline(size, layoutDirection, this)
+            val totalWidth = size.width
+
+            val indicatorStartFraction = range.fractionOf(startTime)
+            val indicatorEndFraction = range.fractionOf(endTime)
+            val indicatorWidth = totalWidth * (indicatorEndFraction - indicatorStartFraction)
+            val indicatorOutline = shape
+                .createOutline(size.copy(width = indicatorWidth), layoutDirection, this)
+            onDrawBehind {
+                drawOutline(outline = trackOutline, color = trackColor)
+                translate(left = totalWidth * indicatorStartFraction) {
+                    drawOutline(outline = indicatorOutline, color = indicatorColor)
+                }
+            }
+        }
+
+    Box(
+        modifier = modifier
+            .height(TrackHeight)
+            .then(if (isWorking) workingDayDrawModifier else dayOffDrawModifier)
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun PreviewDayTrack(
+    @PreviewParameter(BooleanPreviewParameterProvider::class) isWorking: Boolean
+) {
+    BareMinimumTheme {
+        Surface {
+            DayTrack(
+                startTime = LocalTime(9, 0),
+                endTime = LocalTime(17, 0),
+                isWorking = isWorking,
+                range = TimelineRange(6, 22),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(8.dp)
+            )
         }
     }
 }
@@ -708,105 +841,115 @@ private fun LegendItem(label: String, swatch: @Composable () -> Unit) {
 /** The tapped day: its name and expected time, Start, End and Break tiles, problems and Copy to. */
 @Composable
 private fun DaySheetContent(
-    day: ScheduleDayUi,
+    day: DayTiming,
     onEdit: (DayField) -> Unit,
     onCopy: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = dayName(day.dayOfWeek),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (day.isWorking && day.problems.isEmpty()) {
-                val spoken = stringResource(Res.string.schedule_day_expected, speakDuration(day.expected))
-                Text(
-                    text = stringResource(Res.string.schedule_day_expected, formatDuration(day.expected)),
-                    modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
-                    style = MaterialTheme.typography.bodyMedium.merge(TabularFigures),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else if (!day.isWorking) {
-                Text(
-                    text = stringResource(Res.string.schedule_day_off),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        val timeError = WorkDayProblem.EndNotAfterStart in day.problems
-        val breakError = WorkDayProblem.BreakTooLong in day.problems ||
-            WorkDayProblem.NegativeBreak in day.problems
-        val noTime = stringResource(Res.string.schedule_no_time)
-        val shapes = MaterialTheme.shapes
-        Row(horizontalArrangement = Arrangement.spacedBy(TileGap)) {
-            ValueTile(
-                label = stringResource(Res.string.schedule_start),
-                value = if (day.showTimes) day.start.format(TimeFormat) else noTime,
-                enabled = day.showTimes,
-                isError = timeError,
-                shape = shapes.large.copy(topEnd = shapes.extraSmall.topEnd, bottomEnd = shapes.extraSmall.bottomEnd),
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                onClick = { onEdit(DayField.Start) },
-                modifier = Modifier.weight(1f),
-            )
-            ValueTile(
-                label = stringResource(Res.string.schedule_end),
-                value = if (day.showTimes) day.end.format(TimeFormat) else noTime,
-                enabled = day.showTimes,
-                isError = timeError,
-                shape = shapes.extraSmall,
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                onClick = { onEdit(DayField.End) },
-                modifier = Modifier.weight(1f),
-            )
-            ValueTile(
-                label = stringResource(Res.string.schedule_break),
-                value = when {
-                    !day.showTimes -> noTime
-                    day.breakMinutes > 0 -> formatDuration(day.breakMinutes.minutes)
-                    else -> stringResource(Res.string.schedule_break_none)
-                },
-                enabled = day.showTimes,
-                isError = breakError,
-                shape = shapes.large.copy(topStart = shapes.extraSmall.topStart, bottomStart = shapes.extraSmall.bottomStart),
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                onClick = { onEdit(DayField.Break) },
-                modifier = Modifier.weight(1f),
-            )
-        }
-
-        day.problems.forEach { problem ->
-            Text(
-                text = stringResource(problem.message()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-
-        if (day.canCopy) {
-            OutlinedButton(onClick = onCopy) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_content_copy),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(Res.string.schedule_copy_to))
-            }
-        }
-    }
+//    Column(
+//        modifier = Modifier
+//            .fillMaxWidth()
+//            .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+//        verticalArrangement = Arrangement.spacedBy(14.dp),
+//    ) {
+//        Row(verticalAlignment = Alignment.CenterVertically) {
+//            Text(
+//                text = dayName(day.dayOfWeek),
+//                modifier = Modifier.weight(1f),
+//                style = MaterialTheme.typography.titleLarge,
+//                color = MaterialTheme.colorScheme.onSurface,
+//            )
+//            if (day.isWorking && day.problems.isEmpty()) {
+//                val spoken =
+//                    stringResource(Res.string.schedule_day_expected, speakDuration(day.expected))
+//                Text(
+//                    text = stringResource(
+//                        Res.string.schedule_day_expected,
+//                        formatDuration(day.expected)
+//                    ),
+//                    modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
+//                    style = MaterialTheme.typography.bodyMedium.merge(TabularFigures),
+//                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+//                )
+//            } else if (!day.isWorking) {
+//                Text(
+//                    text = stringResource(Res.string.schedule_day_off),
+//                    style = MaterialTheme.typography.bodyMedium,
+//                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+//                )
+//            }
+//        }
+//
+//        val timeError = WorkDayProblem.EndNotAfterStart in day.problems
+//        val breakError = WorkDayProblem.BreakTooLong in day.problems ||
+//                WorkDayProblem.NegativeBreak in day.problems
+//        val noTime = stringResource(Res.string.schedule_no_time)
+//        val shapes = MaterialTheme.shapes
+//        Row(horizontalArrangement = Arrangement.spacedBy(TileGap)) {
+//            ValueTile(
+//                label = stringResource(Res.string.schedule_start),
+//                value = if (day.showTimes) day.start.format(TimeFormat) else noTime,
+//                enabled = day.showTimes,
+//                isError = timeError,
+//                shape = shapes.large.copy(
+//                    topEnd = shapes.extraSmall.topEnd,
+//                    bottomEnd = shapes.extraSmall.bottomEnd
+//                ),
+//                containerColor = MaterialTheme.colorScheme.primaryContainer,
+//                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+//                onClick = { onEdit(DayField.Start) },
+//                modifier = Modifier.weight(1f),
+//            )
+//            ValueTile(
+//                label = stringResource(Res.string.schedule_end),
+//                value = if (day.showTimes) day.end.format(TimeFormat) else noTime,
+//                enabled = day.showTimes,
+//                isError = timeError,
+//                shape = shapes.extraSmall,
+//                containerColor = MaterialTheme.colorScheme.primaryContainer,
+//                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+//                onClick = { onEdit(DayField.End) },
+//                modifier = Modifier.weight(1f),
+//            )
+//            ValueTile(
+//                label = stringResource(Res.string.schedule_break),
+//                value = when {
+//                    !day.showTimes -> noTime
+//                    day.breakMinutes > 0 -> formatDuration(day.breakMinutes.minutes)
+//                    else -> stringResource(Res.string.schedule_break_none)
+//                },
+//                enabled = day.showTimes,
+//                isError = breakError,
+//                shape = shapes.large.copy(
+//                    topStart = shapes.extraSmall.topStart,
+//                    bottomStart = shapes.extraSmall.bottomStart
+//                ),
+//                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+//                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+//                onClick = { onEdit(DayField.Break) },
+//                modifier = Modifier.weight(1f),
+//            )
+//        }
+//
+//        day.problems.forEach { problem ->
+//            Text(
+//                text = stringResource(problem.message()),
+//                style = MaterialTheme.typography.bodySmall,
+//                color = MaterialTheme.colorScheme.error,
+//            )
+//        }
+//
+//        if (day.canCopy) {
+//            OutlinedButton(onClick = onCopy) {
+//                Icon(
+//                    painter = painterResource(Res.drawable.ic_content_copy),
+//                    contentDescription = null,
+//                    modifier = Modifier.size(18.dp),
+//                )
+//                Spacer(Modifier.width(8.dp))
+//                Text(stringResource(Res.string.schedule_copy_to))
+//            }
+//        }
+//    }
 }
 
 private fun WorkDayProblem.message() = when (this) {
@@ -900,7 +1043,7 @@ private fun CopyDaysDialog(
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
                                 .semantics { contentDescription = name },
-                            shapes = connectedShapes(index, dialog.targets.size),
+                            shapes = connectedShapes(false, index, dialog.targets.size),
                             contentPadding = PaddingValues(0.dp),
                         ) {
                             Text(
@@ -941,7 +1084,9 @@ private fun BreakDialog(
         text = {
             OutlinedTextField(
                 value = text,
-                onValueChange = { value -> text = value.filter(Char::isDigit).take(MaxBreakDigits) },
+                onValueChange = { value ->
+                    text = value.filter(Char::isDigit).take(MaxBreakDigits)
+                },
                 suffix = { Text(stringResource(Res.string.schedule_break_suffix)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -998,46 +1143,48 @@ private const val OffDayBorderAlpha = 0.55f
 
 // Previews
 
-private fun previewDay(
-    day: DayOfWeek,
-    isWorking: Boolean = true,
-    start: LocalTime = LocalTime(9, 0),
-    end: LocalTime = LocalTime(17, 0),
-    breakText: String = "30",
-    expected: Duration = if (isWorking) 7.hours + 30.minutes else Duration.ZERO,
-    problems: List<WorkDayProblem> = emptyList(),
-) = ScheduleDayUi(day, isWorking, start, end, breakText, expected, problems)
+//private fun previewDay(
+//    day: DayOfWeek,
+//    isWorking: Boolean = true,
+//    start: LocalTime = LocalTime(9, 0),
+//    end: LocalTime = LocalTime(17, 0),
+//    breakText: String = "30",
+//    expected: Duration = if (isWorking) 7.hours + 30.minutes else Duration.ZERO,
+//    problems: List<WorkDayProblem> = emptyList(),
+//) = DayTiming(day, isWorking, start, end, breakText, expected, problems)
 
 private val DefaultState = ScheduleUiState(
     isLoading = false,
-    days = DayOfWeek.entries.map { day ->
-        previewDay(day, isWorking = day != DayOfWeek.SATURDAY && day != DayOfWeek.SUNDAY)
-    },
+//    days = DayOfWeek.entries.map { day ->
+//        previewDay(day, isWorking = day != DayOfWeek.SATURDAY && day != DayOfWeek.SUNDAY)
+//    },
     weekTotal = 37.hours + 30.minutes,
     effectiveFrom = LocalDate(2026, 12, 14),
 )
 
-private val EditedState = DefaultState.copy(
-    days = DefaultState.days.map { day ->
-        when (day.dayOfWeek) {
-            DayOfWeek.FRIDAY -> previewDay(
-                DayOfWeek.FRIDAY,
-                end = LocalTime(13, 0),
-                breakText = "0",
-                expected = 4.hours,
-            )
-            DayOfWeek.WEDNESDAY -> previewDay(
-                DayOfWeek.WEDNESDAY,
-                start = LocalTime(18, 0),
-                expected = Duration.ZERO,
-                problems = listOf(WorkDayProblem.EndNotAfterStart),
-            )
-            else -> day
-        }
-    },
-    weekTotal = 26.hours + 30.minutes,
-    hasChanges = true,
-)
+//private val EditedState = DefaultState.copy(
+//    days = DefaultState.days.map { day ->
+//        when (day.dayOfWeek) {
+//            DayOfWeek.FRIDAY -> previewDay(
+//                DayOfWeek.FRIDAY,
+//                end = LocalTime(13, 0),
+//                breakText = "0",
+//                expected = 4.hours,
+//            )
+//
+//            DayOfWeek.WEDNESDAY -> previewDay(
+//                DayOfWeek.WEDNESDAY,
+//                start = LocalTime(18, 0),
+//                expected = Duration.ZERO,
+//                problems = listOf(WorkDayProblem.EndNotAfterStart),
+//            )
+//
+//            else -> day
+//        }
+//    },
+//    weekTotal = 26.hours + 30.minutes,
+//    hasChanges = true,
+//)
 
 @Preview
 @Composable
@@ -1057,7 +1204,12 @@ private fun ScheduleScreenNoWorkingDaysPreview() {
     BareMinimumTheme {
         ScheduleScreen(
             uiState = DefaultState.copy(
-                days = DefaultState.days.map { it.copy(isWorking = false, expected = Duration.ZERO) },
+                days = DefaultState.days.map {
+                    it.copy(
+//                        isWorking = false,
+                        expected = Duration.ZERO
+                    )
+                },
                 weekTotal = Duration.ZERO,
                 hasChanges = true,
             ),
@@ -1069,7 +1221,7 @@ private fun ScheduleScreenNoWorkingDaysPreview() {
 @Preview
 @Composable
 private fun ScheduleScreenEditedPreview() {
-    BareMinimumTheme { ScheduleScreen(uiState = EditedState, onEvent = {}) }
+//    BareMinimumTheme { ScheduleScreen(uiState = EditedState, onEvent = {}) }
 }
 
 @Preview
@@ -1084,7 +1236,7 @@ private fun ScheduleScreenDaySelectedPreview() {
 @Composable
 private fun ScheduleScreenProblemPreview() {
     BareMinimumTheme {
-        ScheduleScreen(uiState = EditedState.copy(selectedDay = DayOfWeek.WEDNESDAY), onEvent = {})
+//        ScheduleScreen(uiState = EditedState.copy(selectedDay = DayOfWeek.WEDNESDAY), onEvent = {})
     }
 }
 
@@ -1118,5 +1270,9 @@ private fun ScheduleScreenDarkPreview() {
 @Preview
 @Composable
 private fun ScheduleScreenDiscardPreview() {
-    BareMinimumTheme { ScheduleScreen(uiState = EditedState.copy(showDiscardDialog = true), onEvent = {}) }
+    BareMinimumTheme {
+//        ScheduleScreen(
+//            uiState = EditedState.copy(showDiscardDialog = true),
+//            onEvent = {})
+    }
 }

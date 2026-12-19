@@ -45,7 +45,7 @@ fun formatDuration(duration: Duration): String {
 /** The spoken form for screen readers: "5 hours 48 minutes", "8 hours", "35 minutes". */
 @Composable
 fun speakDuration(duration: Duration): String {
-    val (hours, minutes) = duration.hoursAndMinutes()
+    val [hours, minutes] = duration.hoursAndMinutes()
     val spokenHours = pluralStringResource(Res.plurals.duration_hours_spoken, hours.toInt(), hours)
     val spokenMinutes = pluralStringResource(Res.plurals.duration_minutes_spoken, minutes.toInt(), minutes)
     return when {

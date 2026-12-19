@@ -9,12 +9,13 @@ import kotlin.time.Duration
 /** Everything the schedule editor shows. Built by [ScheduleViewModel]. */
 internal data class ScheduleUiState(
     val isLoading: Boolean = true,
-    /** Seven rows, ordered from the user's week start. */
-    val days: List<ScheduleDayUi> = emptyList(),
-    /** Sum of every row's expected time. */
-    val weekTotal: Duration = Duration.ZERO,
     /** The first day the edited schedule counts for (`scheduleEditEffectiveFrom`). */
     val effectiveFrom: LocalDate? = null,
+    /** Sum of every row's expected time. */
+    val weekTotal: Duration = Duration.ZERO,
+    val workingDaysSelection: Set<DayOfWeek> = emptySet(),
+    /** Seven rows, ordered from the user's week start. */
+    val days: List<DayTiming> = emptyList(),
     /** The hours the week timeline spans. Always covers 06 to 22 and every working day. */
     val timeline: TimelineRange = TimelineRange.Default,
     /** The rows differ from the schedule in force today. */
@@ -32,19 +33,19 @@ internal data class ScheduleUiState(
         get() = hasChanges && !isSaving && days.none { it.problems.isNotEmpty() }
 
     /** The row of [selectedDay], when the sheet is open. */
-    val selected: ScheduleDayUi?
-        get() = selectedDay?.let { day -> days.firstOrNull { it.dayOfWeek == day } }
+    val selected: DayTiming?
+        get() = null
+//            selectedDay?.let { day -> days.firstOrNull { it.dayOfWeek == day } }
 
     val workingDayCount: Int
-        get() = days.count { it.isWorking }
+        get() = workingDaysSelection.size
 }
 
 /** One weekday. */
-internal data class ScheduleDayUi(
-    val dayOfWeek: DayOfWeek,
-    val isWorking: Boolean,
+internal data class DayTiming(
     val start: LocalTime,
     val end: LocalTime,
+    val breakDuration: Duration?,
     /** The break as typed: digits only, empty counts as 0. */
     val breakText: String,
     /** `(end - start) - break`, or zero on a day off. */
@@ -53,10 +54,10 @@ internal data class ScheduleDayUi(
     val problems: List<WorkDayProblem>,
 ) {
     /** Times can be edited on working days, and on a day off whose times still need fixing. */
-    val showTimes: Boolean get() = isWorking || problems.isNotEmpty()
+    val showTimes: Boolean get() = problems.isNotEmpty()
 
     /** A working day with valid hours can be copied to other days. */
-    val canCopy: Boolean get() = isWorking && problems.isEmpty()
+    val canCopy: Boolean get() = problems.isEmpty()
 
     val breakMinutes: Int get() = breakText.toIntOrNull() ?: 0
 }
@@ -73,8 +74,9 @@ internal data class TimelineRange(val startHour: Int, val endHour: Int) {
         get() = List(LabelCount) { index -> startHour + index * hours / (LabelCount - 1) }
 
     /** Where [time] sits on the timeline, from 0 at [startHour] to 1 at [endHour]. */
-    fun fractionOf(time: LocalTime): Float =
-        ((time.hour * 60 + time.minute - startHour * 60).toFloat() / (hours * 60)).coerceIn(0f, 1f)
+    fun fractionOf(time: LocalTime): Float = (
+            ((time.hour * 60) + time.minute - (startHour * 60)).toFloat() / (hours * 60)
+            ).coerceIn(0f, 1f)
 
     companion object {
         const val LabelCount = 5
@@ -97,7 +99,10 @@ internal data class CopyDialogUi(
 
 internal sealed interface ScheduleEvent {
     /** The working-day toggles in the week card. */
-    data class SetWorking(val day: DayOfWeek, val isWorking: Boolean) : ScheduleEvent
+    data class OnWorkingDayToggle(
+        val day: DayOfWeek,
+        val checked: Boolean
+    ) : ScheduleEvent
     data class SetStart(val day: DayOfWeek, val time: LocalTime) : ScheduleEvent
     data class SetEnd(val day: DayOfWeek, val time: LocalTime) : ScheduleEvent
 
