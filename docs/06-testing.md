@@ -18,9 +18,10 @@ There is no mocking library, no Turbine, no Robolectric, no UI or screenshot tes
 |---|---|---|
 | Pure rules in `core:domain` `calc` | `core/domain/src/commonTest` | `WorkedTimeTest`, `SchedulesTest`, helpers in `TestData.kt` |
 | Flow helpers, `SystemTimeProvider` | `core/common/src/commonTest` | `FlowSharingTest` |
+| `savedStateFlow` restore and save | `core/common/src/iosTest` | `SavedStateFlowRestoreTest` (`SavedStateFlowTest` in `commonTest` covers the cases that encode nothing) |
 | DataStore | `core/datastore/src/commonTest` | `SettingsDataSourceTest` (real DataStore on a temp file) |
 | Repositories against Room | `core/data/src/iosTest` | `RoomRepositoriesTest` (in-memory database) |
-| ViewModels | `feature/<name>/impl/src/commonTest`, in the same package as the ViewModel | `TodayViewModelTest`, `EntryEditorViewModelTest` |
+| ViewModels | `feature/<name>/impl/src/commonTest`, in the same package as the ViewModel; tests that restore a `savedStateFlow` value go in `feature/<name>/impl/src/iosTest` | `TodayViewModelTest`, `EntryEditorViewModelTest` |
 | Fakes for a feature | `Fakes.kt` in that feature's `commonTest` | `feature/timer/impl/.../today/Fakes.kt` |
 | Navigation | `shared/src/commonTest` | `NavigatorTest` |
 | Koin graph | `shared/src/androidHostTest` | `KoinModulesVerifyTest` |
@@ -136,7 +137,7 @@ class MyViewModelTest {
 Rules this shows:
 
 - Time moves only by setting `FakeTimeProvider.current`; the ticker is advanced with `advanceTimeBy` on the test scheduler (DEV-68).
-- Every ViewModel takes a `SavedStateHandle` (ARCH-69). Build it with `SavedStateHandle()` by default, and test restoring after process death by passing a pre-filled handle, for example `SavedStateHandle(mapOf("NOTE" to "Draft"))` with the ViewModel's key (keys are named as ARCH-69 says), then checking that the state shows the saved value. For a value stored with `savedStateFlow`, pre-fill the handle with the encoded value, for example `SavedStateHandle(mapOf("PERIOD_TYPE" to encodeToSavedState(PeriodType.MONTH)))`, because a plain `"MONTH"` does not decode. Writing through a first ViewModel and building a second on the same handle restores nothing, since the value reaches the handle only when it saves its state.
+- Every ViewModel takes a `SavedStateHandle` (ARCH-69). Build it with `SavedStateHandle()` by default, and test restoring after process death by passing a pre-filled handle, for example `SavedStateHandle(mapOf("NOTE" to "Draft"))` with the ViewModel's key (keys are named as ARCH-69 says), then checking that the state shows the saved value. For a value stored with `savedStateFlow`, pre-fill the handle with the encoded value, for example `SavedStateHandle(mapOf("PERIOD_TYPE" to encodeToSavedState(PeriodType.MONTH)))`, because a plain `"MONTH"` does not decode. Put those tests in the feature's `iosTest`, not `commonTest`: on Android the saved state is a `Bundle`, which `testAndroidHostTest` only has as a stub, so `encodeToSavedState` and `decodeFromSavedState` throw "not mocked" there. They run with `iosSimulatorArm64Test`. A ViewModel test that only starts from the initial value and never saves stays in `commonTest`. Writing through a first ViewModel and building a second on the same handle restores nothing, since the value reaches the handle only when it saves its state.
 - Effects (snackbar, navigate back) are read by collecting `viewModel.effects` in `backgroundScope` into a list, as `EntryEditorViewModelTest` does.
 - Test a failed write by making the fake throw (the entry feature's `FakeTimeEntryRepository` has a `failWrites` flag) and checking that the state keeps the input and the error is reported. Copy the shape of `failedSaveKeepsTheEditsAndReportsIt` in `EntryEditorViewModelTest`, which also shows collecting effects into a list.
 

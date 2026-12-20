@@ -24,7 +24,8 @@ ADR 0017 (ARCH-69) says a ViewModel's `uiState` is derived by combining the `Sav
 
 - Enums, `LocalDate`s and other serializable values are observable flows that survive process death, and `uiState` can be derived from them as ARCH-69 requires.
 - Tests pre-fill the handle with `encodeToSavedState(value)` to test restoring.
-- The helper is not written yet; it is listed under "Known gaps" in ARCHITECTURE.md.
+- The helper is `internal` to `core:common` until a ViewModel in another module first calls it (DEV-16). That change makes it public and turns the `lifecycle-viewmodel-savedstate` dependency of `core:common` into `api`.
+- Tests that encode or decode a value live in `iosTest`: on Android the saved state is a `Bundle`, which the JVM host tests only have as a stub that throws "not mocked".
 
 ## Related rules
 
