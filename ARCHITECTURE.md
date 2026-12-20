@@ -373,7 +373,6 @@ These are true on `main` today and are called out so nobody builds on them by ac
 - `TodayViewModel.clockOut()`, its delayed note save, and `SettingsViewModel`'s `SetWeekStart` write do not catch exceptions. A storage failure there crashes the app, against ARCH-65 and "Errors and validation" in [docs/02-architecture.md](docs/02-architecture.md).
 - Existing ViewModels (Today, Timesheet, Settings, Schedule, Entry editor, Entry undo) do not take a `SavedStateHandle` yet and lose drafts and selections on process death, against ARCH-69.
 - These files assign `MutableStateFlow.value` directly instead of using `update { }`, against DEV-85: `TodayViewModel`, `EntryEditorViewModel`, `ScheduleViewModel`, and the tests `FlowSharingTest`, `EntryEditorViewModelTest`, `ScheduleViewModelTest` and `SettingsViewModelTest`.
-- `savedStateFlow` (ARCH-69) is not written yet and `core:common` does not depend on `lifecycle-viewmodel-savedstate`; add both with the first ViewModel that needs an enum or date in its handle.
 - The one-running-entry rule has no database constraint (ARCH-25).
 - `initKoin` ignores launch housekeeping failures with `runCatching` and records nothing (ARCH-58, ARCH-94).
 - Test fakes are copied into each feature's `commonTest` (ARCH-101 has the same pattern for formatters).
