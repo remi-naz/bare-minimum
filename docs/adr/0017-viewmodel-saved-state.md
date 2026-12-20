@@ -1,6 +1,6 @@
 # 0017. ViewModels keep their primitive inputs in SavedStateHandle
 
-**Status:** Accepted
+**Status:** Accepted; `getMutableStateFlow` is replaced by `getStateFlow` plus `savedStateHandle[key] = value`, and the helper for enums, dates and other `@Serializable` values is amended, by [0018](0018-saved-state-flow-helper.md)
 **Date:** 2026-12-17
 
 ## Context

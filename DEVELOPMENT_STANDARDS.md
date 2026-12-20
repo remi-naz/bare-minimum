@@ -47,7 +47,9 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 
 **DEV-13** Kotlin only in shared code, following the official Kotlin code style (`kotlin.code.style=official`): 4-space indents, trailing commas in multi-line parameter and argument lists, named arguments where a call has several values of the same type.
 
-**DEV-14** Prefer immutable data: `val`, `data class` with `copy`, read-only `List`/`Map`/`Set`. Mutable state lives only in ViewModels: in their `SavedStateHandle` (ARCH-69), or in a private `MutableStateFlow` for in-flight flags such as a busy flag (ARCH-64).
+**DEV-14** Prefer immutable data: `val`, `data class` with `copy`, read-only `List`/`Map`/`Set`. Mutable state lives only in ViewModels: in their `SavedStateHandle`, as a flow from `getStateFlow` (written with `savedStateHandle[key] = value`) or `savedStateFlow` (ARCH-69), or in a private `MutableStateFlow` for in-flight flags such as a busy flag (ARCH-64).
+
+**DEV-85** Update a `MutableStateFlow` only with `update { }`, as in `flow.update { it.copy(weekStart = day) }` or `isBusy.update { false }`; never assign `flow.value = ...`. This covers ViewModels, the `MutableStateFlow` from `savedStateFlow` (ARCH-69) and test fakes (DEV-61). A guarded write with `compareAndSet`, as in the ARCH-65 busy flag, is also allowed. Reading `.value` is fine. Why: `update` applies the change atomically, so concurrent writers cannot overwrite each other's changes.
 
 **DEV-15** Use `sealed interface` for intents, effects and problem types, and `data object` for members without fields. Use exhaustive `when` without an `else` branch on sealed types and enums, so a new member is a compile error.
 
