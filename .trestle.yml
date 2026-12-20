@@ -1,18 +1,5 @@
 # Trestle project settings. Edit any time, or run setup again.
 spec_dir: docs/specs          # where specs are saved (Trestle default)
-id_prefixes:                  # extra ID prefixes on top of REQ, VAL, ERR, STATE, UI, PERF, SEC
-  DEV: development standard   # DEVELOPMENT_STANDARDS.md
-  ARCH: architecture rule     # ARCHITECTURE.md
-  UI: UI standard             # UI_STANDARDS.md
-coverage_target: 80           # % of lines in new or changed code covered by tests
-test_command:                 # how to run tests, per level
-  # Always the whole JVM suite: Gradle's --tests filter fails in modules without a matching test.
-  unit: ./gradlew testAndroidHostTest --continue
-  integration: ./gradlew iosSimulatorArm64Test   # needs full Xcode
-check_command:                # the project's other checks
-  typecheck: ./gradlew compileKotlinIosSimulatorArm64   # DEV-70
-# coverage_command: none; the project has no coverage tool
-workspace: worktree           # build-feature: branch | worktree | current
 standards:                    # the project's rule docs, read by every Trestle agent
   - file: DEVELOPMENT_STANDARDS.md
     prefix: DEV
@@ -27,3 +14,12 @@ standards:                    # the project's rule docs, read by every Trestle a
   - file: CLAUDE.md
     prefix: AGENT
     title: Agent rules
+coverage_target: 80           # % of lines in new or changed code covered by tests
+test_command:                 # how to run tests, per level
+  # Always the whole JVM suite: Gradle's --tests filter fails in modules without a matching test.
+  unit: ./gradlew testAndroidHostTest --continue
+  integration: ./gradlew iosSimulatorArm64Test --continue   # needs full Xcode
+check_command:                # the project's other checks
+  typecheck: ./gradlew compileKotlinIosSimulatorArm64   # DEV-70
+# coverage_command: none; the project has no coverage tool
+workspace: worktree           # build-feature: branch | worktree | current
