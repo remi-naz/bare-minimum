@@ -30,3 +30,4 @@ Each file records one decision: what was decided, when, why, and what it means f
 | [0015](0015-rule-based-docs.md) | Rule-based agent and developer docs with stable IDs | 2026-12-15 | Accepted |
 | [0016](0016-ui-rules-and-spacing-scale.md) | UI rules in `UI_STANDARDS.md`; a 4 dp spacing scale in the theme; pinned top app bars | 2026-12-17 | Accepted |
 | [0017](0017-viewmodel-saved-state.md) | ViewModels keep their primitive inputs in `SavedStateHandle` to survive process death | 2026-12-17 | Accepted |
+| [0018](0018-saved-state-flow-helper.md) | Enums, dates and other `@Serializable` ViewModel inputs use a `savedStateFlow` helper, not `saved { }` | 2026-12-20 | Accepted |
