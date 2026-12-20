@@ -14,6 +14,7 @@ ADR 0017 (ARCH-69) says a ViewModel's `uiState` is derived by combining the `Sav
 ## Decision
 
 - Add `SavedStateHandle.savedStateFlow(key) { initial }` to `core:common` (`savedstate/SavedStateFlow.kt`). It restores the value with `decodeFromSavedState`, holds it in a `MutableStateFlow`, and registers a `SavedStateProvider` that encodes the flow's value with `encodeToSavedState` when the handle saves its state. It works for any `@Serializable` type on Android and iOS.
+- A `savedStateFlow` value is written with `flow.update { }`, never `flow.value =` (DEV-85), so concurrent writes cannot overwrite each other.
 - Values the handle stores natively keep using `getStateFlow(key, default)`, written with `savedStateHandle[key] = value`.
 - A key is used with `savedStateFlow` once, and never also with `getStateFlow` or `set`.
 - The `saved { }` delegate is not used for values that feed `uiState`.
@@ -27,4 +28,4 @@ ADR 0017 (ARCH-69) says a ViewModel's `uiState` is derived by combining the `Sav
 
 ## Related rules
 
-ARCH-60, ARCH-64, ARCH-69, DEV-14
+ARCH-60, ARCH-64, ARCH-69, DEV-14, DEV-85
