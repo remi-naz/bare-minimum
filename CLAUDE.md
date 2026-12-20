@@ -6,7 +6,7 @@ Stack: Kotlin Multiplatform (Kotlin 2.5.0) with Compose Multiplatform 1.13 and M
 
 ## How to read the rules
 
-Each rule starts on its own line with a bold ID, for example **AGENT-03**. An ID is the document's prefix, a hyphen and a number padded to at least two digits (`AGENT-03`, `ARCH-05`, `DEV-12`, `UI-06`, `ARCH-100`). "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason. IDs are never renumbered or reused; a rule that no longer applies is marked *(retired)* and kept. A new rule takes the next free ID. Rules cite each other by ID.
+Each rule starts on its own line with a bold ID, for example **AGENT-03**. An ID is the document's prefix, a hyphen and a number padded to at least two digits (`AGENT-03`, `ARCH-05`, `DEV-12`, `UI-06`, `ARCH-100`). "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason. A rule written as a plain instruction or fact ("Branch names are ...") is a hard rule too. IDs are never renumbered or reused; a rule that no longer applies is marked *(retired)* and kept. A new rule takes the next free ID. Rules cite each other by ID.
 
 ## Documents
 
@@ -102,7 +102,7 @@ Not in the repository (never commit them, DEV-12, DEV-55):
 
 **AGENT-13** Make staged commits, each one logical step that builds and passes the tests (DEV-07), with messages in the format of DEV-08.
 
-**AGENT-14** Never push to `main`, force-push, or rewrite pushed history (DEV-05). The one exception: after rebasing your own work branch onto its target (AGENT-29), push it with `git push --force-with-lease`, never plain `--force`.
+**AGENT-14** Never push to `main`, force-push, or rewrite pushed history unless the developer asks for it (DEV-05). The one exception: after rebasing your own work branch onto its target (AGENT-29), push it with `git push --force-with-lease`, never plain `--force`.
 
 **AGENT-15** Never change version numbers or create tags (DEV-11).
 
@@ -132,7 +132,7 @@ Not in the repository (never commit them, DEV-12, DEV-55):
 
 **AGENT-25** Never open, merge, close or comment on pull requests. The developer raises and merges them, so agents never need a `gh` login.
 
-**AGENT-29** After committing, always push the work branch. Do not ask in chat or wait for a reply first: the tool's permission prompt is the developer's approval. Before giving the link to create the pull request, run `git fetch origin` and rebase the branch onto the target branch (`main` unless the developer named another): `git rebase origin/<target>`. Resolve conflicts only when the right result is clear, then build and run the tests again; otherwise run `git rebase --abort` and tell the developer which files conflict. Push with `git push -u origin <branch>` the first time; if the branch was already pushed and the rebase rewrote it, use `git push --force-with-lease` (AGENT-14). Then give the link to create the pull request; the developer raises it (AGENT-25, DEV-82).
+**AGENT-29** After committing, always push the work branch without asking in chat, rebased onto its target branch, exactly as DEV-82 says (the tool's permission prompt is the developer's approval). Then give the link to create the pull request; the developer raises it (AGENT-25).
 
 **AGENT-26** Never add attribution for AI agents or tools anywhere (DEV-01).
 

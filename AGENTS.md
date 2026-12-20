@@ -6,5 +6,5 @@ These rules are not negotiable:
 
 - Never add attribution for AI agents or tools anywhere: no `Co-Authored-By` trailers, "Generated with" lines or similar in commits, pull requests, docs, comments or code (DEV-01, AGENT-26).
 - Agents never open, merge, close or comment on pull requests. When the work is done, tell the developer the branch is ready; the developer raises the pull request (AGENT-25, DEV-06).
-- Ask the developer before pushing. After a yes, push the work branch and give the link to create the pull request (AGENT-29, DEV-82).
+- After committing, push the work branch without asking in chat, rebased onto its target branch, and give the link to create the pull request (AGENT-29, DEV-82).
 - Doc changes need the developer's explicit approval before they are committed, in a separate commit with a `docs:` title (AGENT-17, DEV-77).
