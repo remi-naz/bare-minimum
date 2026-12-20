@@ -358,6 +358,7 @@ Reuse these; never write a second version:
 | Duration text and its spoken form | `DurationText`, `formatDuration`, `speakDuration`, `TabularFigures` | `core:designsystem` `component/DurationText.kt` |
 | Worked vs expected bar, day bar, entry row | `ProgressMeter`, `DayBar`, `EntryRow` | `core:designsystem` `component/` |
 | Placeholder text and Boolean variants in previews | `LoremIpsum.words(count)` (five words by default), `BooleanPreviewParameterProvider` | `core:designsystem` `preview/PreviewHelpers.kt` |
+| A ViewModel scoped to a component, not the screen | `KeyedViewModelStoreProvider` | `core:designsystem` `component/KeyedViewModelStoreProvider.kt` |
 | Undo after the editor deletes | `EntryDeletions` + `DeletedEntryUndo` | `feature:entry:impl` `undo/` |
 
 **ARCH-100** Use the helpers in the table above instead of writing new ones. If one does not fit, extend it in place (with tests) rather than adding a near copy.

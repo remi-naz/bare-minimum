@@ -230,6 +230,7 @@ Milestone 2 adds:
 - `ProgressMeter`: worked vs expected bar with overtime segment.
 - `DayBar`: scheduled outline plus worked fill, used in History. Built: ink fill below expected, primary once met, overtime in the error colour, drawn against a shared scale; a short stub for a day with nothing.
 - `EntryRow`: start, end or Running, duration, note, edited marker.
+- `KeyedViewModelStoreProvider`: gives the content its own `ViewModelStoreOwner` scoped to a key, so a reusable component (a list item, sheet or dialog) can hold its own ViewModel. Changing the key clears the old store.
 - `EmptyState`: icon, message, optional action. Not built yet: Today and History show their empty messages in a list card.
 
 ## Accessibility
