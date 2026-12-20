@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "plugin-basket": {
+      "source": {
+        "source": "github",
+        "repo": "remi-naz/plugin-basket"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "trestle@plugin-basket": true
+  }
+}
