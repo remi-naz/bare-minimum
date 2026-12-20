@@ -138,6 +138,6 @@ Not in the repository (never commit them, DEV-12, DEV-55):
 
 ### Communication
 
-**AGENT-27** Write in plain English. Lead with the result, then what it depends on.
+**AGENT-27** Write in plain English: sentences of at most 30 words, and an abbreviation other than a common code term (`UI`, `ID`, `API`) spelled out the first time. Lead with the result, then what it depends on.
 
 **AGENT-28** When there is a choice, give one recommendation with the reason, not a list of options.
