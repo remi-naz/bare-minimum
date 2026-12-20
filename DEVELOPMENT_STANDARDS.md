@@ -15,6 +15,8 @@ The rules for changing code in BareMinimum: attribution, git, style, naming, res
 
 **DEV-02** Commits are made as the developer's own git identity. This repository sets its own `user.name`, `user.email` and SSH signing key in `.git/config` (shared by every worktree); never change git config, global or local, and never bypass commit signing.
 
+**DEV-84** Agents run every git command that commits, fetches or pushes through the developer's own git, in their checkout or a worktree of it, so the developer's credentials, identity and signing key are used. Never commit or push from another machine, container or account, with another token, or with `-c` overrides of identity or signing. Every commit must be signed: `git cat-file -p <commit>` shows a `gpgsig` header for each commit on the branch before it is pushed. The repository's `.git/config` sets `commit.gpgsign=true`, `gpg.format=ssh` and the signing key (DEV-02).
+
 ## 2. Branches, commits and pull requests
 
 History so far: one branch per piece of work, merged into `main` through a GitHub pull request with a merge commit ("Merge pull request #17 from remi-naz/refactor/viewmodel-plain-flows"). Branch prefixes used: `feature/`, `fix/`, `refactor/`, `docs/`, `release/`. Commit titles are short imperative sentences, usually with an area prefix ("Schedule: apply edits from the start of the current week", "Timer: Today screen with ViewModel, Koin module, navigation entry and tests"), and a plain body when the change needs explaining.
