@@ -5,7 +5,7 @@ This document describes how BareMinimum is built today and sets the rules that e
 ## How to read the rules
 
 - Each rule starts on its own line with a bold ID, for example **ARCH-21**. An ID is the document's prefix, a hyphen and a number padded to at least two digits (`AGENT-03`, `ARCH-05`, `DEV-12`, `ARCH-100`).
-- "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason in the change.
+- "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason in the change. A rule written as a plain instruction or fact ("Branch names are ...") is a hard rule too.
 - IDs are grouped in blocks by section (`ARCH-0x` stack and build, `ARCH-1x` modules, and so on), so a new rule goes in its section with the next free number of that block.
 - IDs are never renumbered or reused. A rule that no longer applies is marked *(retired)* and kept.
 - Rules cite each other by ID where they overlap. `AGENT-` IDs are in [CLAUDE.md](CLAUDE.md), `DEV-` IDs in [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) and `UI-` IDs in [UI_STANDARDS.md](UI_STANDARDS.md).
@@ -22,7 +22,7 @@ This document describes how BareMinimum is built today and sets the rules that e
 | `ARCH-7x` | UI foundation (moved to [UI_STANDARDS.md](UI_STANDARDS.md)) |
 | `ARCH-8x` | Database and settings storage |
 | `ARCH-9x` | Platform code, background work, notifications, backup and security |
-| `ARCH-10x` | Shared services and helpers |
+| `ARCH-10x` | Shared services and helpers (except ARCH-102, a presentation layer rule that sits under "Presentation layer" because the `ARCH-6x` block was full) |
 
 ## Stack and build
 
@@ -37,12 +37,12 @@ BareMinimum is a personal work-hours tracker for Android and iOS. All UI and log
 | Route keys | `kotlinx-serialization-core` | 1.13.0 |
 | State holders | `androidx.lifecycle` ViewModel, `lifecycle-runtime-compose` | 2.11.1 |
 | Dependency injection | Koin (BOM): `koin-core`, `koin-compose-viewmodel`, `koin-android`, `koin-test` | BOM 4.2.2 |
-| Database | Room KMP with the bundled SQLite driver (`sqlite-bundled`), Room compiler through KSP | Room 2.8.5, SQLite 2.6.2, KSP 2.3.15 |
+| Database | Room KMP with the bundled SQLite driver (`sqlite-bundled`), Room compiler through KSP | Room 2.8.5, SQLite 2.7.1, KSP 2.3.15 |
 | Settings | DataStore Preferences (`datastore-preferences-core`) | 1.3.0 |
-| Dates and times | `kotlin.time` (`Instant`, `Clock`, `Duration`), `kotlinx-datetime` | 0.8.0 |
+| Dates and times | `kotlin.time` (`Instant`, `Clock`, `Duration`), `kotlinx-datetime` | 0.9.0 |
 | Async | `kotlinx-coroutines` | 1.11.0 |
 | Tests | `kotlin-test`, `kotlinx-coroutines-test`, `koin-test` (`verify`) | as above |
-| Build | Gradle wrapper, Android Gradle Plugin, `build-logic` convention plugins | Gradle 9.9.3, AGP 9.3.1 |
+| Build | Gradle wrapper, Android Gradle Plugin, `build-logic` convention plugins | Gradle 9.9.3, AGP 9.5.3 |
 | Android SDK | compile SDK 37 (minor 1), target SDK 37, min SDK 24 | |
 | JVM | Gradle daemon toolchain Azul JDK 21; `build-logic` compiles for JVM 17; app and modules for JVM 11 | |
 | iOS | targets `iosArm64` and `iosSimulatorArm64`; Xcode project in `iosApp/`, deployment target 18.2; static framework `Shared` | |
@@ -280,11 +280,11 @@ fun onIntent(intent: TodayIntent) {
 
 **ARCH-69** Every ViewModel must survive process death through `SavedStateHandle`. It takes a `SavedStateHandle` constructor parameter (Koin supplies it with `viewModelOf`, so `KoinModulesVerifyTest` lists `SavedStateHandle` as an extra type), and every primitive value it builds its state from (selections, drafts and input text, dialog and mode flags, ids, enums, `kotlinx-datetime` values) is read from and written to that handle, never kept only in a private `MutableStateFlow` or field. User input above all: every value the user typed or picked (text, dates and times, toggles, selections) is written to the handle as it changes. `XxxUiState` and other composite classes (UI models, derived values) are never put in the handle and never built or set by hand: `uiState` is always derived by combining the handle's flows with repository flows (ARCH-60), so restoring the saved primitives rebuilds it. Use `savedStateHandle.getMutableStateFlow(key, default)` for values that feed the state flow, and the `saved { }` delegate from `androidx.lifecycle.serialization` for enums, dates and other `@Serializable` values. Keys are top-level `private const val`s at the bottom of the ViewModel's own file, after the class, named in SCREAMING_SNAKE_CASE, e.g. `private const val WORKDAYS_SELECTION = "WORKDAYS_SELECTION"`. Prefer a value equal to the name; use a different string only when it describes the value better. Data that comes from repositories is not saved; it is reloaded. Transient UI-only state (which picker is open) may still live in the screen with `remember`, and a draft never lives in both `rememberSaveable` and the ViewModel. ViewModel tests build the ViewModel with `SavedStateHandle()` and cover restoring from a pre-filled handle.
 
+**ARCH-102** Input from the UI to a ViewModel is an intent. Each ViewModel takes it through one `fun onIntent(intent: XxxIntent)`, where `XxxIntent` is a `sealed interface` in `XxxUiState.kt` (ARCH-62). Intent members are named after the user interaction the UI saw, never after what the ViewModel will do with it: `On` + subject + a present-tense interaction, as in UI-10 (`OnSaveClick`, `OnBreakToggle`, `OnStartTimeChange(value)`, `OnDiscardConfirm`, `OnNoteChange(text)`), not `SaveSchedule`, `UpdateStartTime` or `ClockIn`. The UI only reports what happened; the ViewModel decides what it means, so the same tap can do different things depending on state without the UI knowing. An intent carries only what the UI has at that moment (the new text, the tapped day). In `onIntent`, every branch of `when (intent)` wraps its body in braces, even a single call: `is TodayIntent.OnClockOutClick -> { clockOut() }`, never `is TodayIntent.OnClockOutClick -> clockOut()`. The word "event" is not used on this path: one-off output from the ViewModel to the UI is an effect (`XxxEffect`, ARCH-63).
+
 ## UI foundation
 
 The theme (`BareMinimumTheme`, colours, shapes, `MaterialTheme.extendedColors`, the spacing scale `MaterialTheme.spacing`) and the rules for writing Compose UI are in [UI_STANDARDS.md](UI_STANDARDS.md). The rules that were here moved there on 2026-12-17; their IDs are kept as pointers.
-
-**ARCH-102** Input from the UI to a ViewModel is an intent. Each ViewModel takes it through one `fun onIntent(intent: XxxIntent)`, where `XxxIntent` is a `sealed interface` in `XxxUiState.kt` (ARCH-62). Intent members are named after the user interaction the UI saw, never after what the ViewModel will do with it: `On` + subject + a present-tense interaction, as in UI-10 (`OnSaveClick`, `OnBreakToggle`, `OnStartTimeChange(value)`, `OnDiscardConfirm`, `OnNoteChange(text)`), not `SaveSchedule`, `UpdateStartTime` or `ClockIn`. The UI only reports what happened; the ViewModel decides what it means, so the same tap can do different things depending on state without the UI knowing. An intent carries only what the UI has at that moment (the new text, the tapped day). In `onIntent`, every branch of `when (intent)` wraps its body in braces, even a single call: `is TodayIntent.OnClockOutClick -> { clockOut() }`, never `is TodayIntent.OnClockOutClick -> clockOut()`. The word "event" is not used on this path: one-off output from the ViewModel to the UI is an effect (`XxxEffect`, ARCH-63).
 
 **ARCH-70** *(moved)* Now UI-01 in [UI_STANDARDS.md](UI_STANDARDS.md).
 

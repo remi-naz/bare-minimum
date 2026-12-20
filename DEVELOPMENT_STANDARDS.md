@@ -5,7 +5,7 @@ The rules for changing code in BareMinimum: attribution, git, style, naming, res
 ## How to read the rules
 
 - Each rule starts on its own line with a bold ID, for example **DEV-12**. `DEV-` IDs are numbered in order through the document. An ID is the document's prefix, a hyphen and a number padded to at least two digits (`AGENT-03`, `ARCH-05`, `DEV-12`, `ARCH-100`).
-- "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason in the change.
+- "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason in the change. A rule written as a plain instruction or fact ("Branch names are ...") is a hard rule too.
 - IDs are never renumbered or reused. A new rule takes the next free number (the highest `DEV-` ID plus one), even if it sits in an earlier section. A rule that no longer applies is marked *(retired)* and kept.
 - Rules cite each other by ID where they overlap. `AGENT-` IDs are in [CLAUDE.md](CLAUDE.md), `ARCH-` IDs in [ARCHITECTURE.md](ARCHITECTURE.md) and `UI-` IDs in [UI_STANDARDS.md](UI_STANDARDS.md).
 
@@ -27,11 +27,11 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 
 **DEV-06** Only the developer opens, merges, closes or comments on pull requests. Agents never do (AGENT-25): that would need a `gh` login on the developer's machine.
 
-**DEV-82** After committing, the agent always pushes the work branch and gives the developer the GitHub link to create the pull request, so the code can be found on GitHub. It does not ask in chat or wait for a reply before pushing: the tool's permission prompt is the developer's approval. Before giving the link to create the pull request, it runs `git fetch origin` and rebases the branch onto the target branch (`main` unless the developer named another): `git rebase origin/<target>`. It resolves conflicts only when the right result is clear, then builds and runs the tests again; otherwise it runs `git rebase --abort` and tells the developer which files conflict. It pushes with `git push -u origin <branch>` the first time; if the branch was already pushed and the rebase rewrote it, it uses `git push --force-with-lease`. The developer raises the pull request (DEV-06). Never push `main` or use plain `--force` (DEV-05).
+**DEV-82** After committing, the agent always pushes the work branch and gives the developer the GitHub link to create the pull request, so the code can be found on GitHub. It does not ask in chat or wait for a reply before pushing: the tool's permission prompt is the developer's approval. Before giving the link to create the pull request, it runs `git fetch origin` and rebases the branch onto the target branch (`main` unless the developer named another): `git rebase origin/<target>`. It resolves conflicts only when the right result is clear, then builds and runs the tests again; otherwise it runs `git rebase --abort` and tells the developer which files conflict. It pushes with `git push -u origin <branch>` the first time; if the branch was already pushed and the rebase rewrote it, it uses `git push --force-with-lease`. The developer raises the pull request (DEV-06). Never push `main` unless the developer asks for it (DEV-05), and never use plain `--force`.
 
 **DEV-07** Make staged commits: each commit is one logical step, builds, and passes the tests. Do not mix unrelated changes in one commit.
 
-**DEV-08** Commit message format: a title under about 72 characters, imperative, starting with the area (`Timer:`, `Timesheet:`, `Entry:`, `Settings:`, `Schedule:`, `Calendar:`, `Domain:`, `Data:`, `Database:`, `Design system:`, `Shell:`, `Build:`, `Release:`), or `docs:` for a commit that changes only documentation (DEV-77). Then a blank line and a plain-English body that says what changed and why, when that is not obvious. No attribution (DEV-01), no ticket noise, no emoji.
+**DEV-08** Commit message format: a title of at most 72 characters, imperative, starting with the area (`Timer:`, `Timesheet:`, `Entry:`, `Settings:`, `Schedule:`, `Calendar:`, `Domain:`, `Data:`, `Database:`, `Design system:`, `Shell:`, `Build:`, `Release:`), or `docs:` for a commit that changes only documentation (DEV-77). Then a blank line and a plain-English body that says what changed and why, when that is not obvious. No attribution (DEV-01), no ticket noise, no emoji.
 
 **DEV-09** Pull request titles use the same type as the branch: `feat: ...`, `fix: ...`, `refactor: ...`, `docs: ...`, `release: ...`, `chore: ...`, followed by a short summary in sentence case.
 
@@ -45,13 +45,13 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 
 **DEV-13** Kotlin only in shared code, following the official Kotlin code style (`kotlin.code.style=official`): 4-space indents, trailing commas in multi-line parameter and argument lists, named arguments where a call has several values of the same type.
 
-**DEV-14** Prefer immutable data: `val`, `data class` with `copy`, read-only `List`/`Map`/`Set`. Mutable state lives only in private `MutableStateFlow`s inside ViewModels (ARCH-64).
+**DEV-14** Prefer immutable data: `val`, `data class` with `copy`, read-only `List`/`Map`/`Set`. Mutable state lives only in ViewModels: in their `SavedStateHandle` (ARCH-69), or in a private `MutableStateFlow` for in-flight flags such as a busy flag (ARCH-64).
 
 **DEV-15** Use `sealed interface` for intents, effects and problem types, and `data object` for members without fields. Use exhaustive `when` without an `else` branch on sealed types and enums, so a new member is a compile error.
 
 **DEV-16** Every declaration starts out `internal` (or `private`): classes, objects, interfaces, top-level and extension functions, composables, properties, constants, typealiases, Koin module `val`s, `expect`/`actual` pairs and test classes. Make a declaration public only when something outside its module uses it: another Gradle module (domain interfaces, models and exceptions, rules in `core.domain.calc` that features call, route keys and `xxxNavKeys()`, `xxxEntries(...)`, Koin modules other modules include, DAOs, entities and the database used by `core:data`, theme and shared components used by features, `App()` used by `androidApp`); Swift through the exported framework (`MainViewController`); the Android manifest or platform reflection (`BareMinimumApplication`, `MainActivity`); or Gradle (convention plugin classes registered in `build-logic`'s `gradlePlugin { }`). When a declaration becomes used outside its module, make it public in the same change; when its last outside use goes, make it `internal` again. A public declaration may stay public when its signature exposes it to another module (an entity in the type of a public DAO method or relation, a model returned by a public function). Test source sets of the same module can see `internal` declarations, so tests are no reason to make anything public. An `expect` and its `actual`s have the same visibility. A public function or property must not expose an `internal` type; make it `internal` too.
 
-**DEV-17** Every public or non-obvious declaration has a short KDoc that says what it is and any rule it enforces, in the style of the existing code ("`(end ?: now) - start`, never negative."). Every other comment follows DEV-83. No commented-out code and no `TODO` without the developer's agreement.
+**DEV-17** Every public declaration, and every declaration that has a "why" comment under DEV-83, has a short KDoc that says what it is and any rule it enforces, in the style of the existing code ("`(end ?: now) - start`, never negative."). Every other comment follows DEV-83. No commented-out code and no `TODO` without the developer's agreement.
 
 **DEV-83** Comments must explain why, never what. Never write a comment that restates what the code does (`// save the entry`, `// loop over the days`, `// return the result`), and never write a KDoc that only repeats the declaration's name. Make the code say what it does instead: clear names, small functions, named values and types. If a block seems to need a "what" comment, rename or extract until it does not. Write a comment when the reason is not visible in the code: an edge case the code has to handle (an entry crossing midnight, a daylight saving gap, a schedule version starting on the same day), a platform or library quirk and what it works around, or a choice that looks wrong but is deliberate. Every such weird case that the code ends up handling must have its "why" comment, so nobody "fixes" it later. KDoc under DEV-17 states a declaration's contract (what it is, its rules, units and edge cases), not how its body works.
 
@@ -144,17 +144,17 @@ Users have real data on their devices from release `1.0.0-alpha01` on. Everythin
 
 **DEV-40** The database file name `bareminimum.db` (`BareMinimumDatabase.NAME`) and its location (Android `getDatabasePath`, iOS Documents directory) must never change.
 
-**DEV-41** Any change to an entity, table, column, index or foreign key must raise the `@Database` `version`, add a migration, commit the new exported schema JSON in `core/database/schemas/`, and add a migration test (DEV-64). Existing schema JSON files must never be edited or deleted. Never use `fallbackToDestructiveMigration` or any setting that drops data.
+**DEV-41** Any change to an entity, table, column, index or foreign key is a schema change and must follow ARCH-82 (raise the version, add a migration, commit the new schema JSON, add a migration test under DEV-64, never a destructive fallback). Existing schema JSON files in `core/database/schemas/` must never be edited or deleted.
 
 **DEV-42** Table and column names (`time_entry`, `work_schedule`, `work_day` and every column in [docs/03-data-model.md](docs/03-data-model.md)) must not be renamed without a migration that copies the data.
 
-**DEV-43** Instants stay `INTEGER` UTC epoch milliseconds (`*_epoch_ms`), and `zone_id` stays an IANA zone id string.
+**DEV-43** Instant columns keep the format in ARCH-81, and `zone_id` stays an IANA zone id string.
 
-**DEV-44** `local_date` and `effective_from` stay ISO `yyyy-MM-dd` text. `local_date` must always be derived from the start instant in the entry's own zone (`localDateOf(start, zoneId)` in `TimeEntry.toEntity()`), on every write.
+**DEV-44** `local_date` and `effective_from` keep the date format in ARCH-81. `local_date` must always be derived from the start instant in the entry's own zone (`localDateOf(start, zoneId)` in `TimeEntry.toEntity()`), on every write.
 
 **DEV-45** `source` stores the `EntrySource` enum `name` and is read back with `EntrySource.valueOf`. Never rename or remove `PUNCH` or `MANUAL`: an unknown name throws while reading and breaks every screen that loads entries. Add new values only with a plan for older stored rows.
 
-**DEV-46** `work_day` keeps ISO day numbers (1 = Monday to 7 = Sunday), times as minutes after midnight, `is_working` as 0/1, and exactly 7 rows per schedule version.
+**DEV-46** `work_day` keeps the day, time and boolean formats in ARCH-81, and exactly 7 rows per schedule version.
 
 **DEV-47** `ScheduleDefaults.EffectiveFrom` (2000-01-01) is stored as the first schedule version on every install, and `TodayViewModel` compares against it to decide whether to show the "Set your work hours" hint. Never change it.
 
@@ -178,7 +178,7 @@ Users have real data on their devices from release `1.0.0-alpha01` on. Everythin
 
 ## 10. Dependencies and build
 
-**DEV-56** Ask the developer before adding, removing or upgrading any library, plugin or Gradle, AGP, Kotlin or SDK version (AGENT-12). When approved, add it to `gradle/libs.versions.toml` only (ARCH-02), use the latest stable release compatible with Kotlin 2.5.0, check it supports Android and both iOS targets, and say in the handover why it was needed.
+**DEV-56** Ask the developer before adding, removing or upgrading any library, plugin or Gradle, AGP, Kotlin or SDK version (AGENT-12). When approved, add it to `gradle/libs.versions.toml` only (ARCH-02), pick its version as ARCH-02 says, check it supports Android and both iOS targets, and say in the handover why it was needed.
 
 **DEV-57** Build logic changes go in `build-logic/convention` (ARCH-03). Keep the configuration cache working: no `project` access at execution time and no reading files outside providers in build scripts.
 
@@ -241,7 +241,7 @@ Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` 
 
 **DEV-77** Doc changes need the developer's explicit approval before they are committed, and go in their own commit with a `docs:` title, separate from code commits. Never edit a rule to make your own change fit it.
 
-**DEV-78** Write the docs in plain, simple English. Describe what is true in the code, not plans; mark planned work as such ("Milestone 2"). New rules take the next free ID of their document (or of their `ARCH-` block) and follow the format at the top of each document.
+**DEV-78** Write the docs in plain, simple English: every new or changed sentence has at most 30 words, and an abbreviation other than a common code term (`UI`, `ID`, `API`, `SDK`, `SQL`, `JSON`) is spelled out the first time a document uses it. Describe what is true in the code, not plans; mark planned work as such ("Milestone 2"). New rules take the next free ID of their document (or of their `ARCH-` block) and follow the format at the top of each document.
 
 **DEV-79** Keep [CLAUDE.md](CLAUDE.md) short: it is the entry point and points to the other documents. Detailed rules belong in [ARCHITECTURE.md](ARCHITECTURE.md), this document and [UI_STANDARDS.md](UI_STANDARDS.md); feature descriptions in [docs/](docs/README.md).
 
@@ -255,7 +255,7 @@ Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` 
 
 1. Read the feature's section in [docs/04-screens.md](docs/04-screens.md) and the spec (DEV-74).
 2. Add the route key `XxxRoute` to the feature's api module and register it in `xxxNavKeys()` (ARCH-40, ARCH-41, DEV-50).
-3. In the impl module, create `<screen>/XxxUiState.kt` (state, intents, effects), `XxxViewModel.kt` and `XxxScreen.kt` with the route composable and the stateless screen (ARCH-60 to ARCH-68, ARCH-102, DEV-19, UI-15); split long screens into private sections that take only what they use (UI-16), and give a top app bar a scroll behaviour (UI-17).
+3. In the impl module, create `<screen>/XxxUiState.kt` (state, intents, effects), `XxxViewModel.kt` and `XxxScreen.kt` with the route composable and the stateless screen (ARCH-60 to ARCH-69, ARCH-102, DEV-19, UI-15); split long screens into private sections that take only what they use (UI-16), and give a top app bar a scroll behaviour (UI-17).
 4. Add `viewModelOf(::XxxViewModel)` to the feature's Koin module (ARCH-30, DEV-21).
 5. Add `entry<XxxRoute> { ... }` to the feature's `xxxEntries(...)`, with callbacks for any navigation, and pass the callbacks from `BareMinimumApp` (ARCH-42, ARCH-43).
 6. Put all text in the module's `strings.xml` with the feature prefix (DEV-32, DEV-33); use theme roles, `MaterialTheme.spacing` and shared components (UI-02, UI-04, UI-06, UI-07), and follow the composable API rules (UI-08 to UI-14).

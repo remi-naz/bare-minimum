@@ -1,11 +1,11 @@
 # BareMinimum UI standards
 
-The rules for writing Compose UI in BareMinimum: the theme and its tokens, the shape of a composable's API, how screens are split up, top app bars, previews, messages and accessibility. Read [CLAUDE.md](CLAUDE.md) first. The presentation layer behind a screen (ViewModel, `UiState`, intents and effects) is in [ARCHITECTURE.md](ARCHITECTURE.md) (ARCH-60 to ARCH-68, ARCH-102); strings, icons and formatting are in [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) (DEV-32 to DEV-37). The look itself is in [docs/design/README.md](docs/design/README.md) and each screen is described in [docs/04-screens.md](docs/04-screens.md).
+The rules for writing Compose UI in BareMinimum: the theme and its tokens, the shape of a composable's API, how screens are split up, top app bars, previews, messages and accessibility. Read [CLAUDE.md](CLAUDE.md) first. The presentation layer behind a screen (ViewModel, `UiState`, intents and effects) is in [ARCHITECTURE.md](ARCHITECTURE.md) (ARCH-60 to ARCH-69, ARCH-102); strings, icons and formatting are in [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) (DEV-32 to DEV-37). The look itself is in [docs/design/README.md](docs/design/README.md) and each screen is described in [docs/04-screens.md](docs/04-screens.md).
 
 ## How to read the rules
 
 - Each rule starts on its own line with a bold ID, for example **UI-06**. `UI-` IDs are numbered in order through the document. An ID is the document's prefix, a hyphen and a number padded to at least two digits (`AGENT-03`, `ARCH-05`, `DEV-12`, `UI-06`).
-- "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason in the change.
+- "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason in the change. A rule written as a plain instruction or fact ("Branch names are ...") is a hard rule too.
 - IDs are never renumbered or reused. A new rule takes the next free number (the highest `UI-` ID plus one), even if it sits in an earlier section. A rule that no longer applies is marked *(retired)* and kept.
 - Rules cite each other by ID where they overlap. `AGENT-` IDs are in [CLAUDE.md](CLAUDE.md), `ARCH-` IDs in [ARCHITECTURE.md](ARCHITECTURE.md) and `DEV-` IDs in [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md).
 - Several rules moved here from those documents on 2026-12-17. The old IDs are kept there as *(moved)* pointers, so older commits, decision records and handovers still resolve:
@@ -58,7 +58,7 @@ The rules for writing Compose UI in BareMinimum: the theme and its tokens, the s
 
 **UI-07** Any other size a screen needs (a content width, a component height, a chart height, a stroke, a touch target) must be a named property, never a literal inside the layout code: a `private val` at the top of the file (`private val MaxContentWidth = 600.dp`), an `internal val` in the feature's `ui/` package when several files of the module use it, or a design system value when several features use it (UI-04). Name it by what it is, in `PascalCase` like the existing `MaxContentWidth`, with a short comment when the number is not obvious. `0.dp` and `Dp.Hairline` may be written directly.
 
-**UI-25** Space between the children of a `Row` or `Column` (and `LazyRow` / `LazyColumn` items) comes from the parent, not from padding on the children. When every gap is the same, use `Arrangement.spacedBy(MaterialTheme.spacing.xxx)` (`verticalArrangement` or `horizontalArrangement`). When the gaps differ, use `Spacer(Modifier.height(...))` or `Spacer(Modifier.width(...))` between the children. Never put top, bottom, start or end padding on a child (`Modifier.padding(top = ...)`) to push it away from its sibling. `Modifier.padding` is for space inside an element or between a container and its edge (screen padding, card content padding). Values come from `MaterialTheme.spacing` (UI-06). Helper composables for spacers and arrangements will follow; this rule will name them when they exist.
+**UI-25** Space between the children of a `Row` or `Column` (and `LazyRow` / `LazyColumn` items) comes from the parent, not from padding on the children. When every gap is the same, use `Arrangement.spacedBy(MaterialTheme.spacing.xxx)` (`verticalArrangement` or `horizontalArrangement`). When the gaps differ, use `Spacer(Modifier.height(...))` or `Spacer(Modifier.width(...))` between the children. Never put top, bottom, start or end padding on a child (`Modifier.padding(top = ...)`) to push it away from its sibling. `Modifier.padding` is for space inside an element or between a container and its edge (screen padding, card content padding). Values come from `MaterialTheme.spacing` (UI-06).
 
 ## 2. Composable API
 
@@ -70,7 +70,7 @@ These follow the [Compose API guidelines](https://github.com/androidx/androidx/b
 
 **UI-10** Names: a composable that emits UI and returns `Unit` is a `PascalCase` noun (`EntryRow`, `ClockCard`); a composable that returns a value is `camelCase`, and one that remembers an object starts with `remember` (`rememberXxxState`). Event parameters are `onXxx` in the present tense (`onClick`, `onNoteChange`, `onClockOutClick`), never `onClicked`.
 
-**UI-11** Composables are stateless: they take values and report changes through lambdas (`value` with `onValueChange`). Only the route composable gets the ViewModel (`koinViewModel()`); no other composable takes a ViewModel, the `Navigator`, a repository or a `TimeProvider` (ARCH-42, DEV-22). UI-only state that nothing else needs (which picker is open) may live in the composable with `remember` (ARCH-66).
+**UI-11** Composables are stateless: they take values and report changes through lambdas (`value` with `onValueChange`). Only the route composable gets the ViewModel (`koinViewModel()`); no other composable takes a ViewModel, the `Navigator`, a repository or a `TimeProvider` (ARCH-42, DEV-22). UI-only state that nothing else needs (which picker is open) may live in the composable with `remember` (ARCH-69).
 
 **UI-12** Parameters are immutable values: UI models are immutable `data class`es (`XxxUi`, ARCH-62), and callbacks are lambdas. Never pass a `MutableState`, a `MutableList` or a `Flow` into a composable; collect flows in the route (UI-15).
 
@@ -80,7 +80,7 @@ These follow the [Compose API guidelines](https://github.com/androidx/androidx/b
 
 ## 3. Screens
 
-**UI-15** Screens follow the shape in ARCH-60 to ARCH-68, ARCH-102: a stateless `XxxScreen(uiState, onIntent, modifier)` and a thin route composable that collects with `collectAsStateWithLifecycle()` and handles effects in `LaunchedEffect(viewModel)` with `rememberUpdatedState` for callbacks. *(was DEV-23)*
+**UI-15** Screens follow the shape in ARCH-60 to ARCH-69, ARCH-102: a stateless `XxxScreen(uiState, onIntent, modifier)` and a thin route composable that collects with `collectAsStateWithLifecycle()` and handles effects in `LaunchedEffect(viewModel)` with `rememberUpdatedState` for callbacks. *(was DEV-23)*
 
 **UI-16** A `private` composable that breaks up a long screen takes only the values and lambdas it uses, plus `modifier` (UI-08): `ClockCard(running, workedToday, onClockInClick, onClockOutClick, modifier)`, not `ClockCard(uiState, onIntent)`. These sections must be `private` and live in the screen's file, below the screen composable; only `XxxScreen` and `XxxRoute` are `internal` (DEV-16). A section that another file needs moves out as a shared component (UI-04) instead of becoming `internal`. It takes a smaller UI model (`RunningEntryUi`) when it shows most of that model. Never pass the whole `XxxUiState` or `onIntent` into a private composable: the screen turns each intent into a lambda where it calls the section (`onClockOutClick = { onIntent(TodayIntent.OnClockOutClick) }`). This keeps each section's inputs visible, lets each one be previewed alone and lets Compose skip the sections whose inputs did not change.
 
