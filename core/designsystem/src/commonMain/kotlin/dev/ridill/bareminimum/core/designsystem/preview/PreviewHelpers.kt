@@ -23,11 +23,24 @@ public object LoremIpsum {
     public fun words(
         count: Int = 5,
         separator: CharSequence = " "
-    ): String =
-        if (count <= 0) "" else androidx.compose.ui.tooling.preview.datasource.LoremIpsum(count)
-            .values
-            .joinToString(separator = separator)
+    ): String = List(count.coerceAtLeast(0)) { index -> WORDS[index % WORDS.size] }
+        .joinToString(separator = separator)
 }
+
+/**
+ * The classic Lorem Ipsum passage, one word per item with its punctuation removed. Kept here
+ * rather than reusing Compose's `LoremIpsum` provider because that one returns its words as one
+ * string with commas and full stops, from a different passage, so neither the no-punctuation
+ * rule nor [separator][LoremIpsum.words] could hold.
+ */
+private val WORDS: List<String> = (
+    "Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor " +
+        "incididunt ut labore et dolore magna aliqua Ut enim ad minim veniam quis nostrud " +
+        "exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat Duis aute irure " +
+        "dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur " +
+        "Excepteur sint occaecat cupidatat non proident sunt in culpa qui officia deserunt " +
+        "mollit anim id est laborum"
+    ).split(" ")
 
 /**
  * Runs a preview once with `false` and once with `true`:
