@@ -19,3 +19,8 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# kotlinx-datetime's JVM time zone class refers to java.time.zone.ZoneRulesProvider, which
+# Android does not ship (desugaring covers java.time but not this class). The reference is only
+# in toString(), so R8 can safely ignore it.
+-dontwarn java.time.zone.ZoneRulesProvider
