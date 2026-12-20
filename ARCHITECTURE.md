@@ -76,7 +76,7 @@ BareMinimum/
 ├── build-logic/convention/    Gradle convention plugins (included build)
 ├── shared/                    App(), MainViewController (iOS), "Shared" framework, Koin start, Navigation 3 shell
 ├── core/
-│   ├── common/                DispatcherProvider, time/ (TimeProvider, ticker), flow/ (toStateFlow, toSharedFlow), savedstate/ (savedStateFlow), di/
+│   ├── common/                DispatcherProvider, time/ (TimeProvider, ticker), flow/ (toStateFlow, toSharedFlow, combineTuple), savedstate/ (savedStateFlow), di/
 │   ├── model/                 Plain domain data classes: TimeEntry, EntrySource, WorkDay, WorkSchedule, DaySummary, PeriodSummary, UserSettings
 │   ├── domain/                calc/ (pure rules), repository/ (interfaces and their exceptions), usecase/, di/
 │   ├── data/                  repository/ (Offline* implementations), mapper/ (entity <-> model), di/
@@ -350,6 +350,7 @@ Reuse these; never write a second version:
 | Dispatchers | `DispatcherProvider` (`main`, `io`, `default`) | `core:common` `DispatcherProvider.kt` |
 | ViewModel `uiState` | `Flow.toStateFlow(scope, initial)` | `core:common` `flow/FlowSharing.kt` |
 | A shared intermediate flow | `Flow.toSharedFlow(scope)` | `core:common` `flow/FlowSharing.kt` |
+| Combining 6 to 8 flows with a typed result | `combineTuple(...)` returning `Tuple6` to `Tuple8` (`combine` is typed up to 5 flows; internal until a feature module needs it) | `core:common` `flow/CombineTuple.kt` |
 | Entry length, day of an entry, long-running check | `duration`, `effectiveEnd`, `attributedDate`, `localDateOf`, `isRunningTooLong` | `core:domain` `calc/TimeEntries.kt` |
 | Worked time with overlap merged | `workedTime` | `calc/WorkedTime.kt` |
 | Expected time and schedule versions | `expected`, `scheduleOn`, `expectedOn`, `scheduleEditEffectiveFrom`, `weeklyExpected` | `calc/Schedules.kt` |
