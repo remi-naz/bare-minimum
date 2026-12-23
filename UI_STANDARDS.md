@@ -1,6 +1,6 @@
 # BareMinimum UI standards
 
-The rules for writing Compose UI in BareMinimum: the theme and its tokens, the shape of a composable's API, how screens are split up, top app bars, previews, messages and accessibility. Read [CLAUDE.md](CLAUDE.md) first. The presentation layer behind a screen (ViewModel, `UiState`, intents and effects) is in [ARCHITECTURE.md](ARCHITECTURE.md) (ARCH-60 to ARCH-69, ARCH-102); strings, icons and formatting are in [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) (DEV-32 to DEV-37). The look itself is in [docs/design/README.md](docs/design/README.md) and each screen is described in [docs/04-screens.md](docs/04-screens.md).
+The rules for writing Compose UI in BareMinimum: the theme and its tokens, the shape of a composable's API, how screens are split up, top app bars, previews, messages and accessibility. Read [CLAUDE.md](CLAUDE.md) first. The presentation layer behind a screen (ViewModel, state, intents and effects) is in [ARCHITECTURE.md](ARCHITECTURE.md) (ARCH-60 to ARCH-69, ARCH-102); strings, icons and formatting are in [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) (DEV-32 to DEV-37). The look itself is in [docs/design/README.md](docs/design/README.md) and each screen is described in [docs/04-screens.md](docs/04-screens.md).
 
 ## How to read the rules
 
@@ -80,15 +80,32 @@ These follow the [Compose API guidelines](https://github.com/androidx/androidx/b
 
 ## 3. Screens
 
-**UI-15** Screens follow the shape in ARCH-60 to ARCH-69, ARCH-102: a stateless `XxxScreen(uiState, onIntent, modifier)` and a thin route composable that collects with `collectAsStateWithLifecycle()` and handles effects in `LaunchedEffect(viewModel)` with `rememberUpdatedState` for callbacks. *(was DEV-23)*
+**UI-15** Screens follow the shape in ARCH-60 to ARCH-69, ARCH-102: a stateless `XxxScreen(state, onIntent, modifier)`, its private body `XxxScreenContent` (UI-26), and a thin route composable that collects `state` with `collectAsStateWithLifecycle()` and handles effects in `LaunchedEffect(viewModel)` with `rememberUpdatedState` for callbacks. *(was DEV-23)*
 
-**UI-16** A `private` composable that breaks up a long screen takes only the values and lambdas it uses, plus `modifier` (UI-08): `ClockCard(running, workedToday, onClockInClick, onClockOutClick, modifier)`, not `ClockCard(uiState, onIntent)`. These sections must be `private` and live in the screen's file, below the screen composable; only `XxxScreen` and `XxxRoute` are `internal` (DEV-16). A section that another file needs moves out as a shared component (UI-04) instead of becoming `internal`. It takes a smaller UI model (`RunningEntryUi`) when it shows most of that model. Never pass the whole `XxxUiState` or `onIntent` into a private composable: the screen turns each intent into a lambda where it calls the section (`onClockOutClick = { onIntent(TodayIntent.OnClockOutClick) }`). This keeps each section's inputs visible, lets each one be previewed alone and lets Compose skip the sections whose inputs did not change.
+**UI-16** A `private` composable that breaks up a long screen takes only the values and lambdas it uses, plus `modifier` (UI-08): `ClockCard(running, workedToday, onClockInClick, onClockOutClick, modifier)`, not `ClockCard(state, onIntent)`. These sections must be `private` and live in the screen's file, below the screen composable; only `XxxScreen` and `XxxRoute` are `internal` (DEV-16). A section that another file needs moves out as a shared component (UI-04) instead of becoming `internal`. It takes a smaller UI model (`RunningEntryUi`) when it shows most of that model. Never pass the whole `XxxState` or `onIntent` into a private composable. The one exception is `XxxScreenContent` (UI-26), which turns each intent into a lambda where it calls the section (`onClockOutClick = { onIntent(TodayIntent.OnClockOutClick) }`). This keeps each section's inputs visible, lets each one be previewed alone and lets Compose skip the sections whose inputs did not change.
 
 **UI-17** A screen with a top app bar must attach a `TopAppBarScrollBehavior`. The default is `TopAppBarDefaults.pinnedScrollBehavior()`: the bar stays in place and its colour changes to `scrolledContainerColor` once content scrolls under it, so its actions (Save, Back) are always in reach and the user can see the content has moved. Create it in the screen (`val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()`), pass it to the bar's `scrollBehavior`, and add `Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)` to the `Scaffold`. When the bar sets its own `colors`, set `scrolledContainerColor` too, or the change on scroll disappears. Use `exitUntilCollapsed` only with a medium or large (flexible) top app bar, and `enterAlways` only on a long feed whose bar has no primary action; say why in the change.
 
+**UI-26** Every screen must have a `@Composable private fun XxxScreenContent(state: XxxState, onIntent: (XxxIntent) -> Unit, modifier: Modifier = Modifier)` that lays out the screen's body. It lives in the screen's file, below `XxxScreen`. `XxxScreen` calls it and keeps what surrounds the body: the `Scaffold`, top app bar and dialogs, when the screen has them. It takes only `state` and `onIntent`, plus the optional `modifier`; never add another parameter. The composables that split it up never take the whole `state`, only the properties they need (UI-16).
+
+```kotlin
+@Composable
+private fun TodayScreenContent(
+    state: TodayState,
+    onIntent: (TodayIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) { ... }
+
+@Preview
+@Composable
+private fun TodayScreenContentPreview() {
+    BareMinimumTheme { TodayScreenContent(state = PreviewState, onIntent = {}) }
+}
+```
+
 ## 4. Previews
 
-**UI-18** Every screen has Compose `@Preview`s, wrapped in `BareMinimumTheme`, for each of its states: loading, empty or first launch, normal, dark (`BareMinimumTheme(darkTheme = true)`), and its error, warning or dialog states (see the previews in `EntryEditorScreen.kt` and `TodayScreen.kt`). Previews are `private` and live at the end of the screen's file; use `LoremIpsum` and `BooleanPreviewParameterProvider` from `core:designsystem` `preview` for placeholder text and on/off variants. *(was DEV-24)*
+**UI-18** Every screen must have a preview named `XxxScreenContentPreview` that shows `XxxScreenContent` (UI-26) in its normal state. Every screen also has Compose `@Preview`s, wrapped in `BareMinimumTheme`, for each of its states: loading, empty or first launch, normal, dark (`BareMinimumTheme(darkTheme = true)`), and its error, warning or dialog states (see the previews in `EntryEditorScreen.kt` and `TodayScreen.kt`). Previews are `private` and live at the end of the screen's file; use `LoremIpsum` and `BooleanPreviewParameterProvider` from `core:designsystem` `preview` for placeholder text and on/off variants. *(was DEV-24)*
 
 ## 5. Messages and accessibility
 
@@ -106,11 +123,13 @@ These follow the [Compose API guidelines](https://github.com/androidx/androidx/b
 
 ## Known gaps
 
-The rules added on 2026-12-17 (UI-06 to UI-14, UI-16, UI-17, UI-25) were written before the code follows them. The developer will bring the screens in line in later changes; until then, new code follows the rules and existing code is changed only when a task asks for it (AGENT-08, AGENT-09).
+The rules added on 2026-12-17 (UI-06 to UI-14, UI-16, UI-17, UI-25) were written before the code follows them. So was UI-26, added on 2026-12-23. The developer will bring the screens in line in later changes; until then, new code follows the rules and existing code is changed only when a task asks for it (AGENT-08, AGENT-09).
 
 - Screens and shared components still write spacing as `dp` literals (mostly 4, 8, 12, 16 and 20 dp, a few 2 and 6 dp) instead of `MaterialTheme.spacing` (UI-06, UI-07).
 - Today, Settings and Timesheet put 16 dp above (and, except Timesheet, below) their content instead of `screenVerticalPadding` (8 dp), which Schedule and the entry editor already use (UI-06).
-- Several private sections take the whole `uiState`, `onEvent` or both: `ClockCard` (Today), `ScheduleContent`, `DayRow` and `CopyDaysDialog` (Schedule), `EntryEditorContent` and `WorkedRow` (entry editor), `PeriodSwitcher`, `SummaryCard` and `DayCard` (Timesheet), and `ScheduleRow` (Settings) (UI-16).
+- No screen has an `XxxScreenContent` or an `XxxScreenContentPreview` yet (UI-26, UI-18). `ScheduleContent` and `EntryEditorContent` are the closest and still need the new name and parameters.
+- State classes and parameters are still named `XxxUiState` and `uiState` (ARCH-60, ARCH-62).
+- Several private sections take the whole `uiState`, `onEvent` or both: `ClockCard` (Today), `DayRow` and `CopyDaysDialog` (Schedule), `WorkedRow` (entry editor), `PeriodSwitcher`, `SummaryCard` and `DayCard` (Timesheet), and `ScheduleRow` (Settings) (UI-16).
 - The Schedule and entry editor top app bars have no scroll behaviour (UI-17).
 - Some private composables have no `modifier` parameter (UI-08).
 - Some children push their siblings away with directional padding instead of `Arrangement.spacedBy` or a `Spacer`: the title and second section header in `SettingsScreen.kt`, the time fields and problem messages in `DayRow` (`ScheduleScreen.kt`), and the title item in `TimesheetScreen.kt` (UI-25).

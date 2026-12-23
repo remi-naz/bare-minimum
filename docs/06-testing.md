@@ -77,7 +77,7 @@ Every new rule covers at least: the normal case, an empty input, an entry crossi
 
 ### A ViewModel
 
-Shape taken from `TodayViewModelTest`. The ViewModel's `uiState` uses `WhileSubscribed`, so the test collects it in `backgroundScope` for the whole test; otherwise the state never leaves its initial value.
+Shape taken from `TodayViewModelTest`. The ViewModel's `state` uses `WhileSubscribed`, so the test collects it in `backgroundScope` for the whole test; otherwise the state never leaves its initial value.
 
 ```kotlin
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -106,7 +106,7 @@ class MyViewModelTest {
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
     ): MyViewModel {
         val viewModel = MyViewModel(savedStateHandle, entries, settings, time)
-        backgroundScope.launch { viewModel.uiState.collect {} }
+        backgroundScope.launch { viewModel.state.collect {} }
         runCurrent()
         return viewModel
     }
@@ -115,7 +115,7 @@ class MyViewModelTest {
     fun showsTheRunningEntry() = runTest {
         entries.add(start = at("2026-12-09", "09:00"), end = null, zone = zone)
 
-        val state = viewModel().uiState.value
+        val state = viewModel().state.value
 
         assertTrue(state.isRunning)
     }
@@ -129,7 +129,7 @@ class MyViewModelTest {
         advanceTimeBy(1.seconds)
         runCurrent()
 
-        assertEquals(1.hours + 5.seconds, viewModel.uiState.value.worked)
+        assertEquals(1.hours + 5.seconds, viewModel.state.value.worked)
     }
 }
 ```
