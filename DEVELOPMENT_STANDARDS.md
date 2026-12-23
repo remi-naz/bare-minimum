@@ -86,7 +86,7 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 | ViewModel | `internal class XxxViewModel` | `feature.<name>.impl.<screen>` |
 | UI state, intents, effects | `XxxState`, `XxxIntent`, `XxxEffect` in `XxxState.kt`; the state property and parameter are named `state` (ARCH-60); intent members per ARCH-102 | `feature.<name>.impl.<screen>` |
 | UI model | `XxxUi` (`TodayEntryUi`, `OverlapUi`, `DayBarUi`) | `feature.<name>.impl.<screen>` |
-| Screen content | `private fun XxxScreenContent(state, onIntent, modifier)` (UI-26) | same file as the route composable |
+| Screen content | `private fun XxxScreenContent(state, onIntent, ..., modifier)` (UI-26) | same file as the route composable |
 | Route composable | `internal fun XxxRoute(viewModel, ..., modifier)` in `XxxScreen.kt` (UI-27) (`TodayRoute`, `SettingsHomeRoute`, `ScheduleEditorRoute`, `TimesheetHistoryRoute`); `XxxDestination` when `XxxRoute` would clash with a route key (`EntryEditorDestination`) | `feature.<name>.impl.<screen>` |
 | Preview | `private fun XxxScreenContentPreview()` by default (UI-18); `private fun XxxScreen<State>Preview()` for each other state (`TodayScreenLoadingPreview`) | same file as the route composable |
 | Shared composable | `PascalCase` noun (`DurationText`, `ProgressMeter`) | `core.designsystem.component` |

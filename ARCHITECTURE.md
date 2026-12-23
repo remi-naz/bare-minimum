@@ -247,7 +247,7 @@ Every screen has:
 
 - A navigation entry, `entry<XxxRoute> { ... }`, that gets the ViewModel with `koinViewModel()` and passes it to the route composable with the navigation callbacks (UI-27).
 - An `internal` `XxxRoute` composable that takes the ViewModel as a required parameter, collects `state` with `collectAsStateWithLifecycle()` and handles effects in a `LaunchedEffect(viewModel)`.
-- A `private` `XxxScreenContent(state, onIntent, modifier)` that the route composable calls directly, with the `Scaffold`, top app bar, dialogs and body, and its `XxxScreenContentPreview` (UI-26, UI-18).
+- A `private` `XxxScreenContent(state, onIntent, ..., modifier)` that the route composable calls directly, with the `Scaffold`, top app bar, dialogs and body, and its `XxxScreenContentPreview` (UI-26, UI-18).
 - One `internal class XxxViewModel : ViewModel()`.
 
 ```kotlin
