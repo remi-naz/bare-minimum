@@ -82,7 +82,7 @@ BareMinimum/
 │   ├── data/                  repository/ (Offline* implementations), mapper/ (entity <-> model), di/
 │   ├── database/              Room: BareMinimumDatabase, entity/, dao/, platform databaseBuilder(), di/, schemas/ (exported JSON)
 │   ├── datastore/             PreferencesDataStore (file name, factory), SettingsDataSource, platform createPreferencesDataStore(), di/
-│   └── designsystem/          theme/ (BareMinimumTheme, colours, shapes, extended colours, spacing), component/ (DurationText, ProgressMeter, EntryRow, DayBar, SnackbarController, AppSnackbarHost), preview/ (LoremIpsum, BooleanPreviewParameterProvider)
+│   └── designsystem/          theme/ (BareMinimumTheme, colours, shapes, extended colours, spacing), component/ (DurationText, ProgressMeter, EntryRow, DayBar, SnackbarController, AppSnackbarHost, AppTimePicker), preview/ (LoremIpsum, BooleanPreviewParameterProvider)
 ├── feature/
 │   ├── timer/{api,impl}       Timer tab: the Today screen (clock in/out, today and week totals)
 │   ├── timesheet/{api,impl}   Timesheet tab: week or month summary with day bars, day-grouped history, swipe to delete
@@ -333,7 +333,7 @@ Settings: one Preferences DataStore file `bareminimum.preferences_pb` (`PREFEREN
 
 ## Platform code, background work, notifications, backup and security
 
-**ARCH-90** Platform code (`androidMain`, `iosMain`) is allowed only for: the Room database builder (file path), the DataStore file path, the platform Koin modules, notifications (Milestone 2) and the share sheet (Milestone 2 CSV export). `MainActivity`, `BareMinimumApplication` and `MainViewController` only host `App()` and start Koin.
+**ARCH-90** Platform code (`androidMain`, `iosMain`) is allowed only for: the Room database builder (file path), the DataStore file path, the platform Koin modules, the system's 12/24-hour setting, notifications (Milestone 2) and the share sheet (Milestone 2 CSV export). `MainActivity`, `BareMinimumApplication` and `MainViewController` only host `App()` and start Koin.
 
 **ARCH-91** There is no background work today: no WorkManager, alarms, services, receivers, push, widgets, deep links or shortcuts. The manifest has only `BareMinimumApplication` and the launcher `MainActivity`. Adding any of these (for example F7 reminders or the home screen widget) needs the developer's approval first (AGENT-12), a design in the docs, and a privacy policy update (DEV-51). Once shipped, their class names, job names, channel ids and actions become stored names (DEV-48).
 
@@ -364,6 +364,7 @@ Reuse these; never write a second version:
 | Validation | `validateEntry`, `canSave`, `validateWorkDay` | `calc/Validation.kt` |
 | Duration text and its spoken form | `DurationText`, `formatDuration`, `speakDuration`, `TabularFigures` | `core:designsystem` `component/DurationText.kt` |
 | Worked vs expected bar, day bar, entry row | `ProgressMeter`, `DayBar`, `EntryRow` | `core:designsystem` `component/` |
+| Time picker dialog with a clock and a typing mode, on the system's 12- or 24-hour clock unless the caller sets one | `AppTimePicker` | `core:designsystem` `component/AppTimePicker.kt` |
 | Placeholder text and Boolean variants in previews | `LoremIpsum.words(count)` (five words by default), `BooleanPreviewParameterProvider` | `core:designsystem` `preview/PreviewHelpers.kt` |
 | A ViewModel scoped to a component, not the screen | `KeyedViewModelStoreProvider` | `core:designsystem` `component/KeyedViewModelStoreProvider.kt` |
 | Undo after the editor deletes | `EntryDeletions` + `DeletedEntryUndo` | `feature:entry:impl` `undo/` |
