@@ -13,7 +13,7 @@ The rules for writing Compose UI in BareMinimum: the theme and its tokens, the s
 | Old ID | Now |
 |---|---|
 | ARCH-70 to ARCH-74 | UI-01 to UI-05 |
-| DEV-23 | UI-15 |
+| DEV-23 | UI-15 until 2026-12-23, now UI-27 |
 | DEV-24 | UI-18 |
 | DEV-25 to DEV-30 | UI-19 to UI-24 |
 | DEV-31 | UI-02 (colour and shape), UI-06 and UI-07 (spacing and sizes) |
@@ -70,9 +70,9 @@ These follow the [Compose API guidelines](https://github.com/androidx/androidx/b
 
 **UI-10** Names: a composable that emits UI and returns `Unit` is a `PascalCase` noun (`EntryRow`, `ClockCard`); a composable that returns a value is `camelCase`, and one that remembers an object starts with `remember` (`rememberXxxState`). Event parameters are `onXxx` in the present tense (`onClick`, `onNoteChange`, `onClockOutClick`), never `onClicked`.
 
-**UI-11** Composables are stateless: they take values and report changes through lambdas (`value` with `onValueChange`). Only the route composable gets the ViewModel (`koinViewModel()`); no other composable takes a ViewModel, the `Navigator`, a repository or a `TimeProvider` (ARCH-42, DEV-22). UI-only state that nothing else needs (which picker is open) may live in the composable with `remember` (ARCH-69).
+**UI-11** Composables are stateless: they take values and report changes through lambdas (`value` with `onValueChange`). The navigation entry gets the ViewModel with `koinViewModel()` and passes it to the route composable (UI-27). No other composable takes a ViewModel, the `Navigator`, a repository or a `TimeProvider` (ARCH-42, DEV-22). UI-only state that nothing else needs (which picker is open) may live in the composable with `remember` (ARCH-69).
 
-**UI-12** Parameters are immutable values: UI models are immutable `data class`es (`XxxUi`, ARCH-62), and callbacks are lambdas. Never pass a `MutableState`, a `MutableList` or a `Flow` into a composable; collect flows in the route (UI-15).
+**UI-12** Parameters are immutable values: UI models are immutable `data class`es (`XxxUi`, ARCH-62), and callbacks are lambdas. Never pass a `MutableState`, a `MutableList` or a `Flow` into a composable; collect flows in the route composable (UI-27).
 
 **UI-13** `LazyColumn` and `LazyRow` items must have a stable `key` from the data (entry id, `LocalDate`), and a `contentType` when one list mixes kinds of items (date headers and entry rows).
 
@@ -80,13 +80,61 @@ These follow the [Compose API guidelines](https://github.com/androidx/androidx/b
 
 ## 3. Screens
 
-**UI-15** Screens follow the shape in ARCH-60 to ARCH-69, ARCH-102: a stateless `XxxScreen(state, onIntent, modifier)`, its private body `XxxScreenContent` (UI-26), and a thin route composable that collects `state` with `collectAsStateWithLifecycle()` and handles effects in `LaunchedEffect(viewModel)` with `rememberUpdatedState` for callbacks. *(was DEV-23)*
+**UI-15** *(retired 2026-12-23, replaced by UI-27)* Screens follow the shape in ARCH-60 to ARCH-69, ARCH-102: a stateless `XxxScreen(state, onIntent, modifier)`, its private body `XxxScreenContent` (UI-26), and a thin route composable that collects `state` with `collectAsStateWithLifecycle()` and handles effects in `LaunchedEffect(viewModel)` with `rememberUpdatedState` for callbacks. *(was DEV-23)*
 
-**UI-16** A `private` composable that breaks up a long screen takes only the values and lambdas it uses, plus `modifier` (UI-08): `ClockCard(running, workedToday, onClockInClick, onClockOutClick, modifier)`, not `ClockCard(state, onIntent)`. These sections must be `private` and live in the screen's file, below the screen composable; only `XxxScreen` and `XxxRoute` are `internal` (DEV-16). A section that another file needs moves out as a shared component (UI-04) instead of becoming `internal`. It takes a smaller UI model (`RunningEntryUi`) when it shows most of that model. Never pass the whole `XxxState` or `onIntent` into a private composable. The one exception is `XxxScreenContent` (UI-26), which turns each intent into a lambda where it calls the section (`onClockOutClick = { onIntent(TodayIntent.OnClockOutClick) }`). This keeps each section's inputs visible, lets each one be previewed alone and lets Compose skip the sections whose inputs did not change.
+**UI-27** A screen has exactly three levels, and no other composable sits between them:
 
-**UI-17** A screen with a top app bar must attach a `TopAppBarScrollBehavior`. The default is `TopAppBarDefaults.pinnedScrollBehavior()`: the bar stays in place and its colour changes to `scrolledContainerColor` once content scrolls under it, so its actions (Save, Back) are always in reach and the user can see the content has moved. Create it in the screen (`val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()`), pass it to the bar's `scrollBehavior`, and add `Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)` to the `Scaffold`. When the bar sets its own `colors`, set `scrolledContainerColor` too, or the change on scroll disappears. Use `exitUntilCollapsed` only with a medium or large (flexible) top app bar, and `enterAlways` only on a long feed whose bar has no primary action; say why in the change.
+1. The navigation entry (`entry<XxxRoute> { ... }` in `XxxEntry.kt`) gets the ViewModel with `koinViewModel()`, or `koinViewModel { parametersOf(route) }` when the ViewModel needs the route (ARCH-34). It passes the ViewModel and the navigation callbacks to the route composable.
+2. The route composable, `internal fun XxxRoute(viewModel: XxxViewModel, ..., modifier: Modifier = Modifier)`, takes the navigation callbacks after the ViewModel. It is named `XxxDestination` when `XxxRoute` would clash with a route key (DEV-19). It collects `state` with `collectAsStateWithLifecycle()` and handles effects in `LaunchedEffect(viewModel)`, with `rememberUpdatedState` for callbacks. It passes navigation up through its callbacks (ARCH-42).
+3. The content, `private fun XxxScreenContent(state, onIntent, modifier)`, is called directly by the route composable with `state` and `viewModel::onIntent`. It holds the `Scaffold`, top app bar, dialogs and body (UI-26).
 
-**UI-26** Every screen must have a `@Composable private fun XxxScreenContent(state: XxxState, onIntent: (XxxIntent) -> Unit, modifier: Modifier = Modifier)` that lays out the screen's body. It lives in the screen's file, below `XxxScreen`. `XxxScreen` calls it and keeps what surrounds the body: the `Scaffold`, top app bar and dialogs, when the screen has them. It takes only `state` and `onIntent`, plus the optional `modifier`; never add another parameter. The composables that split it up never take the whole `state`, only the properties they need (UI-16).
+The route composable's `viewModel` is a required parameter: never give it a default value such as `= koinViewModel()`. Never add a separate stateless `XxxScreen` composable. The route composable and the content live in `XxxScreen.kt`. State, intents and effects follow ARCH-60 to ARCH-69 and ARCH-102.
+
+```kotlin
+// navigation/TimerEntry.kt
+entry<TimerRoute> {
+    TodayRoute(
+        viewModel = koinViewModel(),
+        onOpenEntry = onOpenEntry,
+        onAddEntry = onAddEntry,
+    )
+}
+
+// today/TodayScreen.kt
+@Composable
+internal fun TodayRoute(
+    viewModel: TodayViewModel,
+    onOpenEntry: (Long) -> Unit,
+    onAddEntry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val currentOnOpenEntry by rememberUpdatedState(onOpenEntry)
+    val currentOnAddEntry by rememberUpdatedState(onAddEntry)
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is TodayEffect.OpenEntry -> currentOnOpenEntry(effect.id)
+                TodayEffect.AddEntry -> currentOnAddEntry()
+            }
+        }
+    }
+    TodayScreenContent(state = state, onIntent = viewModel::onIntent, modifier = modifier)
+}
+
+@Composable
+private fun TodayScreenContent(
+    state: TodayState,
+    onIntent: (TodayIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) { ... }
+```
+
+**UI-16** A `private` composable that breaks up a long screen takes only the values and lambdas it uses, plus `modifier` (UI-08): `ClockCard(running, workedToday, onClockInClick, onClockOutClick, modifier)`, not `ClockCard(state, onIntent)`. These sections must be `private` and live in the screen's file, below `XxxScreenContent`; only the route composable is `internal` (DEV-16). A section that another file needs moves out as a shared component (UI-04) instead of becoming `internal`. It takes a smaller UI model (`RunningEntryUi`) when it shows most of that model. Never pass the whole `XxxState` or `onIntent` into a private composable. The one exception is `XxxScreenContent` (UI-26), which turns each intent into a lambda where it calls the section (`onClockOutClick = { onIntent(TodayIntent.OnClockOutClick) }`). This keeps each section's inputs visible, lets each one be previewed alone and lets Compose skip the sections whose inputs did not change.
+
+**UI-17** A screen with a top app bar must attach a `TopAppBarScrollBehavior`. The default is `TopAppBarDefaults.pinnedScrollBehavior()`: the bar stays in place and its colour changes to `scrolledContainerColor` once content scrolls under it, so its actions (Save, Back) are always in reach and the user can see the content has moved. Create it in `XxxScreenContent` (`val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()`), pass it to the bar's `scrollBehavior`, and add `Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)` to the `Scaffold`. When the bar sets its own `colors`, set `scrolledContainerColor` too, or the change on scroll disappears. Use `exitUntilCollapsed` only with a medium or large (flexible) top app bar, and `enterAlways` only on a long feed whose bar has no primary action; say why in the change.
+
+**UI-26** Every screen must have a `@Composable private fun XxxScreenContent(state: XxxState, onIntent: (XxxIntent) -> Unit, modifier: Modifier = Modifier)` that lays out the screen. It lives in the screen's file, below the route composable, which calls it directly (UI-27). It holds the `Scaffold`, top app bar and dialogs, when the screen has them, and the body. It takes only `state` and `onIntent`, plus the optional `modifier`; never add another parameter. The composables that split it up never take the whole `state`, only the properties they need (UI-16).
 
 ```kotlin
 @Composable
@@ -123,11 +171,15 @@ private fun TodayScreenContentPreview() {
 
 ## Known gaps
 
-The rules added on 2026-12-17 (UI-06 to UI-14, UI-16, UI-17, UI-25) were written before the code follows them. So was UI-26, added on 2026-12-23. The developer will bring the screens in line in later changes; until then, new code follows the rules and existing code is changed only when a task asks for it (AGENT-08, AGENT-09).
+The rules added on 2026-12-17 (UI-06 to UI-14, UI-16, UI-17, UI-25) were written before the code follows them. So were UI-26 and UI-27, added on 2026-12-23. The developer will bring the screens in line in later changes; until then, new code follows the rules and existing code is changed only when a task asks for it (AGENT-08, AGENT-09).
 
 - Screens and shared components still write spacing as `dp` literals (mostly 4, 8, 12, 16 and 20 dp, a few 2 and 6 dp) instead of `MaterialTheme.spacing` (UI-06, UI-07).
 - Today, Settings and Timesheet put 16 dp above (and, except Timesheet, below) their content instead of `screenVerticalPadding` (8 dp), which Schedule and the entry editor already use (UI-06).
 - No screen has an `XxxScreenContent` or an `XxxScreenContentPreview` yet (UI-26, UI-18). `ScheduleContent` and `EntryEditorContent` are the closest and still need the new name and parameters.
+- Today, Timesheet, Settings, Schedule and the entry editor still have a stateless `XxxScreen` between the route composable and the body (UI-27). It holds the `Scaffold`, top app bar and dialogs where the screen has them (UI-26).
+- The route composables of those five screens still get their ViewModel through a default parameter (`= koinViewModel()`) instead of from the navigation entry (UI-27).
+- Calendar, a placeholder with no ViewModel, has only a `CalendarScreen` that its navigation entry calls (UI-27).
+- `DeletedEntryUndo`, which the shell calls and which has no navigation entry, calls `koinViewModel()` itself (UI-11, DEV-22).
 - State classes and parameters are still named `XxxUiState` and `uiState` (ARCH-60, ARCH-62).
 - Several private sections take the whole `uiState`, `onEvent` or both: `ClockCard` (Today), `DayRow` and `CopyDaysDialog` (Schedule), `WorkedRow` (entry editor), `PeriodSwitcher`, `SummaryCard` and `DayCard` (Timesheet), and `ScheduleRow` (Settings) (UI-16).
 - The Schedule and entry editor top app bars have no scroll behaviour (UI-17).

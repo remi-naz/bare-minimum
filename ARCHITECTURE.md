@@ -100,7 +100,7 @@ di/XxxModule.kt                 val xxxModule = module { viewModelOf(::XxxViewMo
 navigation/XxxEntry.kt          fun EntryProviderScope<NavKey>.xxxEntries(callbacks...)
 <screen>/XxxState.kt            XxxState, XxxIntent, XxxEffect, UI models (XxxUi)
 <screen>/XxxViewModel.kt        internal class XxxViewModel
-<screen>/XxxScreen.kt           XxxRoute (thin, gets the ViewModel), XxxScreen (stateless), XxxScreenContent (private body), previews
+<screen>/XxxScreen.kt           XxxRoute (takes the ViewModel), XxxScreenContent (private: Scaffold, top app bar, dialogs, body), previews
 ui/                             feature-local formatting helpers (DateFormats.kt, DayNames.kt)
 composeResources/values/strings.xml, composeResources/drawable/ic_*.xml
 ```
@@ -181,7 +181,7 @@ Koin is started once per process by `initKoin(config)` in `shared` (`dev.ridill.
 
 **ARCH-33** Scopes: repositories, DAOs, the database, the DataStore, data sources and app-wide services are `singleOf`; use cases are `factoryOf`; ViewModels are `viewModelOf`. There are no qualifiers or custom scopes; ask before adding one.
 
-**ARCH-34** A ViewModel that needs a navigation argument takes the route key as a constructor parameter and gets it through `koinViewModel { parametersOf(route) }` (as `EntryEditorViewModel` does). Add the route type to `extraTypes` in `KoinModulesVerifyTest`.
+**ARCH-34** A ViewModel that needs a navigation argument takes the route key as a constructor parameter and gets it through `koinViewModel { parametersOf(route) }` (as `EntryEditorViewModel` does), called in the navigation entry (UI-27). Add the route type to `extraTypes` in `KoinModulesVerifyTest`.
 
 **ARCH-35** `KoinModulesVerifyTest` (`shared/src/androidHostTest`) must keep passing; it verifies constructor parameters of everything in `sharedModule` and `platformModule`, but cannot see inside provider functions or lambdas, which is one more reason for ARCH-30.
 
@@ -245,9 +245,9 @@ Routes today: `TimerRoute`, `TimesheetRoute`, `CalendarRoute`, `SettingsRoute`, 
 
 Every screen has:
 
-- A thin `XxxRoute` composable that gets the ViewModel with `koinViewModel()`, collects `state` with `collectAsStateWithLifecycle()` and handles effects in a `LaunchedEffect(viewModel)`.
-- A stateless `XxxScreen(state, onIntent, modifier)`.
-- A `private` `XxxScreenContent(state, onIntent, modifier)` with the screen's body, and its `XxxScreenContentPreview` (UI-26, UI-18).
+- A navigation entry, `entry<XxxRoute> { ... }`, that gets the ViewModel with `koinViewModel()` and passes it to the route composable with the navigation callbacks (UI-27).
+- An `internal` `XxxRoute` composable that takes the ViewModel as a required parameter, collects `state` with `collectAsStateWithLifecycle()` and handles effects in a `LaunchedEffect(viewModel)`.
+- A `private` `XxxScreenContent(state, onIntent, modifier)` that the route composable calls directly, with the `Scaffold`, top app bar, dialogs and body, and its `XxxScreenContentPreview` (UI-26, UI-18).
 - One `internal class XxxViewModel : ViewModel()`.
 
 ```kotlin
