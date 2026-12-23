@@ -34,7 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
@@ -46,7 +45,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -67,8 +65,10 @@ import dev.ridill.bareminimum.core.designsystem.component.DayBar
 import dev.ridill.bareminimum.core.designsystem.component.DurationText
 import dev.ridill.bareminimum.core.designsystem.component.EntryRow
 import dev.ridill.bareminimum.core.designsystem.component.ProgressMeter
+import dev.ridill.bareminimum.core.designsystem.component.SnackbarType
 import dev.ridill.bareminimum.core.designsystem.component.TabularFigures
 import dev.ridill.bareminimum.core.designsystem.component.formatDuration
+import dev.ridill.bareminimum.core.designsystem.component.rememberSnackbarController
 import dev.ridill.bareminimum.core.designsystem.component.speakDuration
 import dev.ridill.bareminimum.core.designsystem.theme.BareMinimumTheme
 import dev.ridill.bareminimum.feature.timesheet.impl.generated.resources.Res
@@ -108,11 +108,9 @@ import dev.ridill.bareminimum.feature.timesheet.impl.ui.formatWeekRange
 import dev.ridill.bareminimum.feature.timesheet.impl.ui.narrowDayName
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.format
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -134,11 +132,13 @@ internal fun TimesheetHistoryRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
+    // Not the shell's controller: Undo has to go away with this screen, because a failed restore
+    // is an effect that only this screen collects.
+    val snackbarController = rememberSnackbarController(snackbarHostState)
     val currentOnOpenEntry by rememberUpdatedState(onOpenEntry)
     val currentOnAddEntry by rememberUpdatedState(onAddEntry)
     val currentDays by rememberUpdatedState(uiState.days)
-    LaunchedEffect(viewModel, snackbarHostState) {
+    LaunchedEffect(viewModel, snackbarController) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 is TimesheetEffect.OpenEntry -> currentOnOpenEntry(effect.id)
@@ -147,23 +147,19 @@ internal fun TimesheetHistoryRoute(
                     val index = currentDays.indexOfFirst { it.date == effect.date }
                     if (index >= 0) listState.animateScrollToItem(dayHeaderIndex(index))
                 }
-                // Launched so the next effect is not held up while the snackbar shows.
-                is TimesheetEffect.EntryDeleted -> scope.launch {
-                    val result = snackbarHostState.showSnackbar(
-                        message = getString(Res.string.timesheet_entry_deleted),
-                        actionLabel = getString(Res.string.timesheet_undo),
-                        duration = SnackbarDuration.Long,
-                    )
-                    if (result == SnackbarResult.ActionPerformed) {
-                        viewModel.onEvent(TimesheetEvent.UndoDelete(effect.id))
-                    }
-                }
-                TimesheetEffect.DeleteFailed -> scope.launch {
-                    snackbarHostState.showSnackbar(getString(Res.string.timesheet_delete_failed))
-                }
-                TimesheetEffect.RestoreFailed -> scope.launch {
-                    snackbarHostState.showSnackbar(getString(Res.string.timesheet_restore_failed))
-                }
+                is TimesheetEffect.EntryDeleted -> snackbarController.showSnackbar(
+                    message = Res.string.timesheet_entry_deleted,
+                    actionLabel = Res.string.timesheet_undo,
+                    onResult = { result ->
+                        if (result == SnackbarResult.ActionPerformed) {
+                            viewModel.onEvent(TimesheetEvent.UndoDelete(effect.id))
+                        }
+                    },
+                )
+                TimesheetEffect.DeleteFailed ->
+                    snackbarController.showSnackbar(Res.string.timesheet_delete_failed, type = SnackbarType.Error)
+                TimesheetEffect.RestoreFailed ->
+                    snackbarController.showSnackbar(Res.string.timesheet_restore_failed, type = SnackbarType.Error)
             }
         }
     }

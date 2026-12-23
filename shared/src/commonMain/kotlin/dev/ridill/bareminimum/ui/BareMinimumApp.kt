@@ -3,8 +3,6 @@ package dev.ridill.bareminimum.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Icon
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
@@ -22,6 +20,8 @@ import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
+import dev.ridill.bareminimum.core.designsystem.component.AppSnackbarHost
+import dev.ridill.bareminimum.core.designsystem.component.rememberSnackbarController
 import dev.ridill.bareminimum.feature.calendar.impl.navigation.calendarEntries
 import dev.ridill.bareminimum.feature.entry.api.EntryEditorRoute
 import dev.ridill.bareminimum.feature.entry.impl.navigation.entryEditorEntries
@@ -50,7 +50,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun BareMinimumApp(modifier: Modifier = Modifier) {
     val navigationState = rememberNavigationState()
     val navigator = remember(navigationState) { Navigator(navigationState) }
-    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarController = rememberSnackbarController()
     val isWide = currentWindowAdaptiveInfo().windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val showsNavigation = navigationState.showsNavigation(
@@ -73,7 +73,7 @@ internal fun BareMinimumApp(modifier: Modifier = Modifier) {
             onAddEntry = { navigator.navigate(EntryEditorRoute()) },
         )
         timesheetEntries(
-            snackbarHostState = snackbarHostState,
+            snackbarHostState = snackbarController.snackbarHostState,
             onOpenEntry = { navigator.navigate(EntryEditorRoute(entryId = it)) },
             onAddEntry = { navigator.navigate(EntryEditorRoute(date = it.toString())) },
         )
@@ -85,7 +85,7 @@ internal fun BareMinimumApp(modifier: Modifier = Modifier) {
         entryEditorEntries(showAsDialog = isWide, onClose = navigator::goBack)
     }
 
-    DeletedEntryUndo(snackbarHostState)
+    DeletedEntryUndo(snackbarController)
 
     NavigationSuiteScaffold(
         modifier = modifier,
@@ -109,8 +109,8 @@ internal fun BareMinimumApp(modifier: Modifier = Modifier) {
                     listOf(DialogSceneStrategy<NavKey>(), SinglePaneSceneStrategy())
                 },
             )
-            SnackbarHost(
-                hostState = snackbarHostState,
+            AppSnackbarHost(
+                hostState = snackbarController.snackbarHostState,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }

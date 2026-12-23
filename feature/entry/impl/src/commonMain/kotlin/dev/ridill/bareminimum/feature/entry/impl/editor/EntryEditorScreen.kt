@@ -25,7 +25,6 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -55,8 +54,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.ridill.bareminimum.core.designsystem.component.AppSnackbarHost
+import dev.ridill.bareminimum.core.designsystem.component.SnackbarType
 import dev.ridill.bareminimum.core.designsystem.component.TabularFigures
 import dev.ridill.bareminimum.core.designsystem.component.formatDuration
+import dev.ridill.bareminimum.core.designsystem.component.rememberSnackbarController
 import dev.ridill.bareminimum.core.designsystem.component.speakDuration
 import dev.ridill.bareminimum.core.designsystem.theme.BareMinimumTheme
 import dev.ridill.bareminimum.core.domain.calc.EntryProblem
@@ -103,7 +105,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.format
 import kotlinx.datetime.toLocalDateTime
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -125,15 +126,15 @@ internal fun EntryEditorDestination(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnClose by rememberUpdatedState(onClose)
-    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarController = rememberSnackbarController()
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 EntryEditorEffect.Close -> currentOnClose()
                 EntryEditorEffect.SaveFailed ->
-                    snackbarHostState.showSnackbar(getString(Res.string.entry_save_failed))
+                    snackbarController.showSnackbar(Res.string.entry_save_failed, type = SnackbarType.Error)
                 EntryEditorEffect.DeleteFailed ->
-                    snackbarHostState.showSnackbar(getString(Res.string.entry_delete_failed))
+                    snackbarController.showSnackbar(Res.string.entry_delete_failed, type = SnackbarType.Error)
             }
         }
     }
@@ -146,7 +147,7 @@ internal fun EntryEditorDestination(
     EntryEditorScreen(
         uiState = uiState,
         onEvent = viewModel::onEvent,
-        snackbarHostState = snackbarHostState,
+        snackbarHostState = snackbarController.snackbarHostState,
         modifier = if (isDialog) {
             modifier
                 .widthIn(max = DialogMaxWidth)
@@ -180,7 +181,7 @@ internal fun EntryEditorScreen(
     ) {
         Scaffold(
             containerColor = containerColor,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = { AppSnackbarHost(snackbarHostState) },
             topBar = {
                 CenterAlignedTopAppBar(
                     title = {

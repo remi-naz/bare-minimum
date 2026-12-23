@@ -40,7 +40,7 @@ The rules for writing Compose UI in BareMinimum: the theme and its tokens, the s
 | `sectionGap` | = `medium` (16 dp) | Named alias: the vertical gap between a screen's blocks |
 
 - Typography is the Material default (Geist and Geist Mono are not wired in yet).
-- Shared components in `component/`: `DurationText`, `formatDuration`, `speakDuration`, `TabularFigures`, `ProgressMeter`, `EntryRow`, `DayBar`. Preview helpers in `preview/`: `LoremIpsum`, `BooleanPreviewParameterProvider`.
+- Shared components in `component/`: `DurationText`, `formatDuration`, `speakDuration`, `TabularFigures`, `ProgressMeter`, `EntryRow`, `DayBar`, `SnackbarController` with `rememberSnackbarController` and `SnackbarType`, `AppSnackbarHost`. Preview helpers in `preview/`: `LoremIpsum`, `BooleanPreviewParameterProvider`.
 
 ## 1. Theme and design
 
@@ -52,7 +52,7 @@ The rules for writing Compose UI in BareMinimum: the theme and its tokens, the s
 
 **UI-04** Reuse the shared components (`DurationText`, `ProgressMeter`, `EntryRow`, `DayBar`) for the things they show. A composable used by two or more features moves to `core:designsystem` `component`, with its strings in the design system's own `Res`. *(was ARCH-73)*
 
-**UI-05** Layouts must adapt to phone and tablet widths with window size classes. App-wide wrappers are the shell's: `NavigationSuiteScaffold` (bar or rail) and the single app-wide `SnackbarHost`. A screen that needs its own snackbars (the entry editor) hosts them in its own `Scaffold`. *(was ARCH-74)*
+**UI-05** Layouts must adapt to phone and tablet widths with window size classes. App-wide wrappers are the shell's: `NavigationSuiteScaffold` (bar or rail) and the single app-wide `AppSnackbarHost`. A screen that needs its own snackbars (the entry editor) hosts them in its own `Scaffold`. *(was ARCH-74)*
 
 **UI-06** Padding, gaps, `Arrangement.spacedBy(...)` and `Spacer` sizes (how to choose between them: UI-25) must come from `MaterialTheme.spacing`: the named aliases first (`screenPadding`, `screenVerticalPadding`, `sectionGap`), otherwise the step that fits the table above. Never write a `dp` literal for spacing in feature code or shared components. Pick the nearest step rather than an off-grid value; a new step is added to `Spacing` only with the developer's approval (UI-03).
 
@@ -68,7 +68,7 @@ These follow the [Compose API guidelines](https://github.com/androidx/androidx/b
 
 **UI-09** A composable applies its `modifier` once, to its outermost element, at the start of that element's chain (`modifier.fillMaxWidth().padding(...)`). Never pass the same `modifier` to a child or to two elements, and never apply it in the middle of a chain.
 
-**UI-10** Names: a composable that emits UI and returns `Unit` is a `PascalCase` noun (`EntryRow`, `ClockCard`); a composable that returns a value is `camelCase`, and one that remembers an object starts with `remember` (`rememberXxxState`). Event parameters are `onXxx` in the present tense (`onClick`, `onNoteChange`, `onClockOutClick`), never `onClicked`.
+**UI-10** Names: a composable that emits UI and returns `Unit` is a `PascalCase` noun (`EntryRow`, `ClockCard`); a composable that returns a value is `camelCase`, and one that remembers an object starts with `remember` (`rememberXxxState`). Event parameters are `onXxx` in the present tense (`onClick`, `onNoteChange`, `onClockOutClick`), never `onClicked`. Name a component after what it shows or does (`EntryRow`, `DurationText`), without the app name. Use the `App` prefix only for a component that replaces a Material one across the whole app (`AppSnackbarHost`). The theme keeps its name, `BareMinimumTheme`.
 
 **UI-11** Composables are stateless: they take values and report changes through lambdas (`value` with `onValueChange`). The navigation entry gets the ViewModel with `koinViewModel()` and passes it to the route composable (UI-27). No other composable takes a ViewModel, the `Navigator`, a repository or a `TimeProvider` (ARCH-42, DEV-22). UI-only state that nothing else needs (which picker is open) may live in the composable with `remember` (ARCH-69).
 
@@ -158,6 +158,8 @@ private fun TodayScreenContentPreview() {
 ## 5. Messages and accessibility
 
 **UI-19** Messages to the user: errors from a failed write show as a snackbar ("Couldn’t save the entry. Try again."), validation problems show inline next to the field in the error colour, warnings in the tertiary colour, and destructive or lossy actions ask first with an `AlertDialog` (discard changes) or offer Undo (delete). Never show raw exception text. *(was DEV-25)*
+
+**UI-28** Show snackbars with a `SnackbarController` from `rememberSnackbarController()`, in an `AppSnackbarHost`; never call `SnackbarHostState.showSnackbar` or use Material's `SnackbarHost` in feature code. Pass `type = SnackbarType.Error` for a failure. The controller's newest message replaces the one showing, and a replaced message gets no result. A screen that shows its messages in the app's host creates its own controller with `rememberSnackbarController(snackbarHostState)` when `onResult` calls its ViewModel. The message then goes away with the screen, so an action never runs where nobody collects its effects.
 
 **UI-20** Touch targets must be at least 48 dp (`heightIn(min = 48.dp)` or larger; rows use 56 dp), declared as named properties (UI-07). *(was DEV-26)*
 
