@@ -86,10 +86,9 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 | ViewModel | `internal class XxxViewModel` | `feature.<name>.impl.<screen>` |
 | UI state, intents, effects | `XxxState`, `XxxIntent`, `XxxEffect` in `XxxState.kt`; the state property and parameter are named `state` (ARCH-60); intent members per ARCH-102 | `feature.<name>.impl.<screen>` |
 | UI model | `XxxUi` (`TodayEntryUi`, `OverlapUi`, `DayBarUi`) | `feature.<name>.impl.<screen>` |
-| Stateless screen | `internal fun XxxScreen(state, onIntent, modifier)` in `XxxScreen.kt` | `feature.<name>.impl.<screen>` |
-| Screen content | `private fun XxxScreenContent(state, onIntent, modifier)` (UI-26) | same file as the screen |
-| Route composable | `internal fun XxxRoute(...)` (`TodayRoute`, `SettingsHomeRoute`, `ScheduleEditorRoute`, `TimesheetHistoryRoute`); `XxxDestination` when `XxxRoute` would clash with a route key (`EntryEditorDestination`) | same file as the screen |
-| Preview | `private fun XxxScreenContentPreview()` by default (UI-18); `private fun XxxScreen<State>Preview()` for each other state (`TodayScreenLoadingPreview`) | same file as the screen |
+| Screen content | `private fun XxxScreenContent(state, onIntent, ..., modifier)` (UI-26) | same file as the route composable |
+| Route composable | `internal fun XxxRoute(viewModel, ..., modifier)` in `XxxScreen.kt` (UI-27) (`TodayRoute`, `SettingsHomeRoute`, `ScheduleEditorRoute`, `TimesheetHistoryRoute`); `XxxDestination` when `XxxRoute` would clash with a route key (`EntryEditorDestination`) | `feature.<name>.impl.<screen>` |
+| Preview | `private fun XxxScreenContentPreview()` by default (UI-18); `private fun XxxScreen<State>Preview()` for each other state (`TodayScreenLoadingPreview`) | same file as the route composable |
 | Shared composable | `PascalCase` noun (`DurationText`, `ProgressMeter`) | `core.designsystem.component` |
 | Theme | `BareMinimumTheme`, `XxxColors`, `BareMinimumShapes` | `core.designsystem.theme` |
 | Test class | `XxxTest` for the class or file it tests | same package, test source set |
@@ -101,13 +100,13 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 
 **DEV-21** Follow ARCH-30 to ARCH-35: `singleOf`/`factoryOf`/`viewModelOf` with constructor references, one `xxxModule` per module in `di`, included in `sharedModule` or `platformModule`, and a passing `KoinModulesVerifyTest`.
 
-**DEV-22** Classes receive their dependencies through the constructor. Never call `KoinPlatform.getKoin()`, `get()` or `inject()` from a class; composables get ViewModels only with `koinViewModel()` in the route composable.
+**DEV-22** Classes receive their dependencies through the constructor. Never call `KoinPlatform.getKoin()`, `get()` or `inject()` from a class; ViewModels come only from `koinViewModel()` in the navigation entry, which passes them to the route composable (UI-27).
 
 ## 6. UI conventions, previews, messages and accessibility
 
 These rules moved to [UI_STANDARDS.md](UI_STANDARDS.md) on 2026-12-17; their IDs are kept as pointers.
 
-**DEV-23** *(moved)* Now UI-15 in [UI_STANDARDS.md](UI_STANDARDS.md).
+**DEV-23** *(moved)* Now UI-27 in [UI_STANDARDS.md](UI_STANDARDS.md). It moved to UI-15 first, which UI-27 replaced on 2026-12-23.
 
 **DEV-24** *(moved)* Now UI-18 in [UI_STANDARDS.md](UI_STANDARDS.md).
 
@@ -260,9 +259,9 @@ Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` 
 
 1. Read the feature's section in [docs/04-screens.md](docs/04-screens.md) and the spec (DEV-74).
 2. Add the route key `XxxRoute` to the feature's api module and register it in `xxxNavKeys()` (ARCH-40, ARCH-41, DEV-50).
-3. In the impl module, create `<screen>/XxxState.kt` (state, intents, effects), `XxxViewModel.kt` and `XxxScreen.kt` with the route composable, the stateless screen and its private `XxxScreenContent` (ARCH-60 to ARCH-69, ARCH-102, DEV-19, UI-15, UI-26); split long screens into private sections that take only what they use (UI-16), and give a top app bar a scroll behaviour (UI-17).
+3. In the impl module, create `<screen>/XxxState.kt` (state, intents, effects), `XxxViewModel.kt` and `XxxScreen.kt` with the route composable and the private `XxxScreenContent` it calls directly (ARCH-60 to ARCH-69, ARCH-102, DEV-19, UI-26, UI-27); split long screens into private sections that take only what they use (UI-16), and give a top app bar a scroll behaviour (UI-17).
 4. Add `viewModelOf(::XxxViewModel)` to the feature's Koin module (ARCH-30, DEV-21).
-5. Add `entry<XxxRoute> { ... }` to the feature's `xxxEntries(...)`, with callbacks for any navigation, and pass the callbacks from `BareMinimumApp` (ARCH-42, ARCH-43).
+5. Add `entry<XxxRoute> { ... }` to the feature's `xxxEntries(...)`. In it, call the route composable with `koinViewModel()` and the callbacks for any navigation (UI-27). Pass the callbacks from `BareMinimumApp` (ARCH-42, ARCH-43).
 6. Put all text in the module's `strings.xml` with the feature prefix (DEV-32, DEV-33); use theme roles, `MaterialTheme.spacing` and shared components (UI-02, UI-04, UI-06, UI-07), and follow the composable API rules (UI-08 to UI-14).
 7. Add `XxxScreenContentPreview` and previews for every other state (UI-18) and check accessibility (UI-20 to UI-24).
 8. Test the ViewModel with fakes (DEV-65), run DEV-70, update [docs/04-screens.md](docs/04-screens.md) and [docs/02-architecture.md](docs/02-architecture.md) (DEV-75, DEV-77).
