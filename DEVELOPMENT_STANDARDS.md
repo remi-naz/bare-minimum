@@ -126,7 +126,7 @@ These rules moved to [UI_STANDARDS.md](UI_STANDARDS.md) on 2026-12-17; their IDs
 
 ## 7. Strings, resources, icons and formatting
 
-**DEV-32** All user-visible text must come from Compose resources in the module's `src/commonMain/composeResources/values/strings.xml`, read with `stringResource(Res.string.xxx)` in composables or `getString(...)` in effects. Never hard-code user-visible text in Kotlin.
+**DEV-32** All user-visible text must come from Compose resources in the module's `src/commonMain/composeResources/values/strings.xml`, read with `stringResource(Res.string.xxx)` in composables. Snackbars take the `Res.string.xxx` itself (UI-28). Never hard-code user-visible text in Kotlin.
 
 **DEV-33** String keys are `snake_case` and start with the screen or feature prefix: `today_`, `timesheet_`, `entry_`, `settings_`, `schedule_`, `calendar_`, `tab_` (shell), and shared formatting keys `day_short_*`, `month_short_*`, `duration_*`. Use `%1$s` / `%1$d` positional arguments and `<plurals>` for counts. Use typographic apostrophes and dashes as the existing strings do (`Couldn’t`, `–`).
 
@@ -303,7 +303,7 @@ Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` 
 ### Add a string
 
 1. Add it to the `strings.xml` of the module that shows it, with the screen prefix and positional arguments (DEV-32, DEV-33, DEV-34). Use `<plurals>` for counts.
-2. Read it with `stringResource(Res.string.xxx)` (or `pluralStringResource`), or `getString` inside a coroutine for snackbars. Import `Res` from that module's generated package.
+2. Read it with `stringResource(Res.string.xxx)` (or `pluralStringResource`); a snackbar takes the `Res.string.xxx` itself (UI-28). Import `Res` from that module's generated package.
 3. Never concatenate translated pieces in code (DEV-35).
 
 ### Add a background job, reminder or notification (Milestone 2)

@@ -28,7 +28,6 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -59,8 +58,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.ridill.bareminimum.core.designsystem.component.AppSnackbarHost
 import dev.ridill.bareminimum.core.designsystem.component.DurationText
+import dev.ridill.bareminimum.core.designsystem.component.SnackbarType
 import dev.ridill.bareminimum.core.designsystem.component.formatDuration
+import dev.ridill.bareminimum.core.designsystem.component.rememberSnackbarController
 import dev.ridill.bareminimum.core.designsystem.component.speakDuration
 import dev.ridill.bareminimum.core.designsystem.theme.BareMinimumTheme
 import dev.ridill.bareminimum.core.domain.calc.WorkDayProblem
@@ -100,7 +102,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.format
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -114,13 +115,13 @@ internal fun ScheduleEditorRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnClose by rememberUpdatedState(onClose)
-    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarController = rememberSnackbarController()
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 ScheduleEffect.Close -> currentOnClose()
                 ScheduleEffect.SaveFailed ->
-                    snackbarHostState.showSnackbar(getString(Res.string.schedule_save_failed))
+                    snackbarController.showSnackbar(Res.string.schedule_save_failed, type = SnackbarType.Error)
             }
         }
     }
@@ -133,7 +134,7 @@ internal fun ScheduleEditorRoute(
     ScheduleScreen(
         uiState = uiState,
         onEvent = viewModel::onEvent,
-        snackbarHostState = snackbarHostState,
+        snackbarHostState = snackbarController.snackbarHostState,
         modifier = modifier,
     )
 }
@@ -150,7 +151,7 @@ internal fun ScheduleScreen(
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { AppSnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.schedule_title)) },
