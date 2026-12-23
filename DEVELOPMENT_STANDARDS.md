@@ -84,11 +84,12 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 | Route registration | `fun PolymorphicModuleBuilder<NavKey>.xxxNavKeys()` | `feature.<name>.api` |
 | Entry provider | `fun EntryProviderScope<NavKey>.xxxEntries(...)` in `XxxEntry.kt` | `feature.<name>.impl.navigation` |
 | ViewModel | `internal class XxxViewModel` | `feature.<name>.impl.<screen>` |
-| UI state, intents, effects | `XxxUiState`, `XxxIntent`, `XxxEffect` in `XxxUiState.kt`; intent members per ARCH-102 | `feature.<name>.impl.<screen>` |
+| UI state, intents, effects | `XxxState`, `XxxIntent`, `XxxEffect` in `XxxState.kt`; the state property and parameter are named `state` (ARCH-60); intent members per ARCH-102 | `feature.<name>.impl.<screen>` |
 | UI model | `XxxUi` (`TodayEntryUi`, `OverlapUi`, `DayBarUi`) | `feature.<name>.impl.<screen>` |
-| Stateless screen | `internal fun XxxScreen(uiState, onIntent, modifier)` in `XxxScreen.kt` | `feature.<name>.impl.<screen>` |
+| Stateless screen | `internal fun XxxScreen(state, onIntent, modifier)` in `XxxScreen.kt` | `feature.<name>.impl.<screen>` |
+| Screen content | `private fun XxxScreenContent(state, onIntent, modifier)` (UI-26) | same file as the screen |
 | Route composable | `internal fun XxxRoute(...)` (`TodayRoute`, `SettingsHomeRoute`, `ScheduleEditorRoute`, `TimesheetHistoryRoute`); `XxxDestination` when `XxxRoute` would clash with a route key (`EntryEditorDestination`) | same file as the screen |
-| Preview | `private fun XxxScreenStatePreview()` | same file as the screen |
+| Preview | `private fun XxxScreenContentPreview()` by default (UI-18); `private fun XxxScreen<State>Preview()` for each other state (`TodayScreenLoadingPreview`) | same file as the screen |
 | Shared composable | `PascalCase` noun (`DurationText`, `ProgressMeter`) | `core.designsystem.component` |
 | Theme | `BareMinimumTheme`, `XxxColors`, `BareMinimumShapes` | `core.designsystem.theme` |
 | Test class | `XxxTest` for the class or file it tests | same package, test source set |
@@ -206,7 +207,7 @@ Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` 
 
 **DEV-64** Every repository behaviour must be tested against an in-memory Room database in `core/data/src/iosTest` (`Room.inMemoryDatabaseBuilder<BareMinimumDatabase>().build(Dispatchers.IO)`). Every database migration must have a test that opens the old schema with data and checks the data after migrating. `SettingsDataSource` is tested against a temporary file in `core/datastore` `commonTest`.
 
-**DEV-65** Every ViewModel must be tested in its feature's `commonTest` with fakes and a `FakeTimeProvider`: set `Dispatchers.setMain(UnconfinedTestDispatcher())` in `@BeforeTest` and `resetMain()` in `@AfterTest`, collect `uiState` and `effects` in `backgroundScope`, and assert on state and the list of effects.
+**DEV-65** Every ViewModel must be tested in its feature's `commonTest` with fakes and a `FakeTimeProvider`: set `Dispatchers.setMain(UnconfinedTestDispatcher())` in `@BeforeTest` and `resetMain()` in `@AfterTest`, collect `state` and `effects` in `backgroundScope`, and assert on state and the list of effects.
 
 **DEV-66** Every bug fix must start with a test that fails without the fix, committed with the fix.
 
@@ -259,11 +260,11 @@ Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` 
 
 1. Read the feature's section in [docs/04-screens.md](docs/04-screens.md) and the spec (DEV-74).
 2. Add the route key `XxxRoute` to the feature's api module and register it in `xxxNavKeys()` (ARCH-40, ARCH-41, DEV-50).
-3. In the impl module, create `<screen>/XxxUiState.kt` (state, intents, effects), `XxxViewModel.kt` and `XxxScreen.kt` with the route composable and the stateless screen (ARCH-60 to ARCH-69, ARCH-102, DEV-19, UI-15); split long screens into private sections that take only what they use (UI-16), and give a top app bar a scroll behaviour (UI-17).
+3. In the impl module, create `<screen>/XxxState.kt` (state, intents, effects), `XxxViewModel.kt` and `XxxScreen.kt` with the route composable, the stateless screen and its private `XxxScreenContent` (ARCH-60 to ARCH-69, ARCH-102, DEV-19, UI-15, UI-26); split long screens into private sections that take only what they use (UI-16), and give a top app bar a scroll behaviour (UI-17).
 4. Add `viewModelOf(::XxxViewModel)` to the feature's Koin module (ARCH-30, DEV-21).
 5. Add `entry<XxxRoute> { ... }` to the feature's `xxxEntries(...)`, with callbacks for any navigation, and pass the callbacks from `BareMinimumApp` (ARCH-42, ARCH-43).
 6. Put all text in the module's `strings.xml` with the feature prefix (DEV-32, DEV-33); use theme roles, `MaterialTheme.spacing` and shared components (UI-02, UI-04, UI-06, UI-07), and follow the composable API rules (UI-08 to UI-14).
-7. Add previews for every state (UI-18) and check accessibility (UI-20 to UI-24).
+7. Add `XxxScreenContentPreview` and previews for every other state (UI-18) and check accessibility (UI-20 to UI-24).
 8. Test the ViewModel with fakes (DEV-65), run DEV-70, update [docs/04-screens.md](docs/04-screens.md) and [docs/02-architecture.md](docs/02-architecture.md) (DEV-75, DEV-77).
 
 ### Add a feature module (new tab or new pushed screen area)

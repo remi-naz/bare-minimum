@@ -100,7 +100,7 @@ feature/settings/        Settings tab and work schedule editor (spec "Schedule")
 feature/entry/           Add / edit / delete entry editor
 ```
 
-The api module holds only route keys. The impl module holds its screen composables, `XxxRoute`, ViewModel, UI state and events, its Koin module (`di/`) and its navigation entries.
+The api module holds only route keys. The impl module holds its screen composables, `XxxRoute`, ViewModel, state, intents and effects, its Koin module (`di/`) and its navigation entries.
 
 Timer (built 2026-12-10), in `feature/timer/impl/.../today/`: `TodayUiState` (with `TodayEvent`, `TodayEffect`), `TodayViewModel`, `TodayScreen` (stateless, with previews for loading, first launch, running, dark, overtime, day off and long running) and `TodayRoute`. `timerEntries(onOpenEntry, onAddEntry)` takes the callbacks that open the entry editor; the shell pushes `EntryEditorRoute(entryId)` or `EntryEditorRoute()`. Shared pieces live in `core:designsystem` `component/`: `DurationText` (plus `formatDuration` and `speakDuration`), `ProgressMeter` and `EntryRow`; the design system's strings are in its own `Res` (`dev.ridill.bareminimum.core.designsystem.generated.resources`).
 
@@ -118,13 +118,13 @@ Entry editor (built 2026-12-10), in `feature/entry/`. The api module has `EntryE
 Unidirectional data flow:
 
 ```
-Composable screen  --events-->  ViewModel  --calls-->  Repository  -->  Room DAO
+Composable screen  --intents-> ViewModel  --calls-->  Repository  -->  Room DAO
        ^                            |                       |
-       '----- StateFlow<UiState> ---'<------ Flow<Model> ---'
+       '----- StateFlow<XxxState> --'<------ Flow<Model> ---'
 ```
 
-- **UI**: stateless composables take a `UiState` and an `onIntent: (Intent) -> Unit` (ARCH-102; the code still uses `onEvent` until the rename, see Known gaps in [ARCHITECTURE.md](../ARCHITECTURE.md)). A thin `XxxRoute` composable gets the ViewModel and collects state with `collectAsStateWithLifecycle()`.
-- **ViewModel**: one per screen. Combines repository flows into a single immutable `UiState` with `toStateFlow(viewModelScope, initial)` (`core:common` `flow/FlowSharing.kt`, which defaults to `WhileSubscribed(5_000)`). Intermediate flows inside a ViewModel stay plain cold `Flow`s, transformed with `mapLatest` rather than `map` (except event streams such as the Undo messages, where a slow collector must not drop values). Only a flow that several others read and that must not run twice, such as the running entry and the clock ticker in Today and Timesheet, is shared with `toSharedFlow(viewModelScope)` (`shareIn` with replay 1, same default). To combine more than five flows, `combineTuple` (`core:common` `flow/CombineTuple.kt`) returns a typed `Tuple6` to `Tuple8`, so no `Array<*>` reaches the caller. ViewModels expose no `SharedFlow`s and never call `stateIn` or `shareIn` with `SharingStarted` directly. One-off effects (snackbar with Undo, navigate back) go through a `Channel` exposed as a `Flow`. Every ViewModel takes a `SavedStateHandle` and reads and writes the primitive values its state is built from (selections, drafts, dialog flags, ids), user input above all, in it, so they survive process death; complex state is built from those primitives; repository data is reloaded, not saved (ARCH-69).
+- **UI**: a stateless `XxxScreen` and its private `XxxScreenContent` take `state: XxxState` and `onIntent: (XxxIntent) -> Unit` (ARCH-62, ARCH-102, UI-26). The code still uses `XxxUiState`, `uiState` and `onEvent` until the rename (see Known gaps in [ARCHITECTURE.md](../ARCHITECTURE.md)). A thin `XxxRoute` composable gets the ViewModel and collects state with `collectAsStateWithLifecycle()`.
+- **ViewModel**: one per screen. Combines repository flows into a single immutable `XxxState`, exposed as `state`, with `toStateFlow(viewModelScope, initial)` (`core:common` `flow/FlowSharing.kt`, which defaults to `WhileSubscribed(5_000)`). Intermediate flows inside a ViewModel stay plain cold `Flow`s, transformed with `mapLatest` rather than `map` (except event streams such as the Undo messages, where a slow collector must not drop values). Only a flow that several others read and that must not run twice, such as the running entry and the clock ticker in Today and Timesheet, is shared with `toSharedFlow(viewModelScope)` (`shareIn` with replay 1, same default). To combine more than five flows, `combineTuple` (`core:common` `flow/CombineTuple.kt`) returns a typed `Tuple6` to `Tuple8`, so no `Array<*>` reaches the caller. ViewModels expose no `SharedFlow`s and never call `stateIn` or `shareIn` with `SharingStarted` directly. One-off effects (snackbar with Undo, navigate back) go through a `Channel` exposed as a `Flow`. Every ViewModel takes a `SavedStateHandle` and reads and writes the primitive values its state is built from (selections, drafts, dialog flags, ids), user input above all, in it, so they survive process death; complex state is built from those primitives; repository data is reloaded, not saved (ARCH-69).
 - **Domain**: plain Kotlin models (`core:model`) and pure calculation functions in `core:domain` (`calc` package). No framework imports. This is where the rules from the spec live (midnight crossing, overlap merge, schedule versions), so they can be unit tested directly.
 - **Data**: repositories map Room entities to domain models. Writes are `suspend` functions. Reads are `Flow`s, transformed with `mapLatest` (ARCH-29), so every screen updates when data changes. Implementations are `internal` to `core:data` and bound to their interfaces in `dataModule`.
 
@@ -153,6 +153,6 @@ Templates and commands are in [06-testing.md](06-testing.md).
 
 ## Conventions
 
-- Kotlin official code style. Immutable data classes for state. `sealed interface` for events and effects.
+- Kotlin official code style. Immutable data classes for state. `sealed interface` for intents and effects.
 - Strings in Compose resources (`composeResources/values/strings.xml`), not hard-coded, so localisation is possible later.
 - No business logic in composables.

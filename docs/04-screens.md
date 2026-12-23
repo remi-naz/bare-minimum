@@ -51,7 +51,7 @@ Built 2026-12-10 (`feature/timer/impl`, package `today`). How it works:
 - Tapping an entry or Fix end time sends `TodayEffect.OpenEntry(id)`, which opens the entry editor (§3) for that entry. "+ Add manually" (a text button beside the "Today’s entries" heading, as in the design's sessions header) sends `TodayEffect.AddEntry`, which opens the editor to add an entry for today.
 - Not built (design-only, see the design conflicts): browsing other dates, pause/resume, projected finish times.
 
-UiState:
+State:
 ```kotlin
 data class TodayUiState(
     val isLoading: Boolean = true,
@@ -97,7 +97,7 @@ Built 2026-12-10 (`feature/timesheet/impl`, package `history`, route `TimesheetR
 - Swipe an entry from the end to delete it (an error-container background with a delete icon). It is soft-deleted, and the app's snackbar shows "Entry deleted" with **Undo** (long); Undo restores it, or says "Couldn’t restore the entry because another one is running." A failed delete shows "Couldn’t delete the entry. Try again." Screen readers get a "Delete entry" action on each row instead of the swipe.
 - Empty state: with no entries at all, the summary still shows the week's scheduled hours and the list is replaced by "No entries yet. Clock in on Today, or add time you already worked." A period with nothing to list shows "No time tracked in this period."
 
-UiState:
+State:
 ```kotlin
 data class TimesheetUiState(
     val isLoading: Boolean = true,
@@ -148,7 +148,7 @@ Built 2026-12-10 (`feature/entry/impl`, package `editor`, route `EntryEditorRout
 - Back (Cancel or system back) with unsaved changes asks "Discard changes?" (Discard, Keep editing). A failed save or delete shows a snackbar and keeps the edits.
 - An entry that no longer exists shows "This entry no longer exists." with Cancel.
 
-UiState:
+State:
 ```kotlin
 data class EntryEditorUiState(
     val isLoading: Boolean = true,
@@ -194,7 +194,7 @@ Built 2026-12-10 (`feature/settings/impl`, package `schedule`, route `ScheduleRo
 - Back (arrow or system back) with unsaved changes asks "Discard changes?" (Discard, Keep editing). A failed save shows a snackbar "Couldn’t save the schedule. Try again." and keeps the edits.
 - Times are 24-hour (`09:00`), as on Today. The design's flat daily and weekly targets, keypad sheet and 12-hour setting are not built (design conflict 1).
 
-UiState:
+State:
 ```kotlin
 data class ScheduleUiState(
     val isLoading: Boolean = true,

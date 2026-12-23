@@ -98,9 +98,9 @@ Inside a feature impl module (`feature/<name>/impl/src/commonMain/kotlin/dev/rid
 ```
 di/XxxModule.kt                 val xxxModule = module { viewModelOf(::XxxViewModel) }
 navigation/XxxEntry.kt          fun EntryProviderScope<NavKey>.xxxEntries(callbacks...)
-<screen>/XxxUiState.kt          XxxUiState, XxxIntent, XxxEffect, UI models (XxxUi)
+<screen>/XxxState.kt            XxxState, XxxIntent, XxxEffect, UI models (XxxUi)
 <screen>/XxxViewModel.kt        internal class XxxViewModel
-<screen>/XxxScreen.kt           XxxRoute (thin, gets the ViewModel), XxxScreen (stateless), previews
+<screen>/XxxScreen.kt           XxxRoute (thin, gets the ViewModel), XxxScreen (stateless), XxxScreenContent (private body), previews
 ui/                             feature-local formatting helpers (DateFormats.kt, DayNames.kt)
 composeResources/values/strings.xml, composeResources/drawable/ic_*.xml
 ```
@@ -131,7 +131,7 @@ Screen folders today: `timer/impl/today`, `timesheet/impl/history`, `settings/im
 Composable screen  --Intent--> ViewModel  --suspend call-->  Repository (core:domain interface)
        ^                           |                                 |  core:data Offline* implementation
        |                           |                                 v
-       '---- StateFlow<UiState> ---'<----------- Flow<Model> ---- Room DAO / SettingsDataSource
+       '---- StateFlow<XxxState> --'<----------- Flow<Model> ---- Room DAO / SettingsDataSource
 ```
 
 Repository interfaces are in `core:domain` `repository`: `TimeEntryRepository`, `WorkScheduleRepository`, `SettingsRepository`. Implementations are in `core:data` `repository`: `OfflineTimeEntryRepository`, `OfflineWorkScheduleRepository`, `OfflineSettingsRepository`. Mappers are internal extension functions in `core:data` `mapper` (`TimeEntryEntity.toModel()`, `TimeEntry.toEntity()`, `ScheduleWithDays.toModel()`, `WorkDay.toEntity()`). Errors are typed exceptions declared next to the interface that throws them: `EntryAlreadyRunningException`, `InvalidEntryException(problems)`, `InvalidScheduleException(problems)`. There is no `Result` wrapper type.
@@ -243,11 +243,16 @@ Routes today: `TimerRoute`, `TimesheetRoute`, `CalendarRoute`, `SettingsRoute`, 
 
 ## Presentation layer
 
-Every screen has: a stateless `XxxScreen(uiState, onIntent, modifier)`, a thin `XxxRoute` composable that gets the ViewModel with `koinViewModel()`, collects `uiState` with `collectAsStateWithLifecycle()` and handles effects in a `LaunchedEffect(viewModel)`, and one `internal class XxxViewModel : ViewModel()`.
+Every screen has:
+
+- A thin `XxxRoute` composable that gets the ViewModel with `koinViewModel()`, collects `state` with `collectAsStateWithLifecycle()` and handles effects in a `LaunchedEffect(viewModel)`.
+- A stateless `XxxScreen(state, onIntent, modifier)`.
+- A `private` `XxxScreenContent(state, onIntent, modifier)` with the screen's body, and its `XxxScreenContentPreview` (UI-26, UI-18).
+- One `internal class XxxViewModel : ViewModel()`.
 
 ```kotlin
-val uiState: StateFlow<TodayUiState> = combine(now, running, schedules, week, local, ::buildState)
-    .toStateFlow(viewModelScope, TodayUiState())
+val state: StateFlow<TodayState> = combine(now, running, schedules, week, local, ::buildState)
+    .toStateFlow(viewModelScope, TodayState())
 
 private val effectChannel = Channel<TodayEffect>(Channel.BUFFERED)
 val effects: Flow<TodayEffect> = effectChannel.receiveAsFlow()
@@ -260,11 +265,11 @@ fun onIntent(intent: TodayIntent) {
 }
 ```
 
-**ARCH-60** One ViewModel per screen, exposing exactly one immutable `val uiState: StateFlow<XxxUiState>` built with `toStateFlow(viewModelScope, initial)` from `core:common` (`flow/FlowSharing.kt`, default `WhileSubscribed(5_000)`), one `fun onIntent(intent: XxxIntent)` (ARCH-102), and, when needed, `val effects: Flow<XxxEffect>`.
+**ARCH-60** One ViewModel per screen, exposing exactly one immutable `val state: StateFlow<XxxState>` built with `toStateFlow(viewModelScope, initial)` from `core:common` (`flow/FlowSharing.kt`, default `WhileSubscribed(5_000)`), one `fun onIntent(intent: XxxIntent)` (ARCH-102), and, when needed, `val effects: Flow<XxxEffect>`. The property is named `state`, never `uiState`, here and wherever the state is passed on.
 
 **ARCH-61** Intermediate flows inside a ViewModel stay plain cold `Flow`s, transformed with `mapLatest` (not `map`), except event streams where a slow collector must not drop values (the Undo messages in `EntryUndoViewModel` use `map`). Only a flow that several others read and that must not run twice (the running entry and the clock ticker in `TodayViewModel` and `TimesheetViewModel`) is shared with `toSharedFlow(viewModelScope)`. Never call `stateIn` or `shareIn` with `SharingStarted` directly in a ViewModel, and never expose a `SharedFlow` or `MutableStateFlow`.
 
-**ARCH-62** UI state must be an immutable `data class XxxUiState` with defaults that describe the loading state (`isLoading = true`), derived values as `get()` properties (`canSave`), and UI models named `XxxUi`. Intents and effects are `sealed interface XxxIntent` / `XxxEffect` with `data object` and `data class` members, all in `XxxUiState.kt`. Feature UI types are `internal`.
+**ARCH-62** UI state must be an immutable `data class XxxState` with defaults that describe the loading state (`isLoading = true`), derived values as `get()` properties (`canSave`), and UI models named `XxxUi`. Intents and effects are `sealed interface XxxIntent` / `XxxEffect` with `data object` and `data class` members, all in `XxxState.kt`. The state class is never named `XxxUiState`. Feature UI types are `internal`.
 
 **ARCH-63** One-off effects (navigate, close, show a snackbar) must go through a `Channel<XxxEffect>(Channel.BUFFERED)` exposed as `receiveAsFlow()`, sent with `trySend` from `onIntent` or `send` inside a coroutine. Never model them as state flags that the UI resets.
 
@@ -278,9 +283,9 @@ fun onIntent(intent: TodayIntent) {
 
 **ARCH-68** Live values (running timers, the date rolling over at midnight) must come from `TimeProvider.ticker(period)` and be recomputed from stored instants on each tick (Today and Timesheet tick every second while an entry runs and every minute otherwise). Nothing counts in memory.
 
-**ARCH-69** Every ViewModel must survive process death through `SavedStateHandle`. It takes a `SavedStateHandle` constructor parameter (Koin supplies it with `viewModelOf`, so `KoinModulesVerifyTest` lists `SavedStateHandle` as an extra type), and every primitive value it builds its state from (selections, drafts and input text, dialog and mode flags, ids, enums, `kotlinx-datetime` values) is read from and written to that handle, never kept only in a private `MutableStateFlow` or field. User input above all: every value the user typed or picked (text, dates and times, toggles, selections) is written to the handle as it changes. `XxxUiState` and other composite classes (UI models, derived values) are never put in the handle and never built or set by hand: `uiState` is always derived by combining the handle's flows with repository flows (ARCH-60), so restoring the saved primitives rebuilds it. A value the handle stores natively (`String`, `Boolean`, `Int`, `Long`, `Float`, `Double`) is read with `savedStateHandle.getStateFlow(key, default)` and written with `savedStateHandle[key] = value`, never with `getMutableStateFlow`. Enums, `kotlinx-datetime` values, nullable values and every other `@Serializable` type use `savedStateHandle.savedStateFlow(key) { initial }` from `core:common` (`savedstate/`), which returns a `MutableStateFlow` that is encoded with kotlinx.serialization whenever the handle saves its state. Write that flow only with `flow.update { }`, never `flow.value =` (DEV-85). Call it once per key, and never use the same key with `getStateFlow` or `set`. Never put an enum or any other non-native type in `getStateFlow` or `set` directly, and never use the `saved { }` delegate for a value that feeds `uiState`: it has no flow to combine. Why: `saved { }` only caches the value in a field, and a raw enum is accepted by the Android Bundle but not by the iOS handle. Keys are top-level `private const val`s at the bottom of the ViewModel's own file, after the class, named in SCREAMING_SNAKE_CASE, e.g. `private const val WORKDAYS_SELECTION = "WORKDAYS_SELECTION"`. Prefer a value equal to the name; use a different string only when it describes the value better. Data that comes from repositories is not saved; it is reloaded. Transient UI-only state (which picker is open) may still live in the screen with `remember`, and a draft never lives in both `rememberSaveable` and the ViewModel. ViewModel tests build the ViewModel with `SavedStateHandle()` and cover restoring from a pre-filled handle.
+**ARCH-69** Every ViewModel must survive process death through `SavedStateHandle`. It takes a `SavedStateHandle` constructor parameter (Koin supplies it with `viewModelOf`, so `KoinModulesVerifyTest` lists `SavedStateHandle` as an extra type), and every primitive value it builds its state from (selections, drafts and input text, dialog and mode flags, ids, enums, `kotlinx-datetime` values) is read from and written to that handle, never kept only in a private `MutableStateFlow` or field. User input above all: every value the user typed or picked (text, dates and times, toggles, selections) is written to the handle as it changes. `XxxState` and other composite classes (UI models, derived values) are never put in the handle and never built or set by hand: `state` is always derived by combining the handle's flows with repository flows (ARCH-60), so restoring the saved primitives rebuilds it. A value the handle stores natively (`String`, `Boolean`, `Int`, `Long`, `Float`, `Double`) is read with `savedStateHandle.getStateFlow(key, default)` and written with `savedStateHandle[key] = value`, never with `getMutableStateFlow`. Enums, `kotlinx-datetime` values, nullable values and every other `@Serializable` type use `savedStateHandle.savedStateFlow(key) { initial }` from `core:common` (`savedstate/`), which returns a `MutableStateFlow` that is encoded with kotlinx.serialization whenever the handle saves its state. Write that flow only with `flow.update { }`, never `flow.value =` (DEV-85). Call it once per key, and never use the same key with `getStateFlow` or `set`. Never put an enum or any other non-native type in `getStateFlow` or `set` directly, and never use the `saved { }` delegate for a value that feeds `state`: it has no flow to combine. Why: `saved { }` only caches the value in a field, and a raw enum is accepted by the Android Bundle but not by the iOS handle. Keys are top-level `private const val`s at the bottom of the ViewModel's own file, after the class, named in SCREAMING_SNAKE_CASE, e.g. `private const val WORKDAYS_SELECTION = "WORKDAYS_SELECTION"`. Prefer a value equal to the name; use a different string only when it describes the value better. Data that comes from repositories is not saved; it is reloaded. Transient UI-only state (which picker is open) may still live in the screen with `remember`, and a draft never lives in both `rememberSaveable` and the ViewModel. ViewModel tests build the ViewModel with `SavedStateHandle()` and cover restoring from a pre-filled handle.
 
-**ARCH-102** Input from the UI to a ViewModel is an intent. Each ViewModel takes it through one `fun onIntent(intent: XxxIntent)`, where `XxxIntent` is a `sealed interface` in `XxxUiState.kt` (ARCH-62). Intent members are named after the user interaction the UI saw, never after what the ViewModel will do with it: `On` + subject + a present-tense interaction, as in UI-10 (`OnSaveClick`, `OnBreakToggle`, `OnStartTimeChange(value)`, `OnDiscardConfirm`, `OnNoteChange(text)`), not `SaveSchedule`, `UpdateStartTime` or `ClockIn`. The UI only reports what happened; the ViewModel decides what it means, so the same tap can do different things depending on state without the UI knowing. An intent carries only what the UI has at that moment (the new text, the tapped day). In `onIntent`, every branch of `when (intent)` wraps its body in braces, even a single call: `is TodayIntent.OnClockOutClick -> { clockOut() }`, never `is TodayIntent.OnClockOutClick -> clockOut()`. The word "event" is not used on this path: one-off output from the ViewModel to the UI is an effect (`XxxEffect`, ARCH-63).
+**ARCH-102** Input from the UI to a ViewModel is an intent. Each ViewModel takes it through one `fun onIntent(intent: XxxIntent)`, where `XxxIntent` is a `sealed interface` in `XxxState.kt` (ARCH-62). Intent members are named after the user interaction the UI saw, never after what the ViewModel will do with it: `On` + subject + a present-tense interaction, as in UI-10 (`OnSaveClick`, `OnBreakToggle`, `OnStartTimeChange(value)`, `OnDiscardConfirm`, `OnNoteChange(text)`), not `SaveSchedule`, `UpdateStartTime` or `ClockIn`. The UI only reports what happened; the ViewModel decides what it means, so the same tap can do different things depending on state without the UI knowing. An intent carries only what the UI has at that moment (the new text, the tapped day). In `onIntent`, every branch of `when (intent)` wraps its body in braces, even a single call: `is TodayIntent.OnClockOutClick -> { clockOut() }`, never `is TodayIntent.OnClockOutClick -> clockOut()`. The word "event" is not used on this path: one-off output from the ViewModel to the UI is an effect (`XxxEffect`, ARCH-63).
 
 ## UI foundation
 
@@ -348,7 +353,7 @@ Reuse these; never write a second version:
 | A clock tick aligned to whole periods | `TimeProvider.ticker(period)` | `core:common` `time/Ticker.kt` |
 | An enum, date or other `@Serializable` ViewModel input that survives process death | `SavedStateHandle.savedStateFlow(key) { initial }` | `core:common` `savedstate/SavedStateFlow.kt` |
 | Dispatchers | `DispatcherProvider` (`main`, `io`, `default`) | `core:common` `DispatcherProvider.kt` |
-| ViewModel `uiState` | `Flow.toStateFlow(scope, initial)` | `core:common` `flow/FlowSharing.kt` |
+| ViewModel `state` | `Flow.toStateFlow(scope, initial)` | `core:common` `flow/FlowSharing.kt` |
 | A shared intermediate flow | `Flow.toSharedFlow(scope)` | `core:common` `flow/FlowSharing.kt` |
 | Combining 6 to 8 flows with a typed result | `combineTuple(...)` returning `Tuple6` to `Tuple8` (`combine` is typed up to 5 flows; internal until a feature module needs it) | `core:common` `flow/CombineTuple.kt` |
 | Entry length, day of an entry, long-running check | `duration`, `effectiveEnd`, `attributedDate`, `localDateOf`, `isRunningTooLong` | `core:domain` `calc/TimeEntries.kt` |
@@ -380,3 +385,4 @@ These are true on `main` today and are called out so nobody builds on them by ac
 - There is no CI for builds or tests; the only workflow deploys the privacy page.
 - `TimeEntryDao` and `WorkScheduleDao` in `core:database` are `abstract class`es with `@Transaction open suspend fun` transactions, against ARCH-87. Converting them changes no schema or stored data.
 - Every ViewModel, screen, preview and test still uses `onEvent` and `XxxEvent`, with members named after the action (`ClockIn`, `SetStart`, `Save`) instead of the interaction. Renaming them to `onIntent` / `XxxIntent` with interaction names is pending (ARCH-102). [docs/02-architecture.md](docs/02-architecture.md) and [docs/04-screens.md](docs/04-screens.md) describe the code as it is until then.
+- Every state class is still named `XxxUiState`, in `XxxUiState.kt`, and every ViewModel, screen, preview and test still uses `uiState`. Renaming them to `XxxState`, `XxxState.kt` and `state` is pending (ARCH-60, ARCH-62). The same two documents keep the old class names until then.
