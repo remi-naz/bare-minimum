@@ -4,6 +4,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import dev.ridill.bareminimum.feature.calendar.api.CalendarRoute
+import dev.ridill.bareminimum.feature.settings.api.ScheduleRoute
 import dev.ridill.bareminimum.feature.settings.api.SettingsRoute
 import dev.ridill.bareminimum.feature.timer.api.TimerRoute
 import dev.ridill.bareminimum.feature.timesheet.api.TimesheetRoute
@@ -138,5 +139,22 @@ internal class NavigatorTest {
         assertTrue(state.showsNavigation(noDialogs))
         navigator.navigate(TimesheetRoute)
         assertFalse(state.showsNavigation(noDialogs))
+    }
+
+    /** T-SCHED-054 · REQ-SCHED-031 */
+    @Test
+    fun tSched054TheScheduleOpensOnTheSettingsStackWithoutTheNavigationBar() {
+        val state = state()
+        val navigator = Navigator(state)
+        navigator.navigate(SettingsRoute)
+
+        navigator.navigate(ScheduleRoute)
+        assertEquals(listOf<NavKey>(SettingsRoute, ScheduleRoute), state.backStacks.getValue(SettingsRoute).toList())
+        assertEquals(SettingsRoute, state.topLevelRoute)
+        assertFalse(state.showsNavigation(noDialogs))
+
+        navigator.goBack()
+        assertEquals(listOf<NavKey>(SettingsRoute), state.backStacks.getValue(SettingsRoute).toList())
+        assertTrue(state.showsNavigation(noDialogs))
     }
 }

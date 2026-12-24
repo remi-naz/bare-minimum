@@ -1,404 +1,312 @@
 package dev.ridill.bareminimum.feature.settings.impl.schedule
 
-import dev.ridill.bareminimum.core.domain.calc.ScheduleDefaults
-import dev.ridill.bareminimum.core.domain.calc.WorkDayProblem
-import dev.ridill.bareminimum.core.model.WorkSchedule
-import dev.ridill.bareminimum.feature.settings.impl.FakeSettingsRepository
-import dev.ridill.bareminimum.feature.settings.impl.FakeTimeProvider
-import dev.ridill.bareminimum.feature.settings.impl.FakeWorkScheduleRepository
-import kotlinx.coroutines.Dispatchers
+import dev.ridill.bareminimum.core.domain.calc.expectedDuration
+import dev.ridill.bareminimum.core.model.DayTiming
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.times
 
+/** Working days, day order, day hours and "Copy to…" in [ScheduleViewModel]. */
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class ScheduleViewModelTest {
+internal class ScheduleViewModelTest : ScheduleViewModelTestBase() {
 
-    private val zone = TimeZone.of("Europe/Berlin")
-    private val today = LocalDate(2026, 12, 10) // Thursday
-    private val time = FakeTimeProvider(LocalDateTime(today, LocalTime(10, 0)).toInstant(zone), zone)
-    private val schedules = FakeWorkScheduleRepository()
-    private val settings = FakeSettingsRepository()
+    private val monday = DayOfWeek.MONDAY
+    private val tuesday = DayOfWeek.TUESDAY
+    private val wednesday = DayOfWeek.WEDNESDAY
+    private val friday = DayOfWeek.FRIDAY
+    private val saturday = DayOfWeek.SATURDAY
+    private val sunday = DayOfWeek.SUNDAY
 
-    @BeforeTest
-    fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
+    // Working days
 
-    @AfterTest
-    fun tearDown() {
-        Dispatchers.resetMain()
-    }
-
-    private fun TestScope.viewModel(): ScheduleViewModel {
-        val viewModel = ScheduleViewModel(schedules, settings, time)
-        backgroundScope.launch { viewModel.uiState.collect {} }
-        runCurrent()
-        return viewModel
-    }
-
-    private fun ScheduleViewModel.day(day: DayOfWeek): ScheduleDayUi =
-        uiState.value.days.first { it.dayOfWeek == day }
-
+    /** T-SCHED-006 · REQ-SCHED-004 */
     @Test
-    fun showsTheDefaultScheduleFromTheWeekStart() = runTest {
-        val state = viewModel().uiState.value
+    fun tSched006AWeekdayToggleSwitchesWorkingAndDayOffWithoutOpeningTheSheet() = runTest {
+        val viewModel = viewModel()
 
-        assertFalse(state.isLoading)
-        assertEquals(DayOfWeek.entries, state.days.map { it.dayOfWeek })
-        assertEquals(7.hours + 30.minutes, state.days.first().expected)
-        assertFalse(state.days.last().isWorking)
-        assertEquals(Duration.ZERO, state.days.last().expected)
-        assertEquals(37.hours + 30.minutes, state.weekTotal)
-        assertFalse(state.hasChanges)
-        assertFalse(state.canSave)
+        toggle(viewModel, saturday, on = true)
+        toggle(viewModel, monday, on = false)
+
+        val state = viewModel.state.value
+        assertEquals(DayOfWeek.entries.subList(1, 6).toSet(), state.workingDaySelection)
+        assertNull(state.editingDayTimingEntry)
     }
 
+    /** T-SCHED-007 · REQ-SCHED-005 */
     @Test
-    fun rowsFollowTheWeekStart() = runTest {
-        settings.settings.value = settings.settings.value.copy(weekStart = DayOfWeek.SUNDAY)
+    fun tSched007ADayTurnedOffAndOnAgainKeepsItsDayHours() = runTest {
+        val viewModel = viewModel()
+        edit(viewModel, friday, setEnd("13:00"))
 
-        val days = viewModel().uiState.value.days.map { it.dayOfWeek }
+        toggle(viewModel, friday, on = false)
+        toggle(viewModel, friday, on = true)
 
-        assertEquals(DayOfWeek.SUNDAY, days.first())
-        assertEquals(DayOfWeek.SATURDAY, days.last())
+        val timing = viewModel.state.value.dayTiming.getValue(friday)
+        assertEquals(DayTiming(LocalTime(9, 0), LocalTime(13, 0), breakDuration = 30.minutes), timing)
+        assertEquals(3.hours + 30.minutes, timing.expectedDuration)
     }
 
+    /** T-SCHED-008 · REQ-SCHED-006, REQ-SCHED-001 */
     @Test
-    fun startsFromTheVersionInForceToday() = runTest {
-        val shortFridays = ScheduleDefaults.days().let { days ->
-            days + (DayOfWeek.FRIDAY to days.getValue(DayOfWeek.FRIDAY).copy(end = LocalTime(13, 0), breakMinutes = 0))
+    fun tSched008ADayWithNoDayHoursGetsTheHoursSharedByTheMostWorkingDays() = runTest {
+        val eightToTwelve = DayTiming(LocalTime(8, 0), LocalTime(12, 0), breakDuration = null)
+        val viewModel = viewModel()
+        listOf(monday, tuesday, wednesday).forEach {
+            edit(viewModel, it, setStart("08:00"), setEnd("12:00"), setBreak(0))
         }
-        schedules.schedules.value = schedules.schedules.value +
-            WorkSchedule(id = 2, effectiveFrom = LocalDate(2026, 11, 2), days = shortFridays) +
-            // A version starting after today does not apply yet.
-            WorkSchedule(id = 3, effectiveFrom = LocalDate(2027, 1, 4), days = ScheduleDefaults.days())
 
-        val viewModel = viewModel()
+        toggle(viewModel, saturday, on = true)
 
-        assertEquals(4.hours, viewModel.day(DayOfWeek.FRIDAY).expected)
-        assertEquals(34.hours, viewModel.uiState.value.weekTotal)
+        assertEquals(eightToTwelve, viewModel.state.value.dayTiming[saturday])
     }
 
+    /** T-SCHED-008 · REQ-SCHED-006 (tie case: the first of the tied days in week order) */
     @Test
-    fun editsRecomputeHoursAndTotal() = runTest {
-        val viewModel = viewModel()
-
-        viewModel.onEvent(ScheduleEvent.SetEnd(DayOfWeek.FRIDAY, LocalTime(13, 0)))
-        viewModel.onEvent(ScheduleEvent.SetBreak(DayOfWeek.FRIDAY, "0"))
-        viewModel.onEvent(ScheduleEvent.SetWorking(DayOfWeek.SATURDAY, true))
-        viewModel.onEvent(ScheduleEvent.SetStart(DayOfWeek.SATURDAY, LocalTime(10, 0)))
-
-        assertEquals(4.hours, viewModel.day(DayOfWeek.FRIDAY).expected)
-        assertEquals(6.hours + 30.minutes, viewModel.day(DayOfWeek.SATURDAY).expected)
-        assertEquals(30.hours + 6.hours + 30.minutes + 4.hours, viewModel.uiState.value.weekTotal)
-        assertTrue(viewModel.uiState.value.hasChanges)
-        assertTrue(viewModel.uiState.value.canSave)
-    }
-
-    @Test
-    fun breakFieldKeepsDigitsOnlyAndEmptyCountsAsZero() = runTest {
-        val viewModel = viewModel()
-
-        viewModel.onEvent(ScheduleEvent.SetBreak(DayOfWeek.MONDAY, "4a5-"))
-        assertEquals("45", viewModel.day(DayOfWeek.MONDAY).breakText)
-
-        viewModel.onEvent(ScheduleEvent.SetBreak(DayOfWeek.MONDAY, "12345"))
-        assertEquals("123", viewModel.day(DayOfWeek.MONDAY).breakText)
-
-        viewModel.onEvent(ScheduleEvent.SetBreak(DayOfWeek.MONDAY, ""))
-        assertEquals("", viewModel.day(DayOfWeek.MONDAY).breakText)
-        assertEquals(8.hours, viewModel.day(DayOfWeek.MONDAY).expected)
-    }
-
-    @Test
-    fun undoingAnEditClearsChanges() = runTest {
-        val viewModel = viewModel()
-
-        viewModel.onEvent(ScheduleEvent.SetBreak(DayOfWeek.MONDAY, "45"))
-        assertTrue(viewModel.uiState.value.hasChanges)
-        viewModel.onEvent(ScheduleEvent.SetBreak(DayOfWeek.MONDAY, "030"))
-
-        assertFalse(viewModel.uiState.value.hasChanges)
-    }
-
-    @Test
-    fun invalidDaysShowProblemsAndBlockSaving() = runTest {
-        val viewModel = viewModel()
-
-        viewModel.onEvent(ScheduleEvent.SetStart(DayOfWeek.MONDAY, LocalTime(18, 0)))
-        viewModel.onEvent(ScheduleEvent.SetBreak(DayOfWeek.TUESDAY, "480"))
-
-        assertEquals(listOf(WorkDayProblem.EndNotAfterStart), viewModel.day(DayOfWeek.MONDAY).problems)
-        assertEquals(listOf(WorkDayProblem.BreakTooLong), viewModel.day(DayOfWeek.TUESDAY).problems)
-        assertTrue(viewModel.uiState.value.hasChanges)
-        assertFalse(viewModel.uiState.value.canSave)
-
-        viewModel.onEvent(ScheduleEvent.Save)
-        runCurrent()
-        assertEquals(1, schedules.schedules.value.size)
-    }
-
-    @Test
-    fun aDayOffWithBrokenTimesStillShowsThem() = runTest {
-        val viewModel = viewModel()
-
-        viewModel.onEvent(ScheduleEvent.SetEnd(DayOfWeek.MONDAY, LocalTime(8, 0)))
-        viewModel.onEvent(ScheduleEvent.SetWorking(DayOfWeek.MONDAY, false))
-
-        val monday = viewModel.day(DayOfWeek.MONDAY)
-        assertEquals(listOf(WorkDayProblem.EndNotAfterStart), monday.problems)
-        assertTrue(monday.showTimes)
-        assertFalse(viewModel.day(DayOfWeek.SUNDAY).showTimes)
-    }
-
-    @Test
-    fun onlyTheFirstWorkingDayOffersCopy() = runTest {
-        val viewModel = viewModel()
-        assertEquals(DayOfWeek.MONDAY, viewModel.uiState.value.copySource)
-
-        // Another day can't open the dialog.
-        viewModel.onEvent(ScheduleEvent.OpenCopy(DayOfWeek.WEDNESDAY))
-        assertNull(viewModel.uiState.value.copyDialog)
-
-        // With Monday off, Tuesday is the first working day.
-        viewModel.onEvent(ScheduleEvent.SetWorking(DayOfWeek.MONDAY, false))
-        assertEquals(DayOfWeek.TUESDAY, viewModel.uiState.value.copySource)
-    }
-
-    @Test
-    fun copySourceFollowsTheWeekStart() = runTest {
-        settings.settings.value = settings.settings.value.copy(weekStart = DayOfWeek.SATURDAY)
-        val viewModel = viewModel()
-        // Saturday and Sunday are off, so the first working day is still Monday.
-        assertEquals(DayOfWeek.MONDAY, viewModel.uiState.value.copySource)
-
-        viewModel.onEvent(ScheduleEvent.SetWorking(DayOfWeek.SUNDAY, true))
-        assertEquals(DayOfWeek.SUNDAY, viewModel.uiState.value.copySource)
-    }
-
-    @Test
-    fun noCopyWhileTheFirstWorkingDayIsInvalid() = runTest {
-        val viewModel = viewModel()
-        viewModel.onEvent(ScheduleEvent.OpenCopy(DayOfWeek.MONDAY))
-        assertNotNull(viewModel.uiState.value.copyDialog)
-
-        viewModel.onEvent(ScheduleEvent.SetStart(DayOfWeek.MONDAY, LocalTime(18, 0)))
-
-        assertNull(viewModel.uiState.value.copySource)
-        assertNull(viewModel.uiState.value.copyDialog)
-        viewModel.onEvent(ScheduleEvent.OpenCopy(DayOfWeek.MONDAY))
-        assertNull(viewModel.uiState.value.copyDialog)
-    }
-
-    @Test
-    fun noCopyWithoutWorkingDays() = runTest {
-        val viewModel = viewModel()
-        DayOfWeek.entries.forEach { viewModel.onEvent(ScheduleEvent.SetWorking(it, false)) }
-
-        assertNull(viewModel.uiState.value.copySource)
-    }
-
-    @Test
-    fun openingCopyTicksTheOtherWorkingDays() = runTest {
-        val viewModel = viewModel()
-
-        viewModel.onEvent(ScheduleEvent.OpenCopy(DayOfWeek.MONDAY))
-
-        val dialog = assertNotNull(viewModel.uiState.value.copyDialog)
-        assertEquals(DayOfWeek.MONDAY, dialog.source)
-        assertEquals(DayOfWeek.entries - DayOfWeek.MONDAY, dialog.targets)
-        assertEquals(setOf(DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY), dialog.selected)
-        assertTrue(dialog.canCopy)
-    }
-
-    @Test
-    fun copyTargetsFollowTheWeekStart() = runTest {
-        settings.settings.value = settings.settings.value.copy(weekStart = DayOfWeek.SUNDAY)
-        val viewModel = viewModel()
-
-        viewModel.onEvent(ScheduleEvent.OpenCopy(DayOfWeek.MONDAY))
-
-        val targets = assertNotNull(viewModel.uiState.value.copyDialog).targets
-        assertEquals(DayOfWeek.SUNDAY, targets.first())
-        assertEquals(DayOfWeek.SATURDAY, targets.last())
-    }
-
-    @Test
-    fun copiesTheSourceRowToTheTickedDaysOnly() = runTest {
-        val viewModel = viewModel()
-        viewModel.onEvent(ScheduleEvent.SetStart(DayOfWeek.MONDAY, LocalTime(8, 0)))
-        viewModel.onEvent(ScheduleEvent.SetEnd(DayOfWeek.MONDAY, LocalTime(16, 30)))
-        viewModel.onEvent(ScheduleEvent.SetBreak(DayOfWeek.MONDAY, "45"))
-
-        viewModel.onEvent(ScheduleEvent.OpenCopy(DayOfWeek.MONDAY))
-        viewModel.onEvent(ScheduleEvent.SetCopyTarget(DayOfWeek.FRIDAY, false))
-        viewModel.onEvent(ScheduleEvent.SetCopyTarget(DayOfWeek.SATURDAY, true))
-        viewModel.onEvent(ScheduleEvent.ConfirmCopy)
-
-        assertNull(viewModel.uiState.value.copyDialog)
-        listOf(DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.SATURDAY).forEach { day ->
-            val row = viewModel.day(day)
-            assertTrue(row.isWorking, "$day")
-            assertEquals(LocalTime(8, 0), row.start, "$day")
-            assertEquals(LocalTime(16, 30), row.end, "$day")
-            assertEquals("45", row.breakText, "$day")
+    fun tSched008TieBetweenSharedHoursUsesTheFirstDayInWeekOrder() = runTest {
+        val eightToTwelve = DayTiming(LocalTime(8, 0), LocalTime(12, 0), breakDuration = null)
+        fun TestScope.tiedDraft(): ScheduleViewModel {
+            val viewModel = viewModel()
+            listOf(monday, tuesday).forEach {
+                edit(viewModel, it, setStart("08:00"), setEnd("12:00"), setBreak(0))
+            }
+            toggle(viewModel, wednesday, on = false)
+            return viewModel
         }
-        assertEquals(LocalTime(17, 0), viewModel.day(DayOfWeek.FRIDAY).end)
-        assertFalse(viewModel.day(DayOfWeek.SUNDAY).isWorking)
-        assertEquals(5 * (7.hours + 45.minutes) + 7.hours + 30.minutes, viewModel.uiState.value.weekTotal)
-        assertTrue(viewModel.uiState.value.hasChanges)
+
+        val weekStartMonday = tiedDraft()
+        toggle(weekStartMonday, saturday, on = true)
+        assertEquals(eightToTwelve, weekStartMonday.state.value.dayTiming[saturday])
+
+        settings.setWeekStart(DayOfWeek.THURSDAY)
+        val weekStartThursday = tiedDraft()
+        toggle(weekStartThursday, saturday, on = true)
+        assertEquals(DefaultHours, weekStartThursday.state.value.dayTiming[saturday])
     }
 
+    /** T-SCHED-009 · REQ-SCHED-006 */
     @Test
-    fun presetsReplaceTheTickedDaysAndSkipTheSource() = runTest {
+    fun tSched009WithNoWorkingDayADayWithNoDayHoursGetsNineToFive() = runTest {
+        schedules.schedules.update { emptyList() }
         val viewModel = viewModel()
-        viewModel.onEvent(ScheduleEvent.OpenCopy(DayOfWeek.MONDAY))
+        Weekdays.forEach { toggle(viewModel, it, on = false) }
 
-        viewModel.onEvent(ScheduleEvent.SelectCopyPreset(CopyPreset.AllDays))
-        assertEquals(
-            (DayOfWeek.entries - DayOfWeek.MONDAY).toSet(),
-            assertNotNull(viewModel.uiState.value.copyDialog).selected,
+        toggle(viewModel, saturday, on = true)
+
+        assertEquals(DefaultHours, viewModel.state.value.dayTiming[saturday])
+    }
+
+    // Day order
+
+    /** T-SCHED-010 · REQ-SCHED-034 */
+    @Test
+    fun tSched010WeekdayListsStartFromTheWeekStart() = runTest {
+        val cases = mapOf(
+            DayOfWeek.MONDAY to listOf("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"),
+            DayOfWeek.SUNDAY to listOf("SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"),
+            DayOfWeek.SATURDAY to listOf("SATURDAY", "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"),
         )
+        cases.forEach { (weekStart, names) ->
+            val expected = names.map(DayOfWeek::valueOf)
+            settings.setWeekStart(weekStart)
+            val viewModel = viewModel()
 
-        viewModel.onEvent(ScheduleEvent.SelectCopyPreset(CopyPreset.Weekdays))
+            send(viewModel, ScheduleIntent.OnDayTimingClick(wednesday), ScheduleIntent.OnCopyToClick)
+
+            val state = viewModel.state.value
+            assertEquals(expected, state.weekDays, "week start $weekStart")
+            assertEquals(expected - wednesday, state.copyTargetDays, "copy targets, week start $weekStart")
+        }
+    }
+
+    /** T-SCHED-011 · REQ-SCHED-038 */
+    @Test
+    fun tSched011AWeekStartChangeWhileOpenReordersAndMovesTheDateKeepingTheDraft() = runTest {
+        val viewModel = viewModel()
+        toggle(viewModel, saturday, on = true)
+
+        settings.setWeekStart(sunday)
+        runCurrent()
+
+        val state = viewModel.state.value
+        assertEquals(sunday, state.weekDays.firstOrNull())
+        assertEquals(LocalDate(2026, 12, 6), state.effectiveFrom)
+        assertTrue(saturday in state.workingDaySelection)
+    }
+
+    // Day hours
+
+    /** T-SCHED-012 · REQ-SCHED-007, STATE-SCHED-011, UI-SCHED-011 */
+    @Test
+    fun tSched012TappingAWorkingRowOpensItsDaySheet() = runTest {
+        val viewModel = viewModel()
+
+        send(viewModel, ScheduleIntent.OnDayTimingClick(wednesday))
+
+        val sheet = viewModel.state.value.editingDayTimingEntry
+        assertEquals(wednesday, sheet?.key)
+        assertEquals(DefaultHours, sheet?.value)
+    }
+
+    /** T-SCHED-013 · UI-SCHED-009 */
+    @Test
+    fun tSched013TappingADayOffOpensNothing() = runTest {
+        val viewModel = viewModel()
+
+        send(viewModel, ScheduleIntent.OnDayTimingClick(sunday))
+
+        assertNull(viewModel.state.value.editingDayTimingEntry)
+    }
+
+    /** T-SCHED-014 · REQ-SCHED-008 */
+    @Test
+    fun tSched014SettingStartOrEndChangesTheDraft() = runTest {
+        val viewModel = viewModel()
+
+        send(viewModel, ScheduleIntent.OnDayTimingClick(tuesday), setStart("08:00"), setEnd("16:30"))
+
+        val expected = DayTiming(LocalTime(8, 0), LocalTime(16, 30), breakDuration = 30.minutes)
+        val state = viewModel.state.value
+        assertEquals(expected, state.editingDayTimingEntry?.value)
+        assertEquals(expected, state.dayTiming[tuesday])
+        assertEquals(8.hours, expected.expectedDuration)
+        assertEquals(38.hours, state.weekTotal)
+    }
+
+    /** T-SCHED-015 · REQ-SCHED-009, REQ-SCHED-010 */
+    @Test
+    fun tSched015SettingTheBreakChangesTheDraftAndZeroIsStoredAsNoBreak() = runTest {
+        val thursday = DayOfWeek.THURSDAY
+        val viewModel = viewModel()
+        send(viewModel, ScheduleIntent.OnDayTimingClick(thursday))
+
+        send(viewModel, setBreak(45))
+        assertEquals(7.hours + 15.minutes, viewModel.state.value.dayTiming.getValue(thursday).expectedDuration)
+
+        send(viewModel, setBreak(0))
+        val draft = viewModel.state.value.dayTiming.getValue(thursday)
+        assertNull(draft.breakDuration)
+        assertEquals(8.hours, draft.expectedDuration)
+
+        send(viewModel, ScheduleIntent.OnSaveClick)
+        assertEquals(0, schedules.schedules.value.last().days.getValue(thursday).breakMinutes)
+    }
+
+    /** T-SCHED-016 · STATE-SCHED-012 */
+    @Test
+    fun tSched016DismissingTheDaySheetClosesIt() = runTest {
+        val viewModel = viewModel()
+        send(viewModel, ScheduleIntent.OnDayTimingClick(monday))
+
+        send(viewModel, ScheduleIntent.OnDayTimingEditDismiss)
+
+        assertNull(viewModel.state.value.editingDayTimingEntry)
+        assertFalse(viewModel.state.value.hasChanges)
+    }
+
+    // Copy to
+
+    /** T-SCHED-017 · REQ-SCHED-011 */
+    @Test
+    fun tSched017CopyToOpensTheCopyDialogForTheSheetsDay() = runTest {
+        val viewModel = viewModel()
+        send(viewModel, ScheduleIntent.OnDayTimingClick(wednesday))
+
+        send(viewModel, ScheduleIntent.OnCopyToClick)
+
+        val state = viewModel.state.value
+        assertTrue(state.isCopyDialogVisible)
+        assertEquals(wednesday, state.editingDayTimingEntry?.key)
+    }
+
+    /** T-SCHED-018 · REQ-SCHED-012, UI-SCHED-017 */
+    @Test
+    fun tSched018TheCopyDialogOffersTheOtherSixDaysInWeekOrder() = runTest {
+        settings.setWeekStart(sunday)
+        val viewModel = viewModel()
+
+        send(viewModel, ScheduleIntent.OnDayTimingClick(monday), ScheduleIntent.OnCopyToClick)
+
         assertEquals(
-            setOf(DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
-            assertNotNull(viewModel.uiState.value.copyDialog).selected,
+            listOf(sunday, tuesday, wednesday, DayOfWeek.THURSDAY, friday, saturday),
+            viewModel.state.value.copyTargetDays,
         )
-
-        // The source day can't be ticked.
-        viewModel.onEvent(ScheduleEvent.SetCopyTarget(DayOfWeek.MONDAY, true))
-        assertFalse(DayOfWeek.MONDAY in assertNotNull(viewModel.uiState.value.copyDialog).selected)
     }
 
+    /** T-SCHED-019 · REQ-SCHED-013 */
     @Test
-    fun dismissingCopyChangesNothing() = runTest {
+    fun tSched019CopyGivesThePickedDaysTheSourceHoursAndMakesThemWorkingDays() = runTest {
         val viewModel = viewModel()
-        viewModel.onEvent(ScheduleEvent.SetBreak(DayOfWeek.MONDAY, "60"))
-        viewModel.onEvent(ScheduleEvent.OpenCopy(DayOfWeek.MONDAY))
+        send(viewModel, ScheduleIntent.OnDayTimingClick(monday), setStart("08:00"), setEnd("16:30"), setBreak(45))
+        send(viewModel, ScheduleIntent.OnCopyToClick)
 
-        viewModel.onEvent(ScheduleEvent.DismissCopy)
+        send(viewModel, ScheduleIntent.OnCopyConfirm(setOf(tuesday, saturday)))
 
-        assertNull(viewModel.uiState.value.copyDialog)
-        assertEquals("30", viewModel.day(DayOfWeek.TUESDAY).breakText)
+        val copied = DayTiming(LocalTime(8, 0), LocalTime(16, 30), breakDuration = 45.minutes)
+        val state = viewModel.state.value
+        assertEquals(DayOfWeek.entries.toSet() - sunday, state.workingDaySelection)
+        assertEquals(copied, state.dayTiming[tuesday])
+        assertEquals(copied, state.dayTiming[saturday])
+        listOf(wednesday, DayOfWeek.THURSDAY, friday).forEach { assertEquals(DefaultHours, state.dayTiming[it], "$it") }
     }
 
+    /** T-SCHED-020 · REQ-SCHED-014 */
     @Test
-    fun copyingWithNothingTickedChangesNothing() = runTest {
+    fun tSched020AfterCopyTheDialogAndTheSheetClose() = runTest {
         val viewModel = viewModel()
-        viewModel.onEvent(ScheduleEvent.OpenCopy(DayOfWeek.MONDAY))
-        DayOfWeek.entries.forEach { viewModel.onEvent(ScheduleEvent.SetCopyTarget(it, false)) }
-        assertFalse(assertNotNull(viewModel.uiState.value.copyDialog).canCopy)
+        send(viewModel, ScheduleIntent.OnDayTimingClick(monday), ScheduleIntent.OnCopyToClick)
 
-        viewModel.onEvent(ScheduleEvent.ConfirmCopy)
+        send(viewModel, ScheduleIntent.OnCopyConfirm(setOf(friday)))
 
-        assertNull(viewModel.uiState.value.copyDialog)
-        assertFalse(viewModel.uiState.value.hasChanges)
+        val state = viewModel.state.value
+        assertFalse(state.isCopyDialogVisible)
+        assertNull(state.editingDayTimingEntry)
     }
 
+    /** T-SCHED-021 · REQ-SCHED-015 */
     @Test
-    fun saveAddsAVersionEffectiveFromTheWeekStartAndCloses() = runTest {
+    fun tSched021CancelClosesTheCopyDialogAndChangesNothing() = runTest {
         val viewModel = viewModel()
-        val close = async { viewModel.effects.first() }
-        viewModel.onEvent(ScheduleEvent.SetEnd(DayOfWeek.FRIDAY, LocalTime(13, 0)))
+        send(viewModel, ScheduleIntent.OnDayTimingClick(monday), setBreak(60), ScheduleIntent.OnCopyToClick)
 
-        viewModel.onEvent(ScheduleEvent.Save)
-        runCurrent()
+        send(viewModel, ScheduleIntent.OnCopyDialogDismiss)
 
-        assertEquals(ScheduleEffect.Close, close.await())
-        val versions = schedules.schedules.value
-        assertEquals(2, versions.size)
-        assertEquals(ScheduleDefaults.EffectiveFrom, versions.first().effectiveFrom)
-        assertEquals(ScheduleDefaults.days(), versions.first().days)
-        assertEquals(LocalDate(2026, 12, 7), versions.last().effectiveFrom) // Monday of this week
-        assertEquals(LocalTime(13, 0), versions.last().days.getValue(DayOfWeek.FRIDAY).end)
-        assertFalse(viewModel.uiState.value.hasChanges)
+        val state = viewModel.state.value
+        assertFalse(state.isCopyDialogVisible)
+        assertEquals(monday, state.editingDayTimingEntry?.key)
+        assertEquals(30.minutes, state.dayTiming.getValue(tuesday).breakDuration)
     }
 
+    // Added in v0.2
+
+    /** T-SCHED-055 · REQ-SCHED-042 */
     @Test
-    fun saveFollowsTheWeekStartSetting() = runTest {
-        settings.setWeekStart(DayOfWeek.SUNDAY)
+    fun tSched055AnInvalidDayCannotBeCopied() = runTest {
         val viewModel = viewModel()
-        viewModel.onEvent(ScheduleEvent.SetBreak(DayOfWeek.MONDAY, "60"))
+        send(viewModel, ScheduleIntent.OnDayTimingClick(wednesday), setEnd("08:00"))
+        assertFalse(viewModel.state.value.isCopyAllowed)
 
-        viewModel.onEvent(ScheduleEvent.Save)
-        runCurrent()
+        send(viewModel, ScheduleIntent.OnCopyToClick)
+        assertFalse(viewModel.state.value.isCopyDialogVisible)
 
-        assertEquals(LocalDate(2026, 12, 6), schedules.schedules.value.last().effectiveFrom)
-    }
+        send(viewModel, setEnd("17:00"))
+        assertTrue(viewModel.state.value.isCopyAllowed)
 
-    @Test
-    fun aFailedSaveKeepsTheEditsAndReportsIt() = runTest {
-        val viewModel = viewModel()
-        val failed = async { viewModel.effects.first() }
-        schedules.failNextSave = true
-        viewModel.onEvent(ScheduleEvent.SetBreak(DayOfWeek.MONDAY, "60"))
-
-        viewModel.onEvent(ScheduleEvent.Save)
-        runCurrent()
-
-        assertEquals(ScheduleEffect.SaveFailed, failed.await())
-        assertTrue(viewModel.uiState.value.hasChanges)
-        assertFalse(viewModel.uiState.value.isSaving)
-    }
-
-    @Test
-    fun backWithoutChangesCloses() = runTest {
-        val viewModel = viewModel()
-        val close = async { viewModel.effects.first() }
-
-        viewModel.onEvent(ScheduleEvent.Back)
-        runCurrent()
-
-        assertEquals(ScheduleEffect.Close, close.await())
-        assertFalse(viewModel.uiState.value.showDiscardDialog)
-    }
-
-    @Test
-    fun backWithChangesAsksFirst() = runTest {
-        val viewModel = viewModel()
-        viewModel.onEvent(ScheduleEvent.SetWorking(DayOfWeek.SUNDAY, true))
-
-        viewModel.onEvent(ScheduleEvent.Back)
-        assertTrue(viewModel.uiState.value.showDiscardDialog)
-
-        viewModel.onEvent(ScheduleEvent.DismissDiscard)
-        assertFalse(viewModel.uiState.value.showDiscardDialog)
-        assertTrue(viewModel.uiState.value.hasChanges)
-
-        val close = async { viewModel.effects.first() }
-        viewModel.onEvent(ScheduleEvent.Back)
-        viewModel.onEvent(ScheduleEvent.ConfirmDiscard)
-        runCurrent()
-
-        assertEquals(ScheduleEffect.Close, close.await())
-        assertFalse(viewModel.uiState.value.hasChanges)
-        assertEquals(1, schedules.schedules.value.size)
+        // A break as long as the 8h shift fails VAL-SCHED-005 the same way.
+        send(viewModel, setBreak(480))
+        assertFalse(viewModel.state.value.isCopyAllowed)
+        send(viewModel, ScheduleIntent.OnCopyToClick)
+        assertFalse(viewModel.state.value.isCopyDialogVisible)
     }
 }

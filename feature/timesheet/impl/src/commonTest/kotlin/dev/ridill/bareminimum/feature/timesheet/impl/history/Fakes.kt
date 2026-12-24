@@ -1,16 +1,19 @@
 package dev.ridill.bareminimum.feature.timesheet.impl.history
 
 import dev.ridill.bareminimum.core.common.time.TimeProvider
+import dev.ridill.bareminimum.core.common.result.Result
 import dev.ridill.bareminimum.core.domain.calc.ScheduleDefaults
 import dev.ridill.bareminimum.core.domain.calc.attributedDate
+import dev.ridill.bareminimum.core.domain.calc.scheduleOn
 import dev.ridill.bareminimum.core.domain.repository.EntryAlreadyRunningException
 import dev.ridill.bareminimum.core.domain.repository.SettingsRepository
 import dev.ridill.bareminimum.core.domain.repository.TimeEntryRepository
+import dev.ridill.bareminimum.core.domain.repository.ScheduleError
 import dev.ridill.bareminimum.core.domain.repository.WorkScheduleRepository
+import dev.ridill.bareminimum.core.model.DayTiming
 import dev.ridill.bareminimum.core.model.EntrySource
 import dev.ridill.bareminimum.core.model.TimeEntry
 import dev.ridill.bareminimum.core.model.UserSettings
-import dev.ridill.bareminimum.core.model.WorkDay
 import dev.ridill.bareminimum.core.model.WorkSchedule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -94,13 +97,17 @@ internal class FakeWorkScheduleRepository : WorkScheduleRepository {
         listOf(WorkSchedule(id = 1, effectiveFrom = ScheduleDefaults.EffectiveFrom, days = ScheduleDefaults.days())),
     )
 
+    override fun getScheduleOnDate(date: LocalDate): Flow<WorkSchedule?> = schedules.map { scheduleOn(date, it) }
+
     override fun observeSchedules(): Flow<List<WorkSchedule>> = schedules
 
-    override suspend fun saveSchedule(days: Map<DayOfWeek, WorkDay>, effectiveFrom: LocalDate) {
-        schedules.update { it + WorkSchedule(id = it.size + 1L, effectiveFrom = effectiveFrom, days = days) }
-    }
+    override suspend fun saveSchedule(
+        workingDays: Set<DayOfWeek>,
+        timings: Map<DayOfWeek, DayTiming>,
+        effectiveFrom: LocalDate,
+    ): Result<Unit, ScheduleError> = error("Not needed here: set schedules instead")
 
-    override suspend fun ensureDefaultSchedule() = Unit
+    override suspend fun ensureDefaultSchedule(): Result<Unit, ScheduleError> = Result.Success(Unit)
 }
 
 internal class FakeSettingsRepository : SettingsRepository {

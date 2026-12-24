@@ -14,13 +14,16 @@ import kotlinx.serialization.serializer
  * [key], or from [initialValue] when nothing is saved, and its current value is encoded with
  * kotlinx.serialization whenever the handle saves its state.
  *
+ * [DayOfWeek][kotlinx.datetime.DayOfWeek] and [Month][kotlinx.datetime.Month] work on both platforms
+ * through the default configuration (`AppSavedStateConfiguration`).
+ *
  * Write it only with `update { }` (DEV-85). Call it once per key, and never use the same key with
  * `getStateFlow` or `set`: the provider registered here owns the key, and a second call would
  * replace the first flow's provider.
  */
-internal inline fun <reified T> SavedStateHandle.savedStateFlow(
+inline fun <reified T> SavedStateHandle.savedStateFlow(
     key: String,
-    configuration: SavedStateConfiguration = SavedStateConfiguration.DEFAULT,
+    configuration: SavedStateConfiguration = AppSavedStateConfiguration,
     initialValue: () -> T,
 ): MutableStateFlow<T> {
     val serializer = configuration.serializersModule.serializer<T>()

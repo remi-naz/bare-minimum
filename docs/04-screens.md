@@ -177,37 +177,41 @@ sealed interface EntryEditorEffect { Close, SaveFailed, DeleteFailed }
 Purpose: set expected hours per weekday.
 
 Content:
-- Seven rows, ordered from the chosen week start. Each row: a switch (working or off), start time, end time, break minutes, and the resulting hours.
-- Total scheduled per week at the bottom.
-- Quick action: copy the first working day's hours to other days (a copy icon on that row).
-- Footnote: "Changes apply from today. Past days keep the hours that applied then."
+- A week card: the expected weekly total, the number of working days, when the changes apply, and one toggle per weekday that makes it a working day or a day off.
+- A week timeline: one bar per weekday on a shared hour scale, from start to end with a mark for the break, and the day's resulting hours. A day off shows as a dashed outline.
+- Tapping a day opens a sheet with its start time, end time and break, and an action to copy its hours to other days.
 
-Validation: end must be after start, break shorter than the working span.
+Validation: end must be after start, break shorter than the shift.
 
-Built 2026-12-10 (`feature/settings/impl`, package `schedule`, route `ScheduleRoute`). How it works:
-- Opens from the "Work schedule" row on the Settings tab, pushed on the Settings tab's stack. A top app bar has Back and **Save**; Save is enabled only when something changed and every row is valid.
-- Starts from the schedule version in force today (`scheduleOn`). Edits are a draft in the ViewModel until saved. Save calls `saveSchedule(days, scheduleEditEffectiveFrom(today, weekStart))`, which makes the schedule apply from the first day of the current week, so this week's total on Today matches it and earlier weeks keep their hours. Then the editor closes and the Settings summary and the Today meters update from the stored schedule.
-- Rows (in a list card, ordered from the week start with `daysOfWeekFrom`): the weekday, its resulting hours ("7h 30m") or "Day off", and a switch. The whole header row toggles the day (role Switch, at least 56 dp). Below it, on working days: Start and End (tap opens a 24-hour Material time picker dialog) and Break in minutes (number field, digits only, at most 3; empty counts as 0).
-- Problems from `validateWorkDay` show under the row in the error colour, and the fields involved get an error outline: "End must be after start.", "Break must be shorter than the working time." A day switched off keeps its times; if they are out of order the fields stay visible so they can be fixed (the repository checks the times of every day).
-- The first working day from the week start (`copySource`, usually Monday) has a copy icon at the end of its header ("Copy Monday to other days", 48 dp, outside the switch's touch area). The icon shows only while that day's hours are valid; no other row has one, and with no working day there is none. It opens a "Copy Monday to" dialog listing the other six days with checkboxes, ordered from the week start, with the other working days ticked. "Weekdays" (Monday to Friday) and "All days" chips replace the ticks. **Copy** (enabled when at least one day is ticked) copies the source's switch, times and break to the ticked days in the draft; Cancel changes nothing. Nothing is saved until Save. Added 2026-12-12; it replaced the old "Copy Monday to all weekdays" button below the rows. Limited to the first working day the same day at the person's request, instead of an icon on every row.
-- Below the rows: "Total per week" (`weeklyExpected`) and the footnote.
-- Back (arrow or system back) with unsaved changes asks "Discard changes?" (Discard, Keep editing). A failed save shows a snackbar "Couldn’t save the schedule. Try again." and keeps the edits.
+The rules, texts and edge cases are in the spec, [week-schedule.md](specs/schedule/week-schedule.md); this section describes how the screen is built. Built 2026-12-10 (`feature/settings/impl`, package `schedule`, route `ScheduleRoute`). Redesigned 2026-12-16 as the "week at a glance" design settled with the developer in Claude Design on 2026-12-15, and finished to the spec on 2026-12-24. How it works:
+- Opens from the "Work schedule" row on the Settings tab, pushed on the Settings tab's stack. A loading indicator shows until the saved schedule is read.
+- The top app bar has Back and a filled **Save** button. Save slides in when something changed and fades out when the edits are undone; it is disabled while a working day is invalid.
+- Starts from the schedule version in force today (`getScheduleOnDate`), including the stored hours of its days off. The days off of the first-launch default version load with no hours. Edits are a draft in the ViewModel, kept through process death, until saved. Save works out the effective date again (`scheduleEditEffectiveFrom(today, weekStart)`) and calls `saveSchedule(workingDays, timings, effectiveFrom)`, so the schedule applies from the first day of the current week and earlier weeks keep their hours. Then the editor closes, and the Settings summary and the Today meters update from the stored schedule.
+- **Week card** (primary colour, `extraLarge` shape): "Expected every week", the total (display size, each digit rolling with `AnimatedCounter`, read in words; "0h", read as "0 hours", with no working days), "5 working days", and a chip such as "From Mon 14 Dec" with the effective date. The chip is not interactive and is read as "Changes apply from Monday 14 December. Earlier weeks keep the hours that applied then." Below them is a connected M3 Expressive button group of `ToggleButton`s with two letters per weekday from the week start ("Mo Tu We Th Fr Sa Su", each read by its full name): on is a working day, off is a day off. A day turned on gets the hours it has in the draft; with none, it gets the hours most working days share.
+- **Timeline card**: hour labels on top (06, 10, 14, 18, 22 by default), then one row per weekday from the week start with the short name, the track and the day's hours ("7h 30m"), "Day off", or "Check hours" in the error colour. The bar runs from start to end in primary, with a mark in primaryContainer as wide as the break in its middle. A day off is a dashed outline and cannot be tapped; a working day with invalid hours shows an error outline and no bar. Bars animate when the hours change. The scale always covers 06 to 22 and widens to whole hours around every valid working day, padded so the five labels fall on whole hours (`TimelineRange`). Each row is one touch target of at least 48 dp, read as "Monday, 09:00 to 17:00, 7 hours 30 minutes". A legend (Working, Break, Day off) sits under the rows, drawn like the bars, and "Tap a day to change its hours." under the card.
+- **Day sheet** (`ModalBottomSheet`, opened by tapping a working day's row, which is highlighted in primaryContainer and whose bar has a ring while the sheet is open): the day name and "7h 30m expected", then three connected tonal tiles: Start and End (primaryContainer) and Break (tertiaryContainer, "None" without a break). Start and End open `AppTimePicker`, always on the 24-hour clock. The day's problem shows under the tiles in the error colour, and the tiles involved get an error outline: "End must be after start.", "Break must be shorter than the shift." The sheet has no close button; it closes when dragged down, when the scrim is tapped, or with system back.
+- **Break dialog**: the day and its shift, hour and minute wheels (built with `ScrollField`) and a note such as "You work 7h 30m that day." Hours stop at the last whole hour shorter than the shift, and minutes go in steps of 5; a break between the steps is added to the wheels. A keyboard button switches to a minutes field (digits only, at most 3; empty counts as 0) and back. OK is disabled while the break does not fit the shift (`checkBreak`).
+- **Copy to…** (outlined button in the sheet, disabled while the day is invalid): opens a dialog "Copy Wednesday to" with the source hours ("09:00 – 17:00 · 30m break") and one connected row of toggles for the other six days, ordered from the week start, with none picked. **Copy** (enabled when at least one day is picked) copies the source's times and break to the picked days, makes them working days in the draft, and closes the dialog and the sheet; Cancel changes nothing. Nothing is saved until Save.
+- Back (arrow or system back) with unsaved changes asks "Discard changes?" (Discard, Keep editing); without changes it closes the screen, and while a save is running it does nothing. A failed save shows a snackbar "Couldn’t save the schedule. Try again." and keeps the edits.
 - Times are 24-hour (`09:00`), as on Today. The design's flat daily and weekly targets, keypad sheet and 12-hour setting are not built (design conflict 1).
 
 State:
 ```kotlin
-data class ScheduleUiState(
+data class ScheduleState(
     val isLoading: Boolean = true,
-    val days: List<ScheduleDayUi>,   // dayOfWeek, isWorking, start, end, breakText, expected, problems; showTimes
+    val effectiveFrom: LocalDate?,                       // scheduleEditEffectiveFrom(today, weekStart), shown on the chip
     val weekTotal: Duration,
+    val workingDaySelection: Set<DayOfWeek>,
+    val dayTiming: Map<DayOfWeek, DayTiming>,
+    val dayTimingRange: TimelineRange,                   // startHour, endHour; labels, fractionOf(time)
+    val editingDayTimingEntry: Map.Entry<DayOfWeek, DayTiming?>?,   // the day whose sheet is open
+    val isCopyDialogVisible: Boolean,
     val hasChanges: Boolean,
-    val isSaving: Boolean,
-    val showDiscardDialog: Boolean,
-    val copySource: DayOfWeek?,      // first working day from the week start, if valid; the only row with the copy icon
-    val copyDialog: CopyDialogUi?,   // source, targets (other days from the week start), selected; canCopy
-) { val canSave: Boolean }           // hasChanges, no problems, not saving
-enum class CopyPreset { Weekdays, AllDays }
-sealed interface ScheduleEvent { SetWorking(day, on), SetStart(day, time), SetEnd(day, time), SetBreak(day, text), OpenCopy(day), SetCopyTarget(day, selected), SelectCopyPreset(preset), ConfirmCopy, DismissCopy, Save, Back, ConfirmDiscard, DismissDiscard }
+    val isDiscardDialogVisible: Boolean,
+    val weekDays: List<DayOfWeek>,                       // from the week start
+    val dayProblems: Map<DayOfWeek, WorkDayProblem>,     // working days with a problem only
+) { val workingDayCount: Int; val canSave: Boolean; val copyTargetDays: List<DayOfWeek>; val isCopyAllowed: Boolean }
+sealed interface ScheduleIntent { OnBackClick, OnDiscardConfirm, OnDiscardDismiss, OnSaveClick, OnWorkingDayToggle(day, checked), OnDayTimingClick(day), OnDayTimingEditDismiss, OnTimeChange(field, time), OnBreakChange(text), OnCopyToClick, OnCopyDialogDismiss, OnCopyConfirm(targetDays) }
 sealed interface ScheduleEffect { Close, SaveFailed }
 ```
 

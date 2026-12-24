@@ -1,6 +1,7 @@
 package dev.ridill.bareminimum.feature.settings.impl.home
 
-import dev.ridill.bareminimum.core.domain.calc.ScheduleDefaults
+import dev.ridill.bareminimum.core.domain.calc.DEFAULT_9_TO_5
+import dev.ridill.bareminimum.core.model.DayTiming
 import dev.ridill.bareminimum.feature.settings.impl.FakeSettingsRepository
 import dev.ridill.bareminimum.feature.settings.impl.FakeTimeProvider
 import dev.ridill.bareminimum.feature.settings.impl.FakeWorkScheduleRepository
@@ -34,6 +35,7 @@ internal class SettingsViewModelTest {
     private val zone = TimeZone.of("Europe/Berlin")
     private val time = FakeTimeProvider(LocalDateTime(LocalDate(2026, 12, 10), LocalTime(10, 0)).toInstant(zone), zone)
     private val schedules = FakeWorkScheduleRepository()
+    private val defaultTimings = DayOfWeek.entries.associateWith { DayTiming.DEFAULT_9_TO_5 }
     private val settings = FakeSettingsRepository()
 
     @BeforeTest
@@ -65,11 +67,8 @@ internal class SettingsViewModelTest {
     @Test
     fun followsSavedSchedules() = runTest {
         val viewModel = viewModel()
-        val days = ScheduleDefaults.days().let { days ->
-            days + (DayOfWeek.FRIDAY to days.getValue(DayOfWeek.FRIDAY).copy(isWorking = false))
-        }
 
-        schedules.saveSchedule(days, LocalDate(2026, 12, 10))
+        schedules.saveSchedule(DayOfWeek.entries.take(4).toSet(), defaultTimings, LocalDate(2026, 12, 10))
         runCurrent()
 
         assertEquals(DayOfWeek.entries.take(4), viewModel.uiState.value.workingDays)
@@ -80,10 +79,8 @@ internal class SettingsViewModelTest {
     fun setsTheWeekStartAndReordersWorkingDays() = runTest {
         val viewModel = viewModel()
         settings.settings.value = settings.settings.value.copy(weekStart = DayOfWeek.MONDAY)
-        val days = ScheduleDefaults.days().let { days ->
-            days + (DayOfWeek.SUNDAY to days.getValue(DayOfWeek.SUNDAY).copy(isWorking = true))
-        }
-        schedules.saveSchedule(days, LocalDate(2026, 12, 10))
+        val workingDays = DayOfWeek.entries.toSet() - DayOfWeek.SATURDAY
+        schedules.saveSchedule(workingDays, defaultTimings, LocalDate(2026, 12, 10))
 
         viewModel.onEvent(SettingsEvent.SetWeekStart(DayOfWeek.SUNDAY))
         runCurrent()

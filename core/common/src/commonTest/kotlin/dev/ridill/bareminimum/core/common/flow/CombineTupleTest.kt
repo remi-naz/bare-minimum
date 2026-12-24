@@ -13,6 +13,34 @@ import kotlin.test.assertEquals
 internal class CombineTupleTest {
 
     @Test
+    fun combineTupleOf2FlowsEmitsAPairInOrder() = runTest {
+        val pair = combineTuple(flowOf(1), flowOf("b")).first()
+
+        assertEquals(1 to "b", pair)
+    }
+
+    @Test
+    fun combineTupleOf3FlowsEmitsATripleInOrder() = runTest {
+        val triple = combineTuple(flowOf(1), flowOf("b"), flowOf(3L)).first()
+
+        assertEquals(Triple(1, "b", 3L), triple)
+    }
+
+    @Test
+    fun combineTupleOf4FlowsEmitsTheirValuesInOrder() = runTest {
+        val tuple = combineTuple(flowOf(1), flowOf("b"), flowOf(3L), flowOf(4.0)).first()
+
+        assertEquals(Tuple4(1, "b", 3L, 4.0), tuple)
+    }
+
+    @Test
+    fun combineTupleOf5FlowsEmitsTheirValuesInOrder() = runTest {
+        val tuple = combineTuple(flowOf(1), flowOf("b"), flowOf(3L), flowOf(4.0), flowOf('e')).first()
+
+        assertEquals(Tuple5(1, "b", 3L, 4.0, 'e'), tuple)
+    }
+
+    @Test
     fun combineTupleOf6FlowsEmitsTheirValuesInOrder() = runTest {
         val tuple = combineTuple(flowOf(1), flowOf("b"), flowOf(3L), flowOf(4.0), flowOf('e'), flowOf(true)).first()
 

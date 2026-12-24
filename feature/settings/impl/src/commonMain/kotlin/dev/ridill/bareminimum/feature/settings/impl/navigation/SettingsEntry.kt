@@ -6,6 +6,7 @@ import dev.ridill.bareminimum.feature.settings.api.ScheduleRoute
 import dev.ridill.bareminimum.feature.settings.api.SettingsRoute
 import dev.ridill.bareminimum.feature.settings.impl.home.SettingsHomeRoute
 import dev.ridill.bareminimum.feature.settings.impl.schedule.ScheduleEditorRoute
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Adds the Settings feature's destinations to the app's entry provider. [onOpenSchedule] pushes
@@ -19,6 +20,9 @@ fun EntryProviderScope<NavKey>.settingsEntries(
         SettingsHomeRoute(onOpenSchedule = onOpenSchedule)
     }
     entry<ScheduleRoute> {
-        ScheduleEditorRoute(onClose = onBack)
+        ScheduleEditorRoute(
+            viewModel = koinViewModel(),
+            onClose = onBack,
+        )
     }
 }
