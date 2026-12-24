@@ -1,4 +1,4 @@
-package dev.ridill.bareminimum.core.designsystem.component
+package dev.ridill.bareminimum.core.designsystem.component.animation
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import dev.ridill.bareminimum.core.designsystem.component.TabularFigures
 import dev.ridill.bareminimum.core.designsystem.theme.BareMinimumTheme
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
@@ -32,7 +33,7 @@ import kotlin.time.Duration.Companion.seconds
  * move. [label] names the animation in Android Studio's animation preview.
  */
 @Composable
-internal fun <T : Comparable<T>> VerticalNumberSpinnerContent(
+fun <T : Comparable<T>> VerticalNumberSpinnerContent(
     number: T,
     modifier: Modifier = Modifier,
     contentAlignment: Alignment = Alignment.TopStart,

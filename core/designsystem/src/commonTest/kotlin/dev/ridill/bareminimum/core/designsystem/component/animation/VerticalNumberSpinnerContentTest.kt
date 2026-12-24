@@ -1,4 +1,4 @@
-package dev.ridill.bareminimum.core.designsystem.component
+package dev.ridill.bareminimum.core.designsystem.component.animation
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
