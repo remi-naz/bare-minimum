@@ -1,5 +1,8 @@
 package dev.ridill.bareminimum.core.domain.calc
 
+import dev.ridill.bareminimum.core.common.time.minus
+import dev.ridill.bareminimum.core.common.time.orZeroSeconds
+import dev.ridill.bareminimum.core.model.DayTiming
 import dev.ridill.bareminimum.core.model.WorkDay
 import dev.ridill.bareminimum.core.model.WorkSchedule
 import kotlinx.datetime.DayOfWeek
@@ -14,6 +17,13 @@ fun WorkDay.expected(): Duration {
     val span = (end.toSecondOfDay() - start.toSecondOfDay()).seconds
     return (span - breakMinutes.minutes).coerceAtLeast(Duration.ZERO)
 }
+
+/**
+ * `(end - start) - break`. Never negative: while a day is being edited its end can be before its
+ * start, or its break longer than the shift, and that must not take hours off the rest of the week.
+ */
+val DayTiming.expectedDuration: Duration
+    get() = (end - start - breakDuration.orZeroSeconds()).coerceAtLeast(Duration.ZERO)
 
 /**
  * The schedule version in force on [date]: the one with the latest `effectiveFrom` on or before

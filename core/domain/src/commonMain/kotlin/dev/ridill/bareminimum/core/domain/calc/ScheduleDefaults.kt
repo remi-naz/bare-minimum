@@ -1,9 +1,11 @@
 package dev.ridill.bareminimum.core.domain.calc
 
+import dev.ridill.bareminimum.core.model.DayTiming
 import dev.ridill.bareminimum.core.model.WorkDay
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlin.time.Duration.Companion.minutes
 
 /** The schedule inserted on first launch. */
 object ScheduleDefaults {
@@ -25,3 +27,11 @@ object ScheduleDefaults {
         )
     }
 }
+
+/** The hours of a working day in the default schedule. */
+val DayTiming.Companion.DEFAULT_9_TO_5: DayTiming
+    get() = DayTiming(
+        start = ScheduleDefaults.Start,
+        end = ScheduleDefaults.End,
+        breakDuration = ScheduleDefaults.BREAK_MINUTES.minutes,
+    )
