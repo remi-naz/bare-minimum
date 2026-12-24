@@ -233,6 +233,9 @@ Milestone 2 adds:
 - `KeyedViewModelStoreProvider`: gives the content its own `ViewModelStoreOwner` scoped to a key, so a reusable component (a list item, sheet or dialog) can hold its own ViewModel. Changing the key clears the old store.
 - `SnackbarController` (from `rememberSnackbarController`): shows a message without suspending the caller. The newest message replaces the one showing. A message with an action shows for Long, others for Short.
 - `AppSnackbarHost`: shows the controller's messages, styled by `SnackbarType`: `Error` (failures) in the error container colours, `Default` in the standard ones.
+- `VerticalNumberSpinnerContent`: shows a value that slides up when it rises and down when it falls, using the theme's motion. The content must show the value it is given, not the outer one.
+- `AnimatedCounter`: shows an `Int` or `Long` with each digit spinning on its own, in tabular figures, and reads it out as the whole number. `minDigits` pads with zeros. A new leading digit appears without an animation.
+- `AnimatedClockDuration`: the text of `ClockDurationText` (`05h:48m:12s`) with each digit spinning. It reads out like `ClockDurationText` and is not a live region.
 - `CollectFlowEffect`: collects a flow while the screen is started and handles its values one at a time, in order.
 - `EmptyState`: icon, message, optional action. Not built yet: Today and History show their empty messages in a list card.
 
