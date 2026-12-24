@@ -114,4 +114,26 @@ internal class SchedulesTest {
         val allOff = DayOfWeek.entries.associateWith { workDay(it, isWorking = false) }
         assertEquals(Duration.ZERO, weeklyExpected(allOff))
     }
+
+    /** T-SCHED-027 · REQ-SCHED-020 */
+    @Test
+    fun tSched027TheEffectiveDateIsTheFirstDayOfTheWeekContainingToday() {
+        val cases = listOf(
+            Triple("2026-12-10", DayOfWeek.MONDAY, "2026-12-07"),
+            Triple("2026-12-07", DayOfWeek.MONDAY, "2026-12-07"),
+            Triple("2026-12-13", DayOfWeek.MONDAY, "2026-12-07"),
+            Triple("2026-12-10", DayOfWeek.SUNDAY, "2026-12-06"),
+            Triple("2026-12-12", DayOfWeek.SATURDAY, "2026-12-12"),
+            Triple("2026-12-11", DayOfWeek.SATURDAY, "2026-12-05"),
+            Triple("2027-01-01", DayOfWeek.MONDAY, "2026-12-28"),
+        )
+
+        cases.forEach { (today, weekStart, expected) ->
+            assertEquals(
+                LocalDate.parse(expected),
+                scheduleEditEffectiveFrom(LocalDate.parse(today), weekStart),
+                "$today with week start $weekStart",
+            )
+        }
+    }
 }

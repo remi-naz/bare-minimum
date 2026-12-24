@@ -200,4 +200,18 @@ internal class TodayViewModelTest {
 
         assertFalse(viewModel().uiState.value.showScheduleHint)
     }
+
+    /** T-SCHED-053 · REQ-SCHED-040 */
+    @Test
+    fun tSched053TodayShowsTheScheduleHintOnlyWhileTheDefaultIsTheOnlyVersion() = runTest {
+        val viewModel = viewModel()
+        assertTrue(viewModel.uiState.value.showScheduleHint)
+
+        schedules.schedules.update {
+            it + WorkSchedule(id = 2, effectiveFrom = LocalDate(2026, 12, 7), days = ScheduleDefaults.days())
+        }
+        runCurrent()
+
+        assertFalse(viewModel.uiState.value.showScheduleHint)
+    }
 }

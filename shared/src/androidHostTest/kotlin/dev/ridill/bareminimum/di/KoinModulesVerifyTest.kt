@@ -1,6 +1,7 @@
 package dev.ridill.bareminimum.di
 
 import android.content.Context
+import androidx.lifecycle.SavedStateHandle
 import dev.ridill.bareminimum.feature.entry.api.EntryEditorRoute
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.module
@@ -18,7 +19,7 @@ internal class KoinModulesVerifyTest {
     @Test
     fun koinModulesVerify() {
         module { includes(sharedModule, platformModule) }.verify(
-            extraTypes = listOf(Context::class, EntryEditorRoute::class),
+            extraTypes = listOf(Context::class, EntryEditorRoute::class, SavedStateHandle::class),
         )
     }
 }

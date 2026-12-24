@@ -1,10 +1,12 @@
 package dev.ridill.bareminimum.core.domain.calc
 
-import kotlinx.datetime.DayOfWeek
+import dev.ridill.bareminimum.core.model.DayTiming
+import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 internal class ValidationTest {
 
@@ -101,23 +103,21 @@ internal class ValidationTest {
 
     @Test
     fun workDayChecks() {
-        assertEquals(emptyList(), validateWorkDay(workDay(DayOfWeek.MONDAY)))
+        val day = DayTiming.DEFAULT_9_TO_5
+        val oneHour = day.copy(end = LocalTime(10, 0), breakDuration = 60.minutes)
+
+        assertEquals(emptyList(), validateWorkDay(day, isWorking = true))
+        assertEquals(emptyList(), validateWorkDay(day.copy(breakDuration = null), isWorking = true))
         assertEquals(
             listOf(WorkDayProblem.EndNotAfterStart),
-            validateWorkDay(workDay(DayOfWeek.MONDAY, "17:00", "09:00")),
+            validateWorkDay(day.copy(start = day.end, end = day.start), isWorking = true),
         )
         assertEquals(
             listOf(WorkDayProblem.NegativeBreak),
-            validateWorkDay(workDay(DayOfWeek.MONDAY, breakMinutes = -5)),
+            validateWorkDay(day.copy(breakDuration = (-5).minutes), isWorking = true),
         )
-        assertEquals(
-            listOf(WorkDayProblem.BreakTooLong),
-            validateWorkDay(workDay(DayOfWeek.MONDAY, "09:00", "10:00", breakMinutes = 60)),
-        )
+        assertEquals(listOf(WorkDayProblem.BreakTooLong), validateWorkDay(oneHour, isWorking = true))
         // A day off keeps its times, but its break does not matter.
-        assertEquals(
-            emptyList(),
-            validateWorkDay(workDay(DayOfWeek.SUNDAY, "09:00", "10:00", breakMinutes = 60, isWorking = false)),
-        )
+        assertEquals(emptyList(), validateWorkDay(oneHour, isWorking = false))
     }
 }

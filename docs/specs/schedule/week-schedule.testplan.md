@@ -5,7 +5,7 @@ spec_version: 1.1
 area: schedule  
 area_code: SCHED  
 status: approved  
-version: 1.0  
+version: 1.2  
 coverage_target: 80  
 created: 2026-12-24  
 updated: 2026-12-24  
@@ -55,7 +55,7 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Thursday 2026-12-10 1
 
 ### Fakes used across the plan
 
-- `FakeWorkScheduleRepository` (settings feature): versions in a `MutableStateFlow`, keeping the real repository's rules (DEV-61): validates working days, stores 09:00–17:00 with a 30 minute break for a day off with invalid hours, updates or adds the version and drops later ones. It also has `saveCalls` (a count), `holdLoad` (`getScheduleOnDate` never emits), `saveGate` (a `CompletableDeferred` that a save waits on) and `nextSaveError` (the next save returns that `Result.Error`).
+- `FakeWorkScheduleRepository` (settings feature): versions in a `MutableStateFlow`, keeping the real repository's rules (DEV-61): validates working days, stores 09:00–17:00 with a 30 minute break for a day off with no hours, or with hours that would fail on a working day (VAL-SCHED-004, VAL-SCHED-005), updates or adds the version and drops later ones. It also has `saveCalls` (a count), `holdLoad` (`getScheduleOnDate` never emits), `saveGate` (a `CompletableDeferred` that a save waits on) and `nextSaveError` (the next save returns that `Result.Error`).
 - `FakeSettingsRepository`: settings in a `MutableStateFlow`; `setWeekStart` changes the week start.
 - `FakeTimeProvider`: `current` instant and a named zone; tests move time by setting `current`.
 
@@ -446,7 +446,7 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Thursday 2026-12-10 1
 - **When** each change in the data is made on its own
 - **Then** the problem map and Save are as listed; fixing the day removes it from the map and enables Save
 - **Fakes:** standard
-- **Data:** Monday end 09:00 (equal to start) → end-before-start, Save disabled; Monday end 08:59 → end-before-start; Monday end 09:01 → none; Tuesday break 480 on 8h → break-too-long; break 479 → none; Wednesday end 08:00 then turned off → none
+- **Data:** Monday end 09:00 (equal to start) → end-before-start, Save disabled; Monday end 08:59 → end-before-start; Monday break 0 and end 09:01 → none (a break must be shorter than the shift, VAL-SCHED-005); Tuesday break 480 on 8h → break-too-long; break 479 → none; Wednesday end 08:00 then turned off → none
 - **Notes:** the map is a separate `Map<DayOfWeek, Problem>` in the state, never in `DayTiming` (spec implementation notes). The inline messages, outlines and "Check hours" text are checked by hand
 
 #### T-SCHED-040 Save with an invalid working day stores nothing
@@ -539,8 +539,8 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Thursday 2026-12-10 1
 - **Covers:** REQ-SCHED-022, REQ-SCHED-036, REQ-SCHED-010, REQ-SCHED-043
 - **Level:** integration · **Priority:** must
 - **Given** an in-memory database
-- **When** a schedule is saved with Saturday off at 10:00–14:00 with no break, Sunday off at 17:00–09:00, and Monday working with a break of 0
-- **Then** reading it back gives Saturday 10:00–14:00 with a break of 0, Sunday 09:00–17:00 with a 30 minute break, and Monday with a break of 0; a second save that passes no day hours for Sunday also stores Sunday as 09:00–17:00 with a 30 minute break
+- **When** a schedule is saved with Friday off at 10:00–14:00 with a 240 minute break (as long as the shift), Saturday off at 10:00–14:00 with no break, Sunday off at 17:00–09:00, and Monday working with a break of 0
+- **Then** reading it back gives Friday 09:00–17:00 with a 30 minute break, Saturday 10:00–14:00 with a break of 0, Sunday 09:00–17:00 with a 30 minute break, and Monday with a break of 0; a second save that passes no day hours for Sunday also stores Sunday as 09:00–17:00 with a 30 minute break
 - **Fakes:** none
 - **Data:** none
 
@@ -557,12 +557,12 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Thursday 2026-12-10 1
 #### T-SCHED-050 A storage error while saving returns an error result
 - **Covers:** ERR-SCHED-002
 - **Level:** integration · **Priority:** could · optional
-- **Given** an in-memory database that is closed before the save
+- **Given** a schedule DAO whose save throws a database error ("Disk full")
 - **When** a valid schedule is saved
 - **Then** the result is `Result.Error` with the storage error and nothing throws
-- **Fakes:** none
+- **Fakes:** a hand-written DAO that throws when saving and passes every other call to the real in-memory DAO
 - **Data:** none
-- **Notes:** closing the database is the only way to force a storage error without fault injection; drop it if Room's behaviour after close differs on iOS
+- **Notes:** closing the database can't stand in for a storage error: Room then cancels the call, and a cancellation is always rethrown, never returned as an error (DEV-86, DEV-87)
 
 ### Default schedule at launch
 
@@ -781,3 +781,7 @@ None yet.
 | 0.1 | 2026-12-24 | 1.0 | First draft | T-SCHED-001 to T-SCHED-054 added |
 | 0.2 | 2026-12-24 | 1.1 | Spec v1.1: default weekend, tie rule, timeline rounding, no copying of invalid days | Added T-SCHED-055, T-SCHED-056. Changed T-SCHED-008, T-SCHED-009, T-SCHED-017, T-SCHED-044, T-SCHED-048 |
 | 1.0 | 2026-12-24 | 1.1 | Approved by the developer | |
+| 1.1 | 2026-12-24 | 1.1 | Two tests corrected: the one-minute shift has no break, and the storage error comes from a failing DAO instead of a closed database | Changed T-SCHED-039, T-SCHED-050 |
+| 1.1 | 2026-12-24 | 1.1 | Approved by the developer | |
+| 1.2 | 2026-12-24 | 1.1 | Covers a day off whose break is as long as its shift (REQ-SCHED-036); the settings fake replaces those hours too | Changed T-SCHED-048 |
+| 1.2 | 2026-12-24 | 1.1 | Approved by the developer | |
