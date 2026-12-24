@@ -9,6 +9,7 @@ import dev.ridill.bareminimum.core.database.entity.ScheduleWithDays
 import dev.ridill.bareminimum.core.database.entity.WorkDayEntity
 import dev.ridill.bareminimum.core.database.entity.WorkScheduleEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 
 /** `work_schedule` and its `work_day` rows. There are few versions, so reads load them all. */
 @Dao
@@ -17,6 +18,10 @@ abstract class WorkScheduleDao {
     @Transaction
     @Query("SELECT * FROM work_schedule ORDER BY effective_from")
     abstract fun observeAll(): Flow<List<ScheduleWithDays>>
+
+    @Transaction
+    @Query("SELECT * FROM work_schedule WHERE effective_from <= :date ORDER BY effective_from DESC LIMIT 1")
+    abstract fun observeScheduleOnDate(date: LocalDate): Flow<ScheduleWithDays?>
 
     @Query("SELECT COUNT(*) FROM work_schedule")
     abstract suspend fun count(): Int

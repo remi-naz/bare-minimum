@@ -1,7 +1,9 @@
 package dev.ridill.bareminimum.core.domain.calc
 
+import dev.ridill.bareminimum.core.common.time.orZeroSeconds
+import dev.ridill.bareminimum.core.model.DayTiming
 import dev.ridill.bareminimum.core.model.TimeEntry
-import dev.ridill.bareminimum.core.model.WorkDay
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /** A problem with an entry the user is saving. Only [Overlaps] still allows saving. */
@@ -71,11 +73,14 @@ sealed interface WorkDayProblem {
 }
 
 /** Checks one weekday. Times of a day off are kept, so they must still be in order. */
-fun validateWorkDay(day: WorkDay): List<WorkDayProblem> = buildList {
+fun validateWorkDay(
+    day: DayTiming,
+    isWorking: Boolean,
+): List<WorkDayProblem> = buildList {
     val spanMinutes = (day.end.toSecondOfDay() - day.start.toSecondOfDay()) / 60
     if (spanMinutes <= 0) add(WorkDayProblem.EndNotAfterStart)
-    if (day.breakMinutes < 0) add(WorkDayProblem.NegativeBreak)
-    if (day.isWorking && spanMinutes > 0 && day.breakMinutes >= spanMinutes) {
+    if (day.breakDuration.orZeroSeconds() < 0.minutes) add(WorkDayProblem.NegativeBreak)
+    if (isWorking && spanMinutes > 0 && day.breakDuration.orZeroSeconds().inWholeMinutes >= spanMinutes) {
         add(WorkDayProblem.BreakTooLong)
     }
 }

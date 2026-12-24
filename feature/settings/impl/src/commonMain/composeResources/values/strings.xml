@@ -16,20 +16,64 @@
     <string name="schedule_title">Work schedule</string>
     <string name="schedule_back">Back</string>
     <string name="schedule_save">Save</string>
+    <string name="schedule_expected_every_week">Expected every week</string>
+    <!-- Effective-date chip, for example "From Mon 14 Dec": short weekday, day of month, short month. -->
+    <string name="schedule_effective_from">From %1$s %2$d %3$s</string>
+    <!-- Spoken version of the chip: full weekday, day of month, full month. -->
+    <string name="schedule_effective_from_description">Changes apply from %1$s %2$d %3$s. Earlier weeks keep the hours that applied then.</string>
+    <string name="schedule_week_total_description">Expected every week, %1$s</string>
+    <!-- The weekly total when no day is a working day. -->
+    <string name="schedule_week_total_none">0h</string>
+    <string name="schedule_week_total_none_spoken">0 hours</string>
+    <plurals name="schedule_working_days">
+        <item quantity="one">%1$d working day</item>
+        <item quantity="other">%1$d working days</item>
+    </plurals>
+    <string name="schedule_working_days_group">Working days</string>
+    <string name="schedule_tap_hint">Tap a day to change its hours.</string>
+    <string name="schedule_legend_working">Working</string>
+    <string name="schedule_legend_break">Break</string>
     <string name="schedule_day_off">Day off</string>
+    <string name="schedule_check_hours">Check hours</string>
+    <!-- A timeline row for screen readers: day, start, end, expected time. -->
+    <string name="schedule_row_description">%1$s, %2$s to %3$s, %4$s</string>
+    <string name="schedule_row_description_off">%1$s, day off</string>
+    <string name="schedule_row_description_problem">%1$s, check hours</string>
+    <string name="schedule_day_expected">%1$s expected</string>
     <string name="schedule_start">Start</string>
     <string name="schedule_end">End</string>
     <string name="schedule_break">Break</string>
+    <string name="schedule_break_none">None</string>
     <string name="schedule_break_suffix">min</string>
-    <string name="schedule_total">Total per week</string>
-    <string name="schedule_copy_day">Copy %1$s to other days</string>
+    <!-- Under the break dialog's title: day, start and end, for example "Wednesday · 09:00 – 17:00". -->
+    <string name="schedule_break_subtitle">%1$s · %2$s – %3$s</string>
+    <string name="schedule_break_hours">Hours</string>
+    <string name="schedule_break_hours_unit">hr</string>
+    <string name="schedule_break_minutes">Minutes</string>
+    <!-- A value on a break wheel for screen readers. -->
+    <plurals name="schedule_break_hours_spoken">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="schedule_break_minutes_spoken">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <string name="schedule_break_work_note">You work %1$s that day.</string>
+    <string name="schedule_break_work_note_none">No break. You work %1$s.</string>
+    <string name="schedule_break_type">Type the break instead</string>
+    <string name="schedule_break_pick">Pick the break instead</string>
+    <!-- Shown on a time tile of a day off. -->
+    <string name="schedule_no_time">–</string>
+    <string name="schedule_copy_to">Copy to…</string>
     <string name="schedule_copy_title">Copy %1$s to</string>
-    <string name="schedule_copy_weekdays">Weekdays</string>
-    <string name="schedule_copy_all">All days</string>
+    <!-- Under the copy dialog's title: start, end and break, for example "09:00 – 17:00 · 30m break". -->
+    <string name="schedule_copy_summary">%1$s – %2$s · %3$s break</string>
+    <string name="schedule_copy_summary_no_break">%1$s – %2$s · No break</string>
+    <string name="schedule_copy_days_group">Days to copy to</string>
     <string name="schedule_copy_confirm">Copy</string>
-    <string name="schedule_footnote">Changes apply from today. Past days keep the hours that applied then.</string>
     <string name="schedule_error_end_before_start">End must be after start.</string>
-    <string name="schedule_error_break_too_long">Break must be shorter than the working time.</string>
+    <string name="schedule_error_break_too_long">Break must be shorter than the shift.</string>
     <string name="schedule_error_negative_break">Break can’t be negative.</string>
     <string name="schedule_time_ok">OK</string>
     <string name="schedule_time_cancel">Cancel</string>
@@ -54,4 +98,38 @@
     <string name="day_short_friday">Fri</string>
     <string name="day_short_saturday">Sat</string>
     <string name="day_short_sunday">Sun</string>
+    <!-- Two-letter weekday labels on the day toggles, so Saturday and Sunday can be told apart. -->
+    <string name="day_narrow_monday">Mo</string>
+    <string name="day_narrow_tuesday">Tu</string>
+    <string name="day_narrow_wednesday">We</string>
+    <string name="day_narrow_thursday">Th</string>
+    <string name="day_narrow_friday">Fr</string>
+    <string name="day_narrow_saturday">Sa</string>
+    <string name="day_narrow_sunday">Su</string>
+
+    <!-- Months -->
+    <string name="month_1">January</string>
+    <string name="month_2">February</string>
+    <string name="month_3">March</string>
+    <string name="month_4">April</string>
+    <string name="month_5">May</string>
+    <string name="month_6">June</string>
+    <string name="month_7">July</string>
+    <string name="month_8">August</string>
+    <string name="month_9">September</string>
+    <string name="month_10">October</string>
+    <string name="month_11">November</string>
+    <string name="month_12">December</string>
+    <string name="month_short_1">Jan</string>
+    <string name="month_short_2">Feb</string>
+    <string name="month_short_3">Mar</string>
+    <string name="month_short_4">Apr</string>
+    <string name="month_short_5">May</string>
+    <string name="month_short_6">Jun</string>
+    <string name="month_short_7">Jul</string>
+    <string name="month_short_8">Aug</string>
+    <string name="month_short_9">Sep</string>
+    <string name="month_short_10">Oct</string>
+    <string name="month_short_11">Nov</string>
+    <string name="month_short_12">Dec</string>
 </resources>
