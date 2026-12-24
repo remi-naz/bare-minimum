@@ -1,5 +1,7 @@
 # Trestle project settings. Edit any time, or run setup again.
 spec_dir: docs/specs          # where specs are saved (Trestle default)
+id_prefixes:                  # extra spec ID prefixes on top of the defaults
+  A11Y: accessibility (screen reader text, touch targets, focus)
 standards:                    # the project's rule docs, read by every Trestle agent
   - file: DEVELOPMENT_STANDARDS.md
     prefix: DEV
