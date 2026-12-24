@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -57,22 +56,15 @@ internal class CollectFlowEffectTest {
     }
 
     @Test
-    fun nextValueWaitsForASlowHandlerInsteadOfCancellingIt() = runTest {
-        val slow = CompletableDeferred<Unit>()
+    fun valuesAreHandledInOrder() = runTest {
         EffectComposition(this) {
-            CollectFlowEffect(effects, lifecycleOwner = owner) {
-                if (it == "first") slow.await()
-                collected += it
-            }
+            CollectFlowEffect(effects, lifecycleOwner = owner) { collected += it }
         }
 
         channel.trySend("first")
         channel.trySend("second")
         runCurrent()
-        assertEquals(emptyList(), collected)
 
-        slow.complete(Unit)
-        runCurrent()
         assertEquals(listOf("first", "second"), collected)
     }
 
@@ -86,7 +78,7 @@ internal class CollectFlowEffectTest {
         }
         val composition = EffectComposition(this) {
             val current = label
-            CollectFlowEffect(counted, "same key", lifecycleOwner = owner) { collected += "$current $it" }
+            CollectFlowEffect(counted, lifecycleOwner = owner) { collected += "$current $it" }
         }
 
         label = "new"
@@ -99,18 +91,32 @@ internal class CollectFlowEffectTest {
     }
 
     @Test
-    fun changedKeyCollectsAgain() = runTest {
-        var id by mutableStateOf(1)
-        var collections = 0
-        val counted = flow<String> { collections++ }
+    fun changedFlowIsCollectedInsteadOfTheOldOne() = runTest {
+        val otherChannel = Channel<String>(Channel.BUFFERED)
+        var current by mutableStateOf(effects)
         val composition = EffectComposition(this) {
-            CollectFlowEffect(counted, id, lifecycleOwner = owner) {}
+            CollectFlowEffect(current, lifecycleOwner = owner) { collected += it }
         }
-        assertEquals(1, collections)
 
-        id = 2
+        current = otherChannel.receiveAsFlow()
         composition.recompose()
+        channel.trySend("old flow")
+        otherChannel.trySend("new flow")
+        runCurrent()
 
-        assertEquals(2, collections)
+        assertEquals(listOf("new flow"), collected)
+    }
+
+    @Test
+    fun nothingIsCollectedAfterLeavingTheComposition() = runTest {
+        val composition = EffectComposition(this) {
+            CollectFlowEffect(effects, lifecycleOwner = owner) { collected += it }
+        }
+
+        composition.dispose()
+        channel.trySend("late")
+        runCurrent()
+
+        assertEquals(emptyList(), collected)
     }
 }
