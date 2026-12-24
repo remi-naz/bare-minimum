@@ -3,6 +3,7 @@ package dev.ridill.bareminimum.core.designsystem.component.animation
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -31,6 +32,10 @@ import kotlin.time.Duration.Companion.seconds
  * down. Takes any value with an order, such as an `Int` or a `Duration`. [content] must show the
  * value it is given, not [number], because the old and the new value are both on screen while they
  * move. [label] names the animation in Android Studio's animation preview.
+ *
+ * [slideSpec] moves the digits, [sizeSpec] changes the size when the new content is bigger or smaller,
+ * and [fadeSpec] fades them. They default to the theme's motion scheme, which a caller overrides to
+ * speed up or slow down one spinner, such as a counter that ticks every second.
  */
 @Composable
 fun <T : Comparable<T>> VerticalNumberSpinnerContent(
@@ -38,11 +43,11 @@ fun <T : Comparable<T>> VerticalNumberSpinnerContent(
     modifier: Modifier = Modifier,
     contentAlignment: Alignment = Alignment.TopStart,
     label: String = "VerticalNumberSpinnerContent",
+    slideSpec: FiniteAnimationSpec<IntOffset> = MaterialTheme.motionScheme.defaultSpatialSpec(),
+    sizeSpec: FiniteAnimationSpec<IntSize> = MaterialTheme.motionScheme.defaultSpatialSpec(),
+    fadeSpec: FiniteAnimationSpec<Float> = MaterialTheme.motionScheme.defaultEffectsSpec(),
     content: @Composable AnimatedVisibilityScope.(targetState: T) -> Unit,
 ) {
-    val slideSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
-    val sizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
-    val fadeSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     AnimatedContent(
         targetState = number,
         transitionSpec = {
