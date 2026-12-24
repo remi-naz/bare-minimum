@@ -26,6 +26,13 @@ data class WorkDay(
 )
 // Expected time per day, (end - start) - break if working, else ZERO, is a calc function in core:domain.
 
+data class DayTiming(               // the hours of one working day while the schedule is edited and saved
+    val start: LocalTime,
+    val end: LocalTime,
+    val breakDuration: Duration?,   // null = no break, stored as 0 minutes
+)
+// expectedDuration, (end - start) - break and never below zero, is a calc extension in core:domain.
+
 data class WorkSchedule(
     val id: Long,
     val effectiveFrom: LocalDate,   // applies from this date until the next version
@@ -100,7 +107,7 @@ Primary key: (`schedule_id`, `day_of_week`). Every schedule has exactly 7 rows.
 
 On first launch, insert one schedule with `effective_from` = 2000-01-01 (`ScheduleDefaults.EffectiveFrom`) and the default days from the spec (`ScheduleDefaults.days()`). `initKoin()` runs `InitializeAppDataUseCase` in the background, which does this when the table is empty and then purges soft-deleted entries. Until it finishes, no version applies and expected time is zero.
 
-**Editing the schedule:** the new version takes effect from the first day of the week containing today (`scheduleEditEffectiveFrom(today, weekStart)`). If a version with that `effective_from` exists, update it, otherwise insert one. Versions with a later `effective_from` (earlier saves this week) are deleted in the same transaction, since the new version replaces them. Versions from earlier weeks are never changed, so their expected hours stay correct.
+**Editing the schedule:** the new version takes effect from the first day of the week containing today (`scheduleEditEffectiveFrom(today, weekStart)`). If a version with that `effective_from` exists, update it, otherwise insert one. Versions with a later `effective_from` (earlier saves this week) are deleted in the same transaction, since the new version replaces them. Versions from earlier weeks are never changed, so their expected hours stay correct. Days off are stored with their hours, so a day turned on later gets them back. A day off with no hours, or with hours that would fail on a working day, is stored as 09:00 to 17:00 with a 30 minute break.
 
 ### Preferences (DataStore)
 
@@ -126,6 +133,7 @@ Read and written by `SettingsDataSource` in `core:datastore`. Missing or invalid
 `WorkScheduleDao`:
 
 - `observeAll(): Flow<List<ScheduleWithDays>>` ordered by `effective_from` (few rows, load all and resolve in memory)
+- `observeScheduleOnDate(date): Flow<ScheduleWithDays?>`: the version in force on that date
 - `saveVersion(effectiveFrom, days)`: deletes versions effective after that date, then updates the version with that date or inserts one, in a transaction
 - `insertIfEmpty(effectiveFrom, days)`: seeds the default schedule
 
@@ -134,7 +142,7 @@ Read and written by `SettingsDataSource` in `core:datastore`. Missing or invalid
 Interfaces in `core:domain` (`repository` package), Room and DataStore implementations in `core:data`. Reads are `Flow`s of domain models, writes are `suspend`.
 
 - `TimeEntryRepository`: `observeRunning`, `observeEntriesBetween(from, toInclusive)`, `observeEntry(id)`, `observeEarliestDate`, `clockIn(start, zone, note)`, `clockOut(end)`, `updateRunningNote(note)` (the Today note field; does not set `editedAt`), `addManual(start, end, zone, note, now)`, `update(entry, now)` (sets `editedAt`), `delete(id, now)` (soft), `restore(id)` (Undo), `purgeDeleted()`. Writes run `validateEntry` and throw `InvalidEntryException` with the blocking problems; overlap warnings are for the editor to show. A write that would leave two running entries throws `EntryAlreadyRunningException`. `local_date` is derived from the start in the entry's zone on every write.
-- `WorkScheduleRepository`: `observeSchedules`, `saveSchedule(days, today)` (all 7 days, each passing `validateWorkDay`, else `InvalidScheduleException`), `ensureDefaultSchedule()`.
+- `WorkScheduleRepository`: `getScheduleOnDate(date)` (the version in force, or null), `observeSchedules`, `saveSchedule(workingDays, timings, effectiveFrom)`, `ensureDefaultSchedule()`. Both writes return `Result<Unit, ScheduleError>` (DEV-86). `saveSchedule` returns `ScheduleError.InvalidSchedule(problems)` and stores nothing when a working day has no hours or fails `validateWorkDay`; a database failure is `ScheduleError.Storage`.
 - `SettingsRepository`: `observeSettings`, `setWeekStart`, `setClockInReminder(minutes?)`, `setClockOutReminder(minutes?)`.
 - `InitializeAppDataUseCase` (`usecase` package): seeds the default schedule and purges soft-deleted entries on launch.
 

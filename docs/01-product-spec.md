@@ -35,7 +35,7 @@ It borrows the familiar timer-and-timesheet mechanics of tracker apps, but stays
 - Default on first launch: Monday to Friday, 09:00 to 17:00, 30 min break. Saturday and Sunday off.
 - Changing the schedule applies from the first day of the current week onward (per the week start setting), so this week's expected total matches the new schedule. Earlier weeks keep the schedule that was in force at the time (see versioned schedules in the data model). Decided 2026-12-12: applying from today gave a confusing mixed total after a mid-week edit.
 - The user chooses the first day of the week (Monday by default).
-- The first working day of the week (when its hours are valid) can be copied to other chosen days in one step (working or not, times, break), so days that share hours are set once.
+- Any working day with valid hours can be copied to other chosen days in one step (times and break; the chosen days become working days), so days that share hours are set once. Changed 2026-12-16 with the schedule redesign: before, only the first working day of the week could be copied.
 
 ### F2. Clock in and clock out
 

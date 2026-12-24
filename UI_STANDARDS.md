@@ -56,7 +56,7 @@ The rules for writing Compose UI in BareMinimum: the theme and its tokens, the s
 
 **UI-06** Padding, gaps, `Arrangement.spacedBy(...)` and `Spacer` sizes (how to choose between them: UI-25) must come from `MaterialTheme.spacing`: the named aliases first (`screenPadding`, `screenVerticalPadding`, `sectionGap`), otherwise the step that fits the table above. Never write a `dp` literal for spacing in feature code or shared components. Pick the nearest step rather than an off-grid value; a new step is added to `Spacing` only with the developer's approval (UI-03).
 
-**UI-07** Any other size a screen needs (a content width, a component height, a chart height, a stroke, a touch target) must be a named property, never a literal inside the layout code: a `private val` at the top of the file (`private val MaxContentWidth = 600.dp`), an `internal val` in the feature's `ui/` package when several files of the module use it, or a design system value when several features use it (UI-04). Name it by what it is, in `PascalCase` like the existing `MaxContentWidth`, with a short comment when the number is not obvious. `0.dp` and `Dp.Hairline` may be written directly.
+**UI-07** Any other size a screen needs (a content width, a component height, a chart height, a stroke, a touch target) must be a named property, never a literal inside the layout code: a `private val` (`private val MaxContentWidth = 600.dp`) placed below the composable that uses it or, when several composables in the file use it, below the screen composable (never gathered together at the very top of the file), an `internal val` in the feature's `ui/` package when several files of the module use it, or a design system value when several features use it (UI-04). Name it by what it is, in `PascalCase` like the existing `MaxContentWidth`, with a short comment when the number is not obvious. `0.dp` and `Dp.Hairline` may be written directly.
 
 **UI-25** Space between the children of a `Row` or `Column` (and `LazyRow` / `LazyColumn` items) comes from the parent, not from padding on the children. When every gap is the same, use `Arrangement.spacedBy(MaterialTheme.spacing.xxx)` (`verticalArrangement` or `horizontalArrangement`). When the gaps differ, use `Spacer(Modifier.height(...))` or `Spacer(Modifier.width(...))` between the children. Never put top, bottom, start or end padding on a child (`Modifier.padding(top = ...)`) to push it away from its sibling. `Modifier.padding` is for space inside an element or between a container and its edge (screen padding, card content padding). Values come from `MaterialTheme.spacing` (UI-06).
 
@@ -177,13 +177,13 @@ The rules added on 2026-12-17 (UI-06 to UI-14, UI-16, UI-17, UI-25) were written
 
 - Screens and shared components still write spacing as `dp` literals (mostly 4, 8, 12, 16 and 20 dp, a few 2 and 6 dp) instead of `MaterialTheme.spacing` (UI-06, UI-07).
 - Today, Settings and Timesheet put 16 dp above (and, except Timesheet, below) their content instead of `screenVerticalPadding` (8 dp), which Schedule and the entry editor already use (UI-06).
-- No screen has an `XxxScreenContent` or an `XxxScreenContentPreview` yet (UI-26, UI-18). `ScheduleContent` and `EntryEditorContent` are the closest and still need the new name and parameters.
-- Today, Timesheet, Settings, Schedule and the entry editor still have a stateless `XxxScreen` between the route composable and the body (UI-27). It holds the `Scaffold`, top app bar and dialogs where the screen has them (UI-26).
-- The route composables of those five screens still get their ViewModel through a default parameter (`= koinViewModel()`) instead of from the navigation entry (UI-27).
+- Only Schedule has an `XxxScreenContent` and an `XxxScreenContentPreview` (UI-26, UI-18). `EntryEditorContent` is the closest of the others and still needs the new name and parameters.
+- Today, Timesheet, Settings and the entry editor still have a stateless `XxxScreen` between the route composable and the body (UI-27). It holds the `Scaffold`, top app bar and dialogs where the screen has them (UI-26).
+- The route composables of those four screens still get their ViewModel through a default parameter (`= koinViewModel()`) instead of from the navigation entry (UI-27).
 - Calendar, a placeholder with no ViewModel, has only a `CalendarScreen` that its navigation entry calls (UI-27).
 - `DeletedEntryUndo`, which the shell calls and which has no navigation entry, calls `koinViewModel()` itself (UI-11, DEV-22).
-- State classes and parameters are still named `XxxUiState` and `uiState` (ARCH-60, ARCH-62).
-- Several private sections take the whole `uiState`, `onEvent` or both: `ClockCard` (Today), `DayRow` and `CopyDaysDialog` (Schedule), `WorkedRow` (entry editor), `PeriodSwitcher`, `SummaryCard` and `DayCard` (Timesheet), and `ScheduleRow` (Settings) (UI-16).
-- The Schedule and entry editor top app bars have no scroll behaviour (UI-17).
+- State classes and parameters, except Schedule's, are still named `XxxUiState` and `uiState` (ARCH-60, ARCH-62).
+- Several private sections take the whole `uiState`, `onEvent` or both: `ClockCard` (Today), `WorkedRow` (entry editor), `PeriodSwitcher`, `SummaryCard` and `DayCard` (Timesheet), and `ScheduleRow` (Settings) (UI-16).
+- The entry editor top app bar has no scroll behaviour (UI-17).
 - Some private composables have no `modifier` parameter (UI-08).
-- Some children push their siblings away with directional padding instead of `Arrangement.spacedBy` or a `Spacer`: the title and second section header in `SettingsScreen.kt`, the time fields and problem messages in `DayRow` (`ScheduleScreen.kt`), and the title item in `TimesheetScreen.kt` (UI-25).
+- Some children push their siblings away with directional padding instead of `Arrangement.spacedBy` or a `Spacer`: the title and second section header in `SettingsScreen.kt`, and the title item in `TimesheetScreen.kt` (UI-25).

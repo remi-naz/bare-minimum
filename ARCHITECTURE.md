@@ -77,8 +77,8 @@ BareMinimum/
 ├── shared/                    App(), MainViewController (iOS), "Shared" framework, Koin start, Navigation 3 shell
 ├── core/
 │   ├── common/                DispatcherProvider, time/ (TimeProvider, ticker), flow/ (toStateFlow, toSharedFlow, combineTuple), savedstate/ (savedStateFlow), result/ (Result, RootError), di/
-│   ├── model/                 Plain domain data classes: TimeEntry, EntrySource, WorkDay, WorkSchedule, DaySummary, PeriodSummary, UserSettings
-│   ├── domain/                calc/ (pure rules), repository/ (interfaces and their exceptions), usecase/, di/
+│   ├── model/                 Plain domain data classes: TimeEntry, EntrySource, WorkDay, DayTiming, WorkSchedule, DaySummary, PeriodSummary, UserSettings
+│   ├── domain/                calc/ (pure rules), repository/ (interfaces and their errors), usecase/, di/
 │   ├── data/                  repository/ (Offline* implementations), mapper/ (entity <-> model), di/
 │   ├── database/              Room: BareMinimumDatabase, entity/, dao/, platform databaseBuilder(), di/, schemas/ (exported JSON)
 │   ├── datastore/             PreferencesDataStore (file name, factory), SettingsDataSource, platform createPreferencesDataStore(), di/
@@ -134,7 +134,7 @@ Composable screen  --Intent--> ViewModel  --suspend call-->  Repository (core:do
        '---- StateFlow<XxxState> --'<----------- Flow<Model> ---- Room DAO / SettingsDataSource
 ```
 
-Repository interfaces are in `core:domain` `repository`: `TimeEntryRepository`, `WorkScheduleRepository`, `SettingsRepository`. Implementations are in `core:data` `repository`: `OfflineTimeEntryRepository`, `OfflineWorkScheduleRepository`, `OfflineSettingsRepository`. Mappers are internal extension functions in `core:data` `mapper` (`TimeEntryEntity.toModel()`, `TimeEntry.toEntity()`, `ScheduleWithDays.toModel()`, `WorkDay.toEntity()`). Errors are typed exceptions declared next to the interface that throws them: `EntryAlreadyRunningException`, `InvalidEntryException(problems)`, `InvalidScheduleException(problems)`. The `Result` type in `core:common` replaces them (DEV-86), but no repository returns it yet.
+Repository interfaces are in `core:domain` `repository`: `TimeEntryRepository`, `WorkScheduleRepository`, `SettingsRepository`. Implementations are in `core:data` `repository`: `OfflineTimeEntryRepository`, `OfflineWorkScheduleRepository`, `OfflineSettingsRepository`. Mappers are internal extension functions in `core:data` `mapper` (`TimeEntryEntity.toModel()`, `TimeEntry.toEntity()`, `ScheduleWithDays.toModel()`, `WorkDay.toEntity()`). Errors are typed exceptions declared next to the interface that throws them: `EntryAlreadyRunningException`, `InvalidEntryException(problems)`. The `Result` type in `core:common` replaces them (DEV-86). So far only `WorkScheduleRepository` returns it, with `ScheduleError` (`InvalidSchedule(problems)`, `Storage`).
 
 **ARCH-20** A repository must be an interface named `XxxRepository` in `core:domain` `repository`, with one implementation named `OfflineXxxRepository` in `core:data` `repository`, bound in `dataModule` (ARCH-31).
 
@@ -142,7 +142,7 @@ Repository interfaces are in `core:domain` `repository`: `TimeEntryRepository`, 
 
 **ARCH-22** Repositories must map entities to `core:model` types with the internal `toModel()` / `toEntity()` functions in `core:data` `mapper`. Entities and DataStore `Preferences` never leave `core:data` (ARCH-11).
 
-**ARCH-23** Repositories must reject invalid writes even though the UI validates first: entries run `validateEntry` and throw `InvalidEntryException` with the blocking problems; schedules run `validateWorkDay` for all 7 days and throw `InvalidScheduleException`; settings reject negative reminder delays with `require`. New failure cases get a typed exception next to the repository interface, never a bare `Exception`.
+**ARCH-23** Repositories must reject invalid writes even though the UI validates first: entries run `validateEntry` and throw `InvalidEntryException` with the blocking problems; schedules run `validateWorkDay` for every working day and return `Result.Error` with `ScheduleError.InvalidSchedule`, and a day off whose hours would fail on a working day is stored with the default hours instead; settings reject negative reminder delays with `require`. New failure cases get a `RootError` type next to the repository interface (DEV-86), never a bare `Exception`.
 
 **ARCH-24** A write that must check and change data together must be one `@Transaction suspend fun` on the DAO (`insertKeepingOneRunning`, `updateKeepingOneRunning`, `stopRunning`, `restoreKeepingOneRunning`, `saveVersion`, `insertIfEmpty`), written with a body in the DAO interface (ARCH-87). Never split such a check across repository calls.
 
@@ -355,11 +355,11 @@ Reuse these; never write a second version:
 | Dispatchers | `DispatcherProvider` (`main`, `io`, `default`) | `core:common` `DispatcherProvider.kt` |
 | ViewModel `state` | `Flow.toStateFlow(scope, initial)` | `core:common` `flow/FlowSharing.kt` |
 | A shared intermediate flow | `Flow.toSharedFlow(scope)` | `core:common` `flow/FlowSharing.kt` |
-| Combining 6 to 8 flows with a typed result | `combineTuple(...)` returning `Tuple6` to `Tuple8` (`combine` is typed up to 5 flows; internal until a feature module needs it) | `core:common` `flow/CombineTuple.kt` |
+| Combining 2 to 9 flows with a typed result | `combineTuple(...)` returning `Pair`, `Triple` or `Tuple4` to `Tuple9` (`combine` is typed up to 5 flows, but its transform is a lambda) | `core:common` `flow/CombineTuple.kt` |
 | The outcome of a repository method that can fail | `Result.Success`, `Result.Error`, with a `RootError` type (DEV-86) | `core:common` `result/Result.kt` |
 | Entry length, day of an entry, long-running check | `duration`, `effectiveEnd`, `attributedDate`, `localDateOf`, `isRunningTooLong` | `core:domain` `calc/TimeEntries.kt` |
 | Worked time with overlap merged | `workedTime` | `calc/WorkedTime.kt` |
-| Expected time and schedule versions | `expected`, `scheduleOn`, `expectedOn`, `scheduleEditEffectiveFrom`, `weeklyExpected` | `calc/Schedules.kt` |
+| Expected time and schedule versions | `expected`, `expectedDuration`, `scheduleOn`, `expectedOn`, `scheduleEditEffectiveFrom`, `weeklyExpected` | `calc/Schedules.kt` |
 | Day and period totals | `summarizeDay`, `summarizePeriod` | `calc/Summaries.kt` |
 | Week, month and weekday order | `weekContaining`, `monthContaining`, `daysOfWeekFrom` | `calc/Periods.kt` |
 | Validation | `validateEntry`, `canSave`, `validateWorkDay` | `calc/Validation.kt` |
@@ -381,13 +381,13 @@ Reuse these; never write a second version:
 These are true on `main` today and are called out so nobody builds on them by accident. Fixing them is follow-up work for the developer to schedule.
 
 - `TodayViewModel.clockOut()`, its delayed note save, and `SettingsViewModel`'s `SetWeekStart` write do not catch exceptions. A storage failure there crashes the app, against ARCH-65 and "Errors and validation" in [docs/02-architecture.md](docs/02-architecture.md).
-- Existing ViewModels (Today, Timesheet, Settings, Schedule, Entry editor, Entry undo) do not take a `SavedStateHandle` yet and lose drafts and selections on process death, against ARCH-69.
-- These files assign `MutableStateFlow.value` directly instead of using `update { }`, against DEV-85: `TodayViewModel`, `EntryEditorViewModel`, `ScheduleViewModel`, and the tests `FlowSharingTest`, `EntryEditorViewModelTest`, `ScheduleViewModelTest` and `SettingsViewModelTest`.
-- The methods of `TimeEntryRepository`, `WorkScheduleRepository` and `SettingsRepository` still throw or let storage errors through instead of returning `Result`, against DEV-86.
+- Existing ViewModels except Schedule (Today, Timesheet, Settings, Entry editor, Entry undo) do not take a `SavedStateHandle` yet and lose drafts and selections on process death, against ARCH-69.
+- These files assign `MutableStateFlow.value` directly instead of using `update { }`, against DEV-85: `TodayViewModel`, `EntryEditorViewModel`, and the tests `FlowSharingTest`, `EntryEditorViewModelTest` and `SettingsViewModelTest`.
+- The methods of `TimeEntryRepository` and `SettingsRepository` still throw or let storage errors through instead of returning `Result`, against DEV-86.
 - The one-running-entry rule has no database constraint (ARCH-25).
 - `initKoin` ignores launch housekeeping failures with `runCatching` and records nothing (ARCH-58, ARCH-94).
 - Test fakes are copied into each feature's `commonTest` (ARCH-101 has the same pattern for formatters).
 - There is no CI for builds or tests; the only workflow deploys the privacy page.
 - `TimeEntryDao` and `WorkScheduleDao` in `core:database` are `abstract class`es with `@Transaction open suspend fun` transactions, against ARCH-87. Converting them changes no schema or stored data.
-- Every ViewModel, screen, preview and test still uses `onEvent` and `XxxEvent`, with members named after the action (`ClockIn`, `SetStart`, `Save`) instead of the interaction. Renaming them to `onIntent` / `XxxIntent` with interaction names is pending (ARCH-102). [docs/02-architecture.md](docs/02-architecture.md) and [docs/04-screens.md](docs/04-screens.md) describe the code as it is until then.
-- Every state class is still named `XxxUiState`, in `XxxUiState.kt`, and every ViewModel, screen, preview and test still uses `uiState`. Renaming them to `XxxState`, `XxxState.kt` and `state` is pending (ARCH-60, ARCH-62). The same two documents keep the old class names until then.
+- Every ViewModel, screen, preview and test except Schedule's still uses `onEvent` and `XxxEvent`, with members named after the action (`ClockIn`, `SetStart`, `Save`) instead of the interaction. Renaming them to `onIntent` / `XxxIntent` with interaction names is pending (ARCH-102). [docs/02-architecture.md](docs/02-architecture.md) and [docs/04-screens.md](docs/04-screens.md) describe the code as it is until then.
+- Every state class except `ScheduleState` is still named `XxxUiState`, in `XxxUiState.kt`, and every other ViewModel, screen, preview and test still uses `uiState`. Renaming them to `XxxState`, `XxxState.kt` and `state` is pending (ARCH-60, ARCH-62). The same two documents keep the old class names until then.

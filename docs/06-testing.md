@@ -189,7 +189,9 @@ class MyRepositoryTest {
 
 `build(Dispatchers.IO)` is the shared builder extension from `core:database`, the same one the app uses, so tests run with the bundled SQLite driver.
 
-Cover for each repository method: the happy path, each typed rejection (`InvalidEntryException`, `EntryAlreadyRunningException`, `InvalidScheduleException`), and that flows emit the change.
+Cover for each repository method: the happy path, each typed rejection (`InvalidEntryException`, `EntryAlreadyRunningException`, `Result.Error` with each `ScheduleError`), and that flows emit the change.
+
+To test a storage error, wrap the real DAO in one whose write throws `SQLiteException`, as `OfflineWorkScheduleRepositoryTest` does. Closing the database does not work: Room then cancels the call, and a cancellation is rethrown, not returned as an error (DEV-86, DEV-87).
 
 ### DataStore settings
 
