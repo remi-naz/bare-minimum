@@ -4,7 +4,7 @@ type: feature-flow
 area: schedule  
 area_code: SCHED  
 status: approved  
-version: 1.0  
+version: 1.1  
 owner: Remijius  
 related: []  
 created: 2026-12-24  
@@ -63,15 +63,16 @@ The user sets the hours they are expected to work on each weekday, once, so Toda
 
 ### Loading
 
-- **REQ-SCHED-001** On open, the draft starts from the saved schedule, the version in force today, including the stored day hours of its days off.
-- **REQ-SCHED-002** When no version is stored, the draft starts from the default schedule: Monday to Friday working, 09:00 to 17:00 with a 30 minute break, Saturday and Sunday off.
+- **REQ-SCHED-001** On open, the draft starts from the saved schedule, the version in force today, including the stored day hours of its days off. When the saved schedule is the default version effective 2000-01-01 (REQ-SCHED-039), its days off load with no day hours, because their stored times are only placeholders.
+- **REQ-SCHED-002** When no version is stored, the draft starts from the default schedule: Monday to Friday working, 09:00 to 17:00 with a 30 minute break, Saturday and Sunday off with no day hours.
 - **REQ-SCHED-003** A change to the stored schedule while the screen is open does not replace the draft.
 
 ### Working days
 
 - **REQ-SCHED-004** Tapping a weekday's toggle in the week card turns it into a working day or a day off in the draft, without opening the day sheet.
 - **REQ-SCHED-005** A day turned off and back on in the same draft keeps the day hours it had.
-- **REQ-SCHED-006** A day turned on that has no day hours in the draft (neither stored nor set in this visit) gets the day hours shared by the most working days in the draft. With no working day in the draft, it gets 09:00 to 17:00 with a 30 minute break.
+- **REQ-SCHED-006** A day turned on that has no day hours in the draft (neither stored nor set in this visit) gets the day hours shared by the most working days in the draft. When two or more sets of day hours are shared by the same, highest number of working days, it gets the day hours of the first of those days in week order, starting from the week start setting. With no working day in the draft, it gets 09:00 to 17:00 with a 30 minute break.
+  Example: with week start Monday, Monday and Tuesday at 08:00 to 12:00 and Thursday and Friday at 09:00 to 17:00, a day turned on gets 08:00 to 12:00.
 
 ### Day order
 
@@ -88,6 +89,7 @@ The user sets the hours they are expected to work on each weekday, once, so Toda
 ### Copy to
 
 - **REQ-SCHED-011** The day sheet of a working day shows a "Copy to…" button that opens the copy dialog for that day.
+- **REQ-SCHED-042** The "Copy to…" button is disabled while the day fails VAL-SCHED-004 or VAL-SCHED-005, so invalid day hours are never copied.
 - **REQ-SCHED-012** The copy dialog lists the other six weekdays as toggles, with none picked when it opens.
 - **REQ-SCHED-013** Copy copies the source day's start, end and break to every picked day in the draft, and makes each picked day a working day.
 - **REQ-SCHED-014** After Copy, the copy dialog and the day sheet both close.
@@ -108,6 +110,7 @@ The user sets the hours they are expected to work on each weekday, once, so Toda
 - **REQ-SCHED-021** A save updates the version with the effective date, or adds one, and removes every version that starts after it. Versions that start before it are never changed.
 - **REQ-SCHED-022** Save stores the day hours of days off too, so a day turned on later gets them back.
 - **REQ-SCHED-036** A day off whose day hours fail VAL-SCHED-004 or VAL-SCHED-005 does not block Save. Its day hours are stored as 09:00 to 17:00 with a 30 minute break.
+- **REQ-SCHED-043** A day off with no day hours in the draft (REQ-SCHED-002) is stored with 09:00 to 17:00 and a 30 minute break.
 - **REQ-SCHED-023** After a successful save the screen closes.
 - **REQ-SCHED-024** A second tap on Save while a save is running starts no second save.
 
@@ -222,7 +225,7 @@ flowchart TD
 - **UI-SCHED-008** A working day's row shows its short name, a bar from start to end on the shared scale with a break mark when it has a break, and its expected hours ("7h 30m").
 - **UI-SCHED-026** A working day whose hours fail VAL-SCHED-004 or VAL-SCHED-005 shows an error outline in place of the bar, and "Check hours" in the error colour in place of its hours. Its row can still be tapped.
 - **UI-SCHED-009** A day off's row shows a dashed outline in place of the bar, and "Day off". It cannot be tapped.
-- **UI-SCHED-010** The scale always covers 06 to 22. It widens to whole hours so every working day's start and end fit, rounded so the five labels fall on whole hours, and never ends after 24.
+- **UI-SCHED-010** The scale always covers 06 to 22. It widens to whole hours so the start and end of every working day that passes VAL-SCHED-004 and VAL-SCHED-005 fit; days off and failing days are ignored. An end that is not on the hour rounds up (22:30 counts as 23). The span is then rounded up so the five labels fall on whole hours, the added hours going at the end, and the scale moves earlier when it would end after 24. Examples: a day 05:00 to 17:00 gives 04 to 24; a day 07:00 to 22:30 gives 04 to 24.
 - **UI-SCHED-011** While a day's sheet is open, its row is highlighted and its bar has a ring.
 - **UI-SCHED-012** "Tap a day to change its hours." shows under the timeline card.
 
@@ -334,3 +337,4 @@ None yet.
 |---|---|---|---|
 | 0.1 | 2026-12-24 | First draft, from the code on `feature/schedule-week-view` | |
 | 1.0 | 2026-12-24 | Approved by the developer | REQ-SCHED-001 to 041, STATE-SCHED-001 to 015, VAL-SCHED-001 to 006, ERR-SCHED-001 to 003, UI-SCHED-001 to 020 and 026, A11Y-SCHED-001 to 007 |
+| 1.1 | 2026-12-24 | Approved by the developer. Gaps found while designing the test plan: default weekend without day hours, tie rule, timeline rounding, no copying of invalid days | Added REQ-SCHED-042, REQ-SCHED-043. Changed REQ-SCHED-001, REQ-SCHED-002, REQ-SCHED-006, UI-SCHED-010 |
