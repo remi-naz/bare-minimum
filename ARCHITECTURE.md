@@ -76,7 +76,7 @@ BareMinimum/
 ├── build-logic/convention/    Gradle convention plugins (included build)
 ├── shared/                    App(), MainViewController (iOS), "Shared" framework, Koin start, Navigation 3 shell
 ├── core/
-│   ├── common/                DispatcherProvider, time/ (TimeProvider, ticker), flow/ (toStateFlow, toSharedFlow, combineTuple), savedstate/ (savedStateFlow), di/
+│   ├── common/                DispatcherProvider, time/ (TimeProvider, ticker), flow/ (toStateFlow, toSharedFlow, combineTuple), savedstate/ (savedStateFlow), result/ (Result, RootError), di/
 │   ├── model/                 Plain domain data classes: TimeEntry, EntrySource, WorkDay, WorkSchedule, DaySummary, PeriodSummary, UserSettings
 │   ├── domain/                calc/ (pure rules), repository/ (interfaces and their exceptions), usecase/, di/
 │   ├── data/                  repository/ (Offline* implementations), mapper/ (entity <-> model), di/
@@ -134,7 +134,7 @@ Composable screen  --Intent--> ViewModel  --suspend call-->  Repository (core:do
        '---- StateFlow<XxxState> --'<----------- Flow<Model> ---- Room DAO / SettingsDataSource
 ```
 
-Repository interfaces are in `core:domain` `repository`: `TimeEntryRepository`, `WorkScheduleRepository`, `SettingsRepository`. Implementations are in `core:data` `repository`: `OfflineTimeEntryRepository`, `OfflineWorkScheduleRepository`, `OfflineSettingsRepository`. Mappers are internal extension functions in `core:data` `mapper` (`TimeEntryEntity.toModel()`, `TimeEntry.toEntity()`, `ScheduleWithDays.toModel()`, `WorkDay.toEntity()`). Errors are typed exceptions declared next to the interface that throws them: `EntryAlreadyRunningException`, `InvalidEntryException(problems)`, `InvalidScheduleException(problems)`. There is no `Result` wrapper type.
+Repository interfaces are in `core:domain` `repository`: `TimeEntryRepository`, `WorkScheduleRepository`, `SettingsRepository`. Implementations are in `core:data` `repository`: `OfflineTimeEntryRepository`, `OfflineWorkScheduleRepository`, `OfflineSettingsRepository`. Mappers are internal extension functions in `core:data` `mapper` (`TimeEntryEntity.toModel()`, `TimeEntry.toEntity()`, `ScheduleWithDays.toModel()`, `WorkDay.toEntity()`). Errors are typed exceptions declared next to the interface that throws them: `EntryAlreadyRunningException`, `InvalidEntryException(problems)`, `InvalidScheduleException(problems)`. The `Result` type in `core:common` replaces them (DEV-86), but no repository returns it yet.
 
 **ARCH-20** A repository must be an interface named `XxxRepository` in `core:domain` `repository`, with one implementation named `OfflineXxxRepository` in `core:data` `repository`, bound in `dataModule` (ARCH-31).
 
@@ -356,6 +356,7 @@ Reuse these; never write a second version:
 | ViewModel `state` | `Flow.toStateFlow(scope, initial)` | `core:common` `flow/FlowSharing.kt` |
 | A shared intermediate flow | `Flow.toSharedFlow(scope)` | `core:common` `flow/FlowSharing.kt` |
 | Combining 6 to 8 flows with a typed result | `combineTuple(...)` returning `Tuple6` to `Tuple8` (`combine` is typed up to 5 flows; internal until a feature module needs it) | `core:common` `flow/CombineTuple.kt` |
+| The outcome of a repository method that can fail | `Result.Success`, `Result.Error`, with a `RootError` type (DEV-86) | `core:common` `result/Result.kt` |
 | Entry length, day of an entry, long-running check | `duration`, `effectiveEnd`, `attributedDate`, `localDateOf`, `isRunningTooLong` | `core:domain` `calc/TimeEntries.kt` |
 | Worked time with overlap merged | `workedTime` | `calc/WorkedTime.kt` |
 | Expected time and schedule versions | `expected`, `scheduleOn`, `expectedOn`, `scheduleEditEffectiveFrom`, `weeklyExpected` | `calc/Schedules.kt` |
@@ -382,6 +383,7 @@ These are true on `main` today and are called out so nobody builds on them by ac
 - `TodayViewModel.clockOut()`, its delayed note save, and `SettingsViewModel`'s `SetWeekStart` write do not catch exceptions. A storage failure there crashes the app, against ARCH-65 and "Errors and validation" in [docs/02-architecture.md](docs/02-architecture.md).
 - Existing ViewModels (Today, Timesheet, Settings, Schedule, Entry editor, Entry undo) do not take a `SavedStateHandle` yet and lose drafts and selections on process death, against ARCH-69.
 - These files assign `MutableStateFlow.value` directly instead of using `update { }`, against DEV-85: `TodayViewModel`, `EntryEditorViewModel`, `ScheduleViewModel`, and the tests `FlowSharingTest`, `EntryEditorViewModelTest`, `ScheduleViewModelTest` and `SettingsViewModelTest`.
+- The methods of `TimeEntryRepository`, `WorkScheduleRepository` and `SettingsRepository` still throw or let storage errors through instead of returning `Result`, against DEV-86.
 - The one-running-entry rule has no database constraint (ARCH-25).
 - `initKoin` ignores launch housekeeping failures with `runCatching` and records nothing (ARCH-58, ARCH-94).
 - Test fakes are copied into each feature's `commonTest` (ARCH-101 has the same pattern for formatters).
