@@ -19,6 +19,7 @@ There is no mocking library, no Turbine, no Robolectric, no UI or screenshot tes
 | Pure rules in `core:domain` `calc` | `core/domain/src/commonTest` | `WorkedTimeTest`, `SchedulesTest`, helpers in `TestData.kt` |
 | Flow helpers, `SystemTimeProvider` | `core/common/src/commonTest` | `FlowSharingTest` |
 | `savedStateFlow` restore and save | `core/common/src/iosTest` | `SavedStateFlowRestoreTest` (`SavedStateFlowTest` in `commonTest` covers the cases that encode nothing) |
+| Effect composables | `core/designsystem/src/iosTest` | `CollectFlowEffectTest`, run without a UI through `EffectComposition` (the Compose runtime does not run in Android host tests) |
 | DataStore | `core/datastore/src/commonTest` | `SettingsDataSourceTest` (real DataStore on a temp file) |
 | Repositories against Room | `core/data/src/iosTest` | `RoomRepositoriesTest` (in-memory database) |
 | ViewModels | `feature/<name>/impl/src/commonTest`, in the same package as the ViewModel; tests that restore a `savedStateFlow` value go in `feature/<name>/impl/src/iosTest` | `TodayViewModelTest`, `EntryEditorViewModelTest` |
