@@ -35,4 +35,16 @@ internal class AnimatedCounterTest {
         assertEquals(3, 100L.placeCount())
         assertEquals(10, 2_147_483_648L.placeCount())
     }
+
+
+    @Test
+    fun shortNumbersArePaddedUpToTheMinimum() {
+        assertEquals(2, displayedPlaces(5L, minDigits = 2))
+        assertEquals(2, displayedPlaces(0L, minDigits = 2))
+    }
+
+    @Test
+    fun longNumbersKeepEveryDigit() {
+        assertEquals(3, displayedPlaces(105L, minDigits = 2))
+    }
 }

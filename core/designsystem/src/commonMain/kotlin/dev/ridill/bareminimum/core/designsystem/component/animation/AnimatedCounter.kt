@@ -27,6 +27,9 @@ import kotlin.time.Duration.Companion.seconds
  * Shows [count] with each digit spinning on its own, so only the digits that change move: 41 to 42
  * moves the ones digit, 49 to 50 moves both. Digits slide up while the count rises and down while it
  * falls, as in [VerticalNumberSpinnerContent]. Read out as the whole number.
+ *
+ * [minDigits] pads with leading zeros (`05` for 5 with 2), so a ticking value keeps its width; a
+ * longer number still shows every digit. A negative count shows a minus sign and is not padded.
  */
 @Composable
 fun AnimatedCounter(
@@ -34,14 +37,28 @@ fun AnimatedCounter(
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
     color: Color = Color.Unspecified,
+    minDigits: Int = 1,
 ) {
-    val magnitude = count.toLong().absoluteValue
+    AnimatedCounter(count = count.toLong(), modifier = modifier, style = style, color = color, minDigits = minDigits)
+}
+
+/** [AnimatedCounter] for a `Long` count, such as the hours of a long-running clock. */
+@Composable
+fun AnimatedCounter(
+    count: Long,
+    modifier: Modifier = Modifier,
+    style: TextStyle = LocalTextStyle.current,
+    color: Color = Color.Unspecified,
+    minDigits: Int = 1,
+) {
+    require(minDigits >= 1) { "minDigits must be at least 1, was $minDigits" }
+    val magnitude = count.absoluteValue
     val spoken = count.toString()
     Row(modifier = modifier.clearAndSetSemantics { contentDescription = spoken }) {
         if (count < 0) {
             Text(text = "-", style = style.merge(TabularFigures), color = color, softWrap = false)
         }
-        for (place in magnitude.placeCount() - 1 downTo 0) {
+        for (place in displayedPlaces(magnitude, minDigits) - 1 downTo 0) {
             // Keyed by place, not by position: when 99 becomes 100 the old digits keep their state
             // and stay in place, and only the new leading digit is added.
             key(place) {
@@ -69,6 +86,9 @@ internal fun Long.numberUpTo(place: Int): Long {
     repeat(place) { rest /= 10 }
     return rest
 }
+
+/** How many digits show: those of [magnitude], padded with zeros up to [minDigits]. */
+internal fun displayedPlaces(magnitude: Long, minDigits: Int): Int = maxOf(magnitude.placeCount(), minDigits)
 
 /** How many digits a non-negative number has; zero has one. */
 internal fun Long.placeCount(): Int = toString().length
