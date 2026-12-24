@@ -233,6 +233,7 @@ Milestone 2 adds:
 - `KeyedViewModelStoreProvider`: gives the content its own `ViewModelStoreOwner` scoped to a key, so a reusable component (a list item, sheet or dialog) can hold its own ViewModel. Changing the key clears the old store.
 - `SnackbarController` (from `rememberSnackbarController`): shows a message without suspending the caller. The newest message replaces the one showing. A message with an action shows for Long, others for Short.
 - `AppSnackbarHost`: shows the controller's messages, styled by `SnackbarType`: `Error` (failures) in the error container colours, `Default` in the standard ones.
+- `CollectFlowEffect`: collects a flow while the screen is started and handles its values one at a time, in order.
 - `EmptyState`: icon, message, optional action. Not built yet: Today and History show their empty messages in a list card.
 
 ## Accessibility

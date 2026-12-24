@@ -82,7 +82,7 @@ BareMinimum/
 │   ├── data/                  repository/ (Offline* implementations), mapper/ (entity <-> model), di/
 │   ├── database/              Room: BareMinimumDatabase, entity/, dao/, platform databaseBuilder(), di/, schemas/ (exported JSON)
 │   ├── datastore/             PreferencesDataStore (file name, factory), SettingsDataSource, platform createPreferencesDataStore(), di/
-│   └── designsystem/          theme/ (BareMinimumTheme, colours, shapes, extended colours, spacing), component/ (DurationText, ProgressMeter, EntryRow, DayBar, SnackbarController, AppSnackbarHost, AppTimePicker), preview/ (LoremIpsum, BooleanPreviewParameterProvider)
+│   └── designsystem/          theme/ (BareMinimumTheme, colours, shapes, extended colours, spacing), component/ (DurationText, ProgressMeter, EntryRow, DayBar, SnackbarController, AppSnackbarHost, AppTimePicker, CollectFlowEffect), preview/ (LoremIpsum, BooleanPreviewParameterProvider)
 ├── feature/
 │   ├── timer/{api,impl}       Timer tab: the Today screen (clock in/out, today and week totals)
 │   ├── timesheet/{api,impl}   Timesheet tab: week or month summary with day bars, day-grouped history, swipe to delete
@@ -366,6 +366,7 @@ Reuse these; never write a second version:
 | Worked vs expected bar, day bar, entry row | `ProgressMeter`, `DayBar`, `EntryRow` | `core:designsystem` `component/` |
 | Time picker dialog with a clock and a typing mode, on the system's 12- or 24-hour clock unless the caller sets one | `AppTimePicker` | `core:designsystem` `component/AppTimePicker.kt` |
 | Placeholder text and Boolean variants in previews | `LoremIpsum.words(count)` (five words by default), `BooleanPreviewParameterProvider` | `core:designsystem` `preview/PreviewHelpers.kt` |
+| Collecting a flow of one-off effects while the screen is started | `CollectFlowEffect` (internal until a feature module needs it) | `core:designsystem` `component/CollectFlowEffect.kt` |
 | A ViewModel scoped to a component, not the screen | `KeyedViewModelStoreProvider` | `core:designsystem` `component/KeyedViewModelStoreProvider.kt` |
 | Undo after the editor deletes | `EntryDeletions` + `DeletedEntryUndo` | `feature:entry:impl` `undo/` |
 

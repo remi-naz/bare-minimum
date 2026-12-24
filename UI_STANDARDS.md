@@ -40,7 +40,7 @@ The rules for writing Compose UI in BareMinimum: the theme and its tokens, the s
 | `sectionGap` | = `medium` (16 dp) | Named alias: the vertical gap between a screen's blocks |
 
 - Typography is the Material default (Geist and Geist Mono are not wired in yet).
-- Shared components in `component/`: `DurationText`, `formatDuration`, `speakDuration`, `TabularFigures`, `ProgressMeter`, `EntryRow`, `DayBar`, `SnackbarController` with `rememberSnackbarController` and `SnackbarType`, `AppSnackbarHost`, `AppTimePicker` (a time picker dialog built on `VibrantTimePickerDialog`, with a clock and a typing mode; it follows the system's 12- or 24-hour clock unless the caller sets `is24Hour`). Preview helpers in `preview/`: `LoremIpsum`, `BooleanPreviewParameterProvider`.
+- Shared components in `component/`: `DurationText`, `formatDuration`, `speakDuration`, `TabularFigures`, `ProgressMeter`, `EntryRow`, `DayBar`, `SnackbarController` with `rememberSnackbarController` and `SnackbarType`, `AppSnackbarHost`, `AppTimePicker` (a time picker dialog built on `VibrantTimePickerDialog`, with a clock and a typing mode; it follows the system's 12- or 24-hour clock unless the caller sets `is24Hour`). Side effect, also in `component/`: `CollectFlowEffect`. Preview helpers in `preview/`: `LoremIpsum`, `BooleanPreviewParameterProvider`.
 
 ## 1. Theme and design
 
@@ -72,7 +72,7 @@ These follow the [Compose API guidelines](https://github.com/androidx/androidx/b
 
 **UI-11** Composables are stateless: they take values and report changes through lambdas (`value` with `onValueChange`). The navigation entry gets the ViewModel with `koinViewModel()` and passes it to the route composable (UI-27). No other composable takes a ViewModel, the `Navigator`, a repository or a `TimeProvider` (ARCH-42, DEV-22). UI-only state that nothing else needs (which picker is open) may live in the composable with `remember` (ARCH-69).
 
-**UI-12** Parameters are immutable values: UI models are immutable `data class`es (`XxxUi`, ARCH-62), and callbacks are lambdas. Never pass a `MutableState`, a `MutableList` or a `Flow` into a composable; collect flows in the route composable (UI-27).
+**UI-12** Parameters are immutable values: UI models are immutable `data class`es (`XxxUi`, ARCH-62), and callbacks are lambdas. Never pass a `MutableState`, a `MutableList` or a `Flow` into a composable; collect flows in the route composable (UI-27). The one exception is `CollectFlowEffect`, called from the route composable.
 
 **UI-13** `LazyColumn` and `LazyRow` items must have a stable `key` from the data (entry id, `LocalDate`), and a `contentType` when one list mixes kinds of items (date headers and entry rows).
 
