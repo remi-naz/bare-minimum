@@ -107,6 +107,8 @@ Not in the repository (never commit them, DEV-12, DEV-55):
 
 **AGENT-30** Never push to `main` or rewrite history that has reached it, unless the developer asks for it (DEV-89). You may rewrite and force-push a work branch that has not reached `main`, such as after a rebase (AGENT-29) or a fold (DEV-88). Always use `git push --force-with-lease`, never plain `--force`.
 
+**AGENT-31** When the developer says a pull request is merged, or `main` shows it, clean up that work's branch and worktree as DEV-90 says, before starting anything else. Report what you removed.
+
 **AGENT-15** Never change version numbers or create tags (DEV-11).
 
 ### Keeping the docs right
