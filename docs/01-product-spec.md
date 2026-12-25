@@ -39,18 +39,11 @@ It borrows the familiar timer-and-timesheet mechanics of tracker apps, but stays
 
 ### F2. Clock in and clock out
 
-- One primary button toggles between **Clock in** and **Clock out**.
-- Clocking in creates a running entry that starts now. Clocking out sets its end to now.
-- Only one entry can be running at a time.
-- An optional short note can be added when clocking in or while running.
-- The running timer keeps counting if the app is closed or the phone restarts, because the start time is stored, not a counter.
+The user clocks in and out from the Today screen. The rules are in the Today spec, [today.md](specs/timer/today.md).
 
 ### F3. Tracked time
 
-- Today: worked time, expected time, and the difference (remaining, or overtime).
-- This week: the same totals, plus a per-day breakdown.
-- A running entry counts toward totals live.
-- Worked time per day = sum of its entries' durations (see day attribution rules below).
+Worked time against expected time, for today and for this week. The rules are in the Today spec, [today.md](specs/timer/today.md). The per-day breakdown of the week is on the Timesheet tab (F5).
 
 ### F4. Edit entries
 
@@ -83,7 +76,7 @@ It borrows the familiar timer-and-timesheet mechanics of tracker apps, but stays
 | Entry crosses midnight | Counts entirely toward the day it started on. Shown with "+1 day" on its end time. |
 | Validation | End must be after start. An entry cannot be longer than 24 hours. A running entry cannot start in the future. |
 | Overlapping entries | Allowed to save, but the editor shows a warning naming the overlapping entry. Totals count overlapping time once (see calculations). |
-| Clock out while app was killed | Not possible: clocking out always needs a tap. If an entry has been running longer than 16 hours, the Today screen asks the user to confirm or fix the end time. |
+| Clock out while app was killed | Not possible: clocking out always needs a tap. See the Today spec, [today.md](specs/timer/today.md), for entries that run very long. |
 | Time zone change | Times are stored as instants with the zone they were recorded in. A day is the local date in the zone where the entry started. |
 | Schedule changed mid-week | The whole current week, including its earlier days, uses the new schedule. Earlier weeks use the version that was active then. |
 | Deleting | Deleted entries are soft-deleted, then purged after the Undo window. |
@@ -99,6 +92,6 @@ It borrows the familiar timer-and-timesheet mechanics of tracker apps, but stays
 ## Open questions
 
 1. The original brief mentions functionality that differs from other trackers. Beyond the schedule-first approach, what else should be different?
-2. Should breaks be tracked as their own entries (clock out and in again), or only as the fixed break minutes in the schedule? This spec assumes both: the schedule break lowers expected time, and gaps between entries are simply untracked time.
+2. *(settled 2026-12-25)* Should breaks be tracked? Yes, inside the running entry. See the Today spec, [today.md](specs/timer/today.md).
 3. Are paid holidays or sick days needed (a day marked as off that still counts as worked hours)?
 4. Should overtime carry over between weeks as a running balance?

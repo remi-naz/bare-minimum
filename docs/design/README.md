@@ -33,7 +33,7 @@ A light, calm phone UI named "Clock". Four bottom tabs: **Timer, Timesheet, Cale
 
 ### Screen details
 
-**Timer**
+**Timer** (replaced for the Today screen by the design linked in [today.md](../specs/timer/today.md); kept as a record of the prototype)
 - Date header with previous/next buttons and a date picker. Kicker reads Today, Yesterday, Tomorrow or the weekday. Any day can be opened.
 - Hero card: status pill (Clocked in, On break, Clocked out, a day-off type, Day total, Upcoming), worked time for the day as `HH:MM:SS` in a monospace font, a subline ("Since 08:47 · 35m break"), and a progress bar "6h 12m of 8h daily target" with "1h 48m left", "Target met" or "+25m overtime".
 - Buttons: today and not running: **Clock in**. Running: **Pause** + **Clock out**. On break: **Resume** + **Clock out**. Any other day: **Add entry**.
@@ -185,21 +185,21 @@ Typography (Geist and Geist Mono) is not wired into the theme yet.
 
 | Spec / screens doc | Design | Status |
 |---|---|---|
-| Today screen (04 §1) | Timer tab | Matches in purpose. Design adds date browsing, pause/resume, projected finish times, HH:MM:SS display. Built 2026-12-10 with the design's card layout and the spec's behaviour, order and `5h 48m` format; see 04 §1 for the differences. |
+| Today screen (04 §1) | Timer tab | Replaced. The Today spec, [today.md](../specs/timer/today.md), and the design it links to decide this screen. |
 | History (04 §2) | Timesheet tab | Matches in purpose. Design adds a Day range and drill-down; week chart and per-day rows match. Built 2026-12-10 with the design's segmented switcher, summary card and bars, and the spec's Week and Month only, per-day bars for months too (the design shows per-week bars), day list with sticky headers, "No time tracked", paging, swipe to delete with Undo and an Add entry button; no Day range, drill-down or Export Excel. See 04 §2. |
 | Entry editor (04 §3) | Edit entry sheet | Matches, plus breaks; lacks note, validation messages, overlap warning, undo. Built 2026-12-10 with the sheet's rows and Delete button, full screen on phones and a dialog on wide windows (the spec) instead of a bottom sheet, with the spec's note, validation, Ends next day and Undo; no breaks (conflict 2). See 04 §3. |
 | Schedule (04 §4) | Settings → Target hours, Working days, Week start | Different model (flat targets instead of per-weekday times). Built 2026-12-10 to the spec: per-weekday start, end and break in an editor opened from Settings; week start chips on the Settings tab as in the design. Redesigned 2026-12-16 to the "week at a glance" design settled in Claude Design on 2026-12-15 ([canvas](https://claude.ai/artifact/BcUHuBw3tyKZUDKvKiSjCe)): a week card with the total, the effective date and working-day toggles, a timeline of the week, a day sheet with Start, End and Break tiles, and a minimal Copy to dialog; see 04 §4. Conflict 1 still open. |
 | Settings (04 §5) | Settings tab | Design has week start and time format; reminders and CSV export are not designed. |
 | Not in spec | Calendar tab and day-off types | New feature. Answers spec open question 3 (paid days off). |
 | F6 CSV export | Export Excel (.xlsx) | Different format. |
-| F2 clock in/out | Clock in, Pause, Resume, Clock out | Design adds breaks inside an entry. Answers spec open question 2. |
+| F2 clock in/out | Clock in, Pause, Resume, Clock out | Design adds breaks inside an entry. Adopted 2026-12-25 in the Today spec, [today.md](../specs/timer/today.md). |
 
 ## Gaps and conflicts
 
 Decisions needed (the design's choice is listed first):
 
 1. **How work hours are set.** Design: one daily target, one weekly target and a set of working days. Spec: start time, end time and break per weekday, versioned by date. The design is simpler and allows different weekly and daily totals; the spec knows the expected start and end (needed for reminders, F7) and gives a different length per weekday. A blend is possible: per-weekday hours as targets, with optional start/end only for reminders.
-2. **Breaks.** Design: Pause/Resume records breaks inside an entry and subtracts them. Spec: a fixed unpaid break in the schedule, and gaps between entries. Adopting the design means a `time_break` table and changes to the worked-time calculation.
+2. **Breaks.** Decided 2026-12-25: breaks are recorded inside an entry and subtracted; see the Today spec, [today.md](../specs/timer/today.md). Storage, the entry editor and Timesheet need their own spec, `timer/breaks.md`, before anything is built.
 3. **Days off.** Design has typed days off (public holiday, vacation, sick, personal) that can lower targets. The spec has none. Needs a `day_off` table and target rules.
 4. **Export format.** Design: Excel `.xlsx`. Spec: CSV. Writing xlsx in Kotlin Multiplatform needs a small writer (xlsx is a zip of XML, as the prototype does) or a library.
 5. **Navigation.** Decided 2026-12-10: the design's 4 tabs (Timer, Timesheet, Calendar, Settings). The schedule lives under Settings. What Calendar shows is still tied to conflict 3.
@@ -219,8 +219,6 @@ Spec features missing from the design (keep them, design them later):
 
 Design features missing from the spec (to add if accepted):
 
-- Browsing any date on the Timer tab, with "Add entry" for past days.
-- Projected finish time for the day and week.
 - 12/24-hour time format setting.
 - Day range in Timesheet and drill-down between ranges.
 - Keypad sheet with presets for target hours.
