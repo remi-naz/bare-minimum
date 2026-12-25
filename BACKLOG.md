@@ -1,0 +1,348 @@
+# BareMinimum backlog
+
+The single list of everything to change later: code that breaks a rule, code that does not match its spec yet, and missing tooling. Other docs never list these gaps themselves; they cite the item's ID (DEV-91). Read [CLAUDE.md](CLAUDE.md) first.
+
+## How the backlog works
+
+- Each item has a stable ID: `BACK-` and a number padded to at least two digits (`BACK-07`, `BACK-100`).
+- A new item takes the number in "Next free ID" below, which then goes up by one. IDs are never renumbered or reused, so a removed item's ID stays unused.
+- An item is listed twice: a row in the table of open items, and its details under "Details". The details are headed by the bare ID, so the table links to them (`#back-07`).
+- A change that fixes an item removes both its row and its details in the same branch (DEV-92). The commit says which IDs it closes. A fix of part of an item updates its text to say what is left.
+- An item that will not be done is removed the same way, with the reason in the commit body.
+- Status is `Open`, or `In progress` with the branch that works on it.
+- Kind is `Rule gap` (code breaks a rule), `Spec gap` (code does not match its spec yet) or `Tooling`.
+- Existing code that breaks a rule is changed only when a task asks for it (AGENT-08, AGENT-09). New code follows the rules anyway.
+- Approved exceptions (DEV-76) are not backlog items, because nothing is meant to change. They stay in the commit body, a code comment and the tech spec.
+
+**Next free ID:** BACK-30
+
+## Open items
+
+| ID | Item | Status | Rules |
+|---|---|---|---|
+| [BACK-01](#back-01) | Some writes do not catch failures | Open | ARCH-65 |
+| [BACK-02](#back-02) | Most ViewModels take no `SavedStateHandle` | Open | ARCH-69 |
+| [BACK-03](#back-03) | Direct `MutableStateFlow.value` writes | Open | DEV-85 |
+| [BACK-04](#back-04) | Two repositories throw instead of returning `Result` | Open | DEV-86 |
+| [BACK-05](#back-05) | No database constraint for one running entry | Open | ARCH-25 |
+| [BACK-06](#back-06) | Launch housekeeping failures are ignored | Open | ARCH-58, ARCH-94, DEV-87 |
+| [BACK-07](#back-07) | Test fakes are copied into each feature | Open | DEV-61 |
+| [BACK-08](#back-08) | No CI for builds or tests | Open | DEV-70 |
+| [BACK-09](#back-09) | The DAOs are abstract classes | Open | ARCH-87 |
+| [BACK-10](#back-10) | Inputs are `XxxEvent` with action names, not `XxxIntent` | Open | ARCH-102 |
+| [BACK-11](#back-11) | One-off outputs are buffered `XxxEffect` channels | Open | ARCH-104 |
+| [BACK-12](#back-12) | Text fields keep their text as a `String` | Open | ARCH-105 |
+| [BACK-13](#back-13) | `EntryEditorUiState` holds logic | Open | ARCH-107 |
+| [BACK-14](#back-14) | State classes group fields in UI classes of our own | Open | ARCH-108 |
+| [BACK-15](#back-15) | Composables check or combine state fields | Open | ARCH-107 |
+| [BACK-16](#back-16) | State is named `XxxUiState` and `uiState` | Open | ARCH-60, ARCH-106 |
+| [BACK-17](#back-17) | Spacing written as `dp` literals | Open | UI-06, UI-07 |
+| [BACK-18](#back-18) | Wrong vertical padding on three screens | Open | UI-06 |
+| [BACK-19](#back-19) | Only Schedule has `XxxScreenContent` and its preview | Open | UI-18, UI-26 |
+| [BACK-20](#back-20) | Screens have a level between route and content | Open | UI-27 |
+| [BACK-21](#back-21) | Routes get their ViewModel from a default parameter | Open | UI-27 |
+| [BACK-22](#back-22) | `DeletedEntryUndo` gets its own ViewModel | Open | UI-11, DEV-22 |
+| [BACK-23](#back-23) | Private sections take the whole state or `onEvent` | Open | UI-16 |
+| [BACK-24](#back-24) | Entry editor top app bar has no scroll behaviour | Open | UI-17 |
+| [BACK-25](#back-25) | Some private composables have no `modifier` | Open | UI-08 |
+| [BACK-26](#back-26) | Directional padding instead of `spacedBy` | Open | UI-25 |
+| [BACK-27](#back-27) | Today does not match its spec yet | In progress (`feature/today-screen`) | [today.md](docs/specs/timer/today.md) |
+| [BACK-28](#back-28) | Geist fonts are not in the theme | Open | [design](docs/design/README.md) |
+| [BACK-29](#back-29) | No UI or screenshot tests | Open | DEV-62 |
+
+## Details
+
+### BACK-01
+
+**Some writes do not catch failures**
+
+- **Kind:** Rule gap
+- **Rules:** ARCH-65, "Errors and validation" in [docs/02-architecture.md](docs/02-architecture.md)
+- **Added:** 2026-12-25
+
+`TodayViewModel.clockOut()`, its delayed note save, and `SettingsViewModel`'s `SetWeekStart` write do not catch exceptions. A storage failure there crashes the app.
+
+### BACK-02
+
+**Most ViewModels take no `SavedStateHandle`**
+
+- **Kind:** Rule gap
+- **Rules:** ARCH-69
+- **Added:** 2026-12-25
+
+Today, Timesheet, Settings, Entry editor and Entry undo do not take a `SavedStateHandle`. They lose drafts and selections on process death. Only Schedule follows the rule.
+
+### BACK-03
+
+**Direct `MutableStateFlow.value` writes**
+
+- **Kind:** Rule gap
+- **Rules:** DEV-85
+- **Added:** 2026-12-25
+
+These files assign `MutableStateFlow.value` directly instead of using `update { }`: `TodayViewModel`, `EntryEditorViewModel`, and the tests `FlowSharingTest`, `EntryEditorViewModelTest` and `SettingsViewModelTest`.
+
+### BACK-04
+
+**Two repositories throw instead of returning `Result`**
+
+- **Kind:** Rule gap
+- **Rules:** DEV-86
+- **Added:** 2026-12-25
+
+The methods of `TimeEntryRepository` and `SettingsRepository` still throw, or let storage errors through, instead of returning `Result`. The Today tech spec moves only the methods Today calls (TECH-TODAY-008); the rest move with the entry editor and Timesheet.
+
+### BACK-05
+
+**No database constraint for one running entry**
+
+- **Kind:** Rule gap
+- **Rules:** ARCH-25
+- **Added:** 2026-12-25
+
+Only the DAO transactions keep at most one entry running. Room's `@Index` cannot express a partial `WHERE` index, so adding one is a schema change with a migration (ARCH-82).
+
+### BACK-06
+
+**Launch housekeeping failures are ignored**
+
+- **Kind:** Rule gap
+- **Rules:** ARCH-58, ARCH-94, DEV-87
+- **Added:** 2026-12-25
+
+`initKoin` runs `initializeAppData()` inside `runCatching` and records nothing. `runCatching` also catches cancellation.
+
+### BACK-07
+
+**Test fakes are copied into each feature**
+
+- **Kind:** Rule gap
+- **Rules:** DEV-61
+- **Added:** 2026-12-25
+
+Each feature has its own copy of the fakes in its `commonTest`, because features cannot share test code yet. The formatters in ARCH-101 follow the same pattern.
+
+### BACK-08
+
+**No CI for builds or tests**
+
+- **Kind:** Tooling
+- **Rules:** DEV-70
+- **Added:** 2026-12-25
+
+The only workflow, `.github/workflows/static.yml`, deploys the privacy page. Nothing builds the app or runs the tests on a push.
+
+### BACK-09
+
+**The DAOs are abstract classes**
+
+- **Kind:** Rule gap
+- **Rules:** ARCH-87
+- **Added:** 2026-12-25
+
+`TimeEntryDao` and `WorkScheduleDao` in `core:database` are `abstract class`es with `@Transaction open suspend fun` transactions. Converting them changes no schema or stored data.
+
+### BACK-10
+
+**Inputs are `XxxEvent` with action names, not `XxxIntent`**
+
+- **Kind:** Rule gap
+- **Rules:** ARCH-102
+- **Added:** 2026-12-25
+
+Every ViewModel, screen, preview and test except Schedule's still uses `onEvent` and `XxxEvent`. Members are named after the action (`ClockIn`, `SetStart`, `Save`) instead of the interaction. [docs/02-architecture.md](docs/02-architecture.md) and [docs/04-screens.md](docs/04-screens.md) describe the code as it is until then. Do this before BACK-11 in each screen.
+
+### BACK-11
+
+**One-off outputs are buffered `XxxEffect` channels**
+
+- **Kind:** Rule gap
+- **Rules:** ARCH-104
+- **Added:** 2026-12-25
+
+Every ViewModel except Schedule's still names its one-off output `XxxEffect`, `effectChannel` and `effects`. The channels use `Channel.BUFFERED`, and some sends use `trySend`. `XxxEvent` is still the name of the input there, so rename it to `XxxIntent` first (BACK-10).
+
+### BACK-12
+
+**Text fields keep their text as a `String`**
+
+- **Kind:** Rule gap
+- **Rules:** ARCH-105
+- **Added:** 2026-12-25
+
+These text fields take their text as a `String`, not a `TextFieldState` owned by the ViewModel: the Today note, the entry editor note, and Schedule's break field. The break field keeps it in a `remember` in `BreakTextField`. None of them survives process death through `TextFieldState.Saver`.
+
+### BACK-13
+
+**`EntryEditorUiState` holds logic**
+
+- **Kind:** Rule gap
+- **Rules:** ARCH-107
+- **Added:** 2026-12-25
+
+`EntryEditorUiState` has the `get()` properties `showEndsNextDay` and `canSave`. The other state classes hold none, apart from the approved exception `TimelineRange` in `ScheduleState`.
+
+### BACK-14
+
+**State classes group fields in UI classes of our own**
+
+- **Kind:** Rule gap
+- **Rules:** ARCH-108
+- **Added:** 2026-12-25
+
+`TodayUiState.running` is a `RunningEntryUi` that holds a `SinceDay`. In `TimesheetUiState`, each `HistoryDayUi` row holds its own list of `HistoryEntryUi`.
+
+### BACK-15
+
+**Composables check or combine state fields**
+
+- **Kind:** Rule gap
+- **Rules:** ARCH-107
+- **Added:** 2026-12-25
+
+Every screen except the Calendar placeholder works out values from state in composables. Examples: `day in workingDays` and the timeline rows' status (Schedule), `Difference` (Today and Timesheet), `endError` (entry editor), `days.isEmpty()` (Timesheet) and `workingDays.size` (Settings).
+
+### BACK-16
+
+**State is named `XxxUiState` and `uiState`**
+
+- **Kind:** Rule gap
+- **Rules:** ARCH-60, ARCH-106
+- **Added:** 2026-12-25
+
+Every state class except `ScheduleState` is still named `XxxUiState`, in `XxxUiState.kt`. Every other ViewModel, screen, preview and test still uses `uiState`. [docs/02-architecture.md](docs/02-architecture.md) and [docs/04-screens.md](docs/04-screens.md) keep the old names until then.
+
+### BACK-17
+
+**Spacing written as `dp` literals**
+
+- **Kind:** Rule gap
+- **Rules:** UI-06, UI-07
+- **Added:** 2026-12-25
+
+Screens and shared components still write spacing as `dp` literals, mostly 4, 8, 12, 16 and 20 dp, and a few 2 and 6 dp. They need `MaterialTheme.spacing` instead.
+
+### BACK-18
+
+**Wrong vertical padding on three screens**
+
+- **Kind:** Rule gap
+- **Rules:** UI-06
+- **Added:** 2026-12-25
+
+Today, Settings and Timesheet put 16 dp above their content, and Today and Settings also below it. They need `screenVerticalPadding` (8 dp), which Schedule and the entry editor already use.
+
+### BACK-19
+
+**Only Schedule has `XxxScreenContent` and its preview**
+
+- **Kind:** Rule gap
+- **Rules:** UI-18, UI-26
+- **Added:** 2026-12-25
+
+Only Schedule has an `XxxScreenContent` and an `XxxScreenContentPreview`. `EntryEditorContent` is the closest of the others and still needs the new name and parameters.
+
+### BACK-20
+
+**Screens have a level between route and content**
+
+- **Kind:** Rule gap
+- **Rules:** UI-27, UI-26
+- **Added:** 2026-12-25
+
+Today, Timesheet, Settings and the entry editor still have a stateless `XxxScreen` between the route composable and the body. It holds the `Scaffold`, top app bar and dialogs where the screen has them. Calendar, a placeholder with no ViewModel, has only a `CalendarScreen` that its navigation entry calls.
+
+### BACK-21
+
+**Routes get their ViewModel from a default parameter**
+
+- **Kind:** Rule gap
+- **Rules:** UI-27
+- **Added:** 2026-12-25
+
+The route composables of Today, Timesheet, Settings and the entry editor get their ViewModel through `= koinViewModel()` instead of from the navigation entry.
+
+### BACK-22
+
+**`DeletedEntryUndo` gets its own ViewModel**
+
+- **Kind:** Rule gap
+- **Rules:** UI-11, DEV-22
+- **Added:** 2026-12-25
+
+`DeletedEntryUndo`, which the shell calls and which has no navigation entry, calls `koinViewModel()` itself.
+
+### BACK-23
+
+**Private sections take the whole state or `onEvent`**
+
+- **Kind:** Rule gap
+- **Rules:** UI-16
+- **Added:** 2026-12-25
+
+These private sections take the whole `uiState`, `onEvent` or both: `ClockCard` (Today), `WorkedRow` (entry editor), `PeriodSwitcher`, `SummaryCard` and `DayCard` (Timesheet), and `ScheduleRow` (Settings).
+
+### BACK-24
+
+**Entry editor top app bar has no scroll behaviour**
+
+- **Kind:** Rule gap
+- **Rules:** UI-17
+- **Added:** 2026-12-25
+
+The entry editor's `CenterAlignedTopAppBar` has no `scrollBehavior`.
+
+### BACK-25
+
+**Some private composables have no `modifier`**
+
+- **Kind:** Rule gap
+- **Rules:** UI-08
+- **Added:** 2026-12-25
+
+Some private composables have no `modifier` parameter.
+
+### BACK-26
+
+**Directional padding instead of `spacedBy`**
+
+- **Kind:** Rule gap
+- **Rules:** UI-25
+- **Added:** 2026-12-25
+
+Some children push their siblings away with directional padding instead of `Arrangement.spacedBy` or a `Spacer`: the title and second section header in `SettingsScreen.kt`, and the title item in `TimesheetScreen.kt`.
+
+### BACK-27
+
+**Today does not match its spec yet**
+
+- **Kind:** Spec gap
+- **Rules:** [docs/specs/timer/today.md](docs/specs/timer/today.md)
+- **Added:** 2026-12-25
+
+The Today screen was built on 2026-12-10, before its spec. Its tech spec, [today.kmp.tech.md](docs/specs/timer/today.kmp.tech.md), closes these:
+
+- Breaks, extra time and the earlier clock-out time are not built. Breaks first need their own spec, `timer/breaks.md`.
+- The new look and motion are not built: the split button, the wavy meters and the segmented entry rows.
+- An older note on Today can overwrite one changed in the entry editor. Failed saves are BACK-01.
+- An entry that has run more than 24 hours can still be clocked out.
+
+### BACK-28
+
+**Geist fonts are not in the theme**
+
+- **Kind:** Spec gap
+- **Rules:** [docs/design/README.md](docs/design/README.md)
+- **Added:** 2026-12-25
+
+The design's typography, Geist and Geist Mono, is not wired into the theme.
+
+### BACK-29
+
+**No UI or screenshot tests**
+
+- **Kind:** Tooling
+- **Rules:** DEV-62
+- **Added:** 2026-12-25
+
+The project has no UI or screenshot test library, so the layout, colour, motion and screen reader rules in the specs are checked by hand. The developer chose this on 2026-12-24 and planned UI testing as separate work. Adding a library needs the developer's approval (AGENT-12, DEV-56).

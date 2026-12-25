@@ -17,7 +17,7 @@ The UI rules were spread over [ARCHITECTURE.md](../../ARCHITECTURE.md) ("UI foun
 
 ## Consequences
 
-- The existing screens do not follow UI-06, UI-07, UI-08, UI-16 and UI-17 yet; they are listed in "Known gaps" in [UI_STANDARDS.md](../../UI_STANDARDS.md) and will be brought in line in later changes.
+- The existing screens do not follow UI-06, UI-07, UI-08, UI-16 and UI-17 yet; they are listed in [BACKLOG.md](../../BACKLOG.md) and will be brought in line in later changes.
 - `MaterialTheme.spacing` stays `internal` until the first feature uses it (DEV-16).
 
 ## Related rules

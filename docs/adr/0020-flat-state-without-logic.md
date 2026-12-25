@@ -21,7 +21,7 @@ The developer decided that a state class must not check its own properties, and 
 
 - State classes have more fields, and related fields share the start of their name.
 - ViewModel tests can check every derived value through `state`.
-- The existing state classes and composables that break the rules are listed under "Known gaps" in `ARCHITECTURE.md`. That includes `ScheduleState`, part of the reference in ARCH-103, for its `get()` properties (ARCH-107).
+- The existing state classes and composables that break the rules are listed in [BACKLOG.md](../../BACKLOG.md). That includes `ScheduleState`, part of the reference in ARCH-103, for its `get()` properties (ARCH-107).
 
 ## Related rules
 

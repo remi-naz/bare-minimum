@@ -275,7 +275,7 @@ fun onIntent(intent: TodayIntent) {
 
 **ARCH-64** ViewModels must not hold Compose UI types (modifiers, colours, shapes, painters, composable lambdas), `Context`, platform objects, `Navigator`, string resources, formatted text or anything from another screen. They hold domain models, repository interfaces, `TimeProvider` and a `SavedStateHandle` that holds their local state (drafts, selections, dialog flags), read and written as ARCH-69 says, and a `TextFieldState` for each text field (ARCH-105); only in-flight flags such as a busy flag stay in a private `MutableStateFlow`. Formatting to text happens in composables from string resources. A ViewModel and its screen are both the presentation layer, so a ViewModel may hold a Compose state holder; the one used today is `TextFieldState` for text input (ARCH-105).
 
-**ARCH-65** Writes run in `viewModelScope.launch` with a busy flag guarded by `compareAndSet(expect = false, update = true)`, and must catch failures: rethrow `CancellationException`, catch the typed domain exception or `Exception`, and send an event such as `SaveFailed` (ARCH-104) so the UI shows a snackbar. A failed write must never crash the app. (`TodayViewModel.clockOut`, its note autosave and `SettingsViewModel`'s week start write do not catch yet; see the known gaps below.)
+**ARCH-65** Writes run in `viewModelScope.launch` with a busy flag guarded by `compareAndSet(expect = false, update = true)`, and must catch failures: rethrow `CancellationException`, catch the typed domain exception or `Exception`, and send an event such as `SaveFailed` (ARCH-104) so the UI shows a snackbar. A failed write must never crash the app. (`TodayViewModel.clockOut`, its note autosave and `SettingsViewModel`'s week start write do not catch yet; see [BACK-01](BACKLOG.md#back-01).)
 
 **ARCH-66** *(retired 2026-12-17)* Replaced by ARCH-69.
 
@@ -287,7 +287,7 @@ fun onIntent(intent: TodayIntent) {
 
 **ARCH-102** Input from the UI to a ViewModel is an intent. Each ViewModel takes it through one `fun onIntent(intent: XxxIntent)`, where `XxxIntent` is a `sealed interface` in `XxxState.kt` (ARCH-106). Intent members are named after the user interaction the UI saw, never after what the ViewModel will do with it: `On` + subject + a present-tense interaction, as in UI-10 (`OnSaveClick`, `OnBreakToggle`, `OnStartTimeChange(value)`, `OnDiscardConfirm`, `OnNoteChange(text)`), not `SaveSchedule`, `UpdateStartTime` or `ClockIn`. The UI only reports what happened; the ViewModel decides what it means, so the same tap can do different things depending on state without the UI knowing. An intent carries only what the UI has at that moment (the new text, the tapped day). In `onIntent`, every branch of `when (intent)` wraps its body in braces, even a single call: `is TodayIntent.OnClockOutClick -> { clockOut() }`, never `is TodayIntent.OnClockOutClick -> clockOut()`. Input is never called an event: `XxxEvent` names only one-off output from the ViewModel to the UI (ARCH-104). Text typed into a text field is the one input that is not an intent: it reaches the ViewModel through the field's `TextFieldState` (ARCH-105).
 
-**ARCH-103** `ScheduleViewModel` in `feature/settings/impl` (`schedule/`) is the reference ViewModel. A new or migrated ViewModel must copy its shape, and its screen the shape of the files beside it. The older ViewModels do not follow the current rules yet (see "Known gaps"), so never copy their shape.
+**ARCH-103** `ScheduleViewModel` in `feature/settings/impl` (`schedule/`) is the reference ViewModel. A new or migrated ViewModel must copy its shape, and its screen the shape of the files beside it. The older ViewModels do not follow the current rules yet (see [BACKLOG.md](BACKLOG.md)), so never copy their shape.
 
 | For | Copy from |
 |---|---|
@@ -389,7 +389,7 @@ Settings: one Preferences DataStore file `bareminimum.preferences_pb` (`PREFEREN
 
 **ARCH-86** A new setting is a new key in `SettingsDataSource.Keys` with a `snake_case` name, a field with a default in `UserSettings`, a setter on `SettingsRepository`, and a row in the preferences table of [docs/03-data-model.md](docs/03-data-model.md).
 
-**ARCH-87** A Room DAO must be an `interface XxxDao` annotated `@Dao`, never an `abstract class`. A transaction (ARCH-24) is a `@Transaction suspend fun` with a body in the interface that calls the DAO's own `@Query` / `@Insert` methods. Why: a DAO holds no state, so it needs nothing an abstract class gives; an interface is simpler to fake or wrap in tests; and it is the form the Room KMP documentation uses, which supports `@Transaction` functions with a body in an interface. The existing abstract-class DAOs are listed under "Known gaps"; convert them only when the developer schedules it.
+**ARCH-87** A Room DAO must be an `interface XxxDao` annotated `@Dao`, never an `abstract class`. A transaction (ARCH-24) is a `@Transaction suspend fun` with a body in the interface that calls the DAO's own `@Query` / `@Insert` methods. Why: a DAO holds no state, so it needs nothing an abstract class gives; an interface is simpler to fake or wrap in tests; and it is the form the Room KMP documentation uses, which supports `@Transaction` functions with a body in an interface. The existing abstract-class DAOs are [BACK-09](BACKLOG.md#back-09); convert them only when the developer schedules it.
 
 ## Platform code, background work, notifications, backup and security
 
@@ -435,24 +435,3 @@ Reuse these; never write a second version:
 **ARCH-100** Use the helpers in the table above instead of writing new ones. If one does not fit, extend it in place (with tests) rather than adding a near copy.
 
 **ARCH-101** Feature-local formatting helpers (time format `HH:mm`, short day and month names from string resources) live in the feature's `ui/` package. They are duplicated today in `entry`, `settings` and `timesheet`; prefer moving one to `core:designsystem` when a fourth feature needs it, and ask first.
-
-## Known gaps
-
-These are true on `main` today and are called out so nobody builds on them by accident. Fixing them is follow-up work for the developer to schedule.
-
-- `TodayViewModel.clockOut()`, its delayed note save, and `SettingsViewModel`'s `SetWeekStart` write do not catch exceptions. A storage failure there crashes the app, against ARCH-65 and "Errors and validation" in [docs/02-architecture.md](docs/02-architecture.md).
-- Existing ViewModels except Schedule (Today, Timesheet, Settings, Entry editor, Entry undo) do not take a `SavedStateHandle` yet and lose drafts and selections on process death, against ARCH-69.
-- These files assign `MutableStateFlow.value` directly instead of using `update { }`, against DEV-85: `TodayViewModel`, `EntryEditorViewModel`, and the tests `FlowSharingTest`, `EntryEditorViewModelTest` and `SettingsViewModelTest`.
-- The methods of `TimeEntryRepository` and `SettingsRepository` still throw or let storage errors through instead of returning `Result`, against DEV-86.
-- The one-running-entry rule has no database constraint (ARCH-25).
-- `initKoin` ignores launch housekeeping failures with `runCatching` and records nothing (ARCH-58, ARCH-94).
-- Test fakes are copied into each feature's `commonTest` (ARCH-101 has the same pattern for formatters).
-- There is no CI for builds or tests; the only workflow deploys the privacy page.
-- `TimeEntryDao` and `WorkScheduleDao` in `core:database` are `abstract class`es with `@Transaction open suspend fun` transactions, against ARCH-87. Converting them changes no schema or stored data.
-- Every ViewModel, screen, preview and test except Schedule's still uses `onEvent` and `XxxEvent`, with members named after the action (`ClockIn`, `SetStart`, `Save`) instead of the interaction. Renaming them to `onIntent` / `XxxIntent` with interaction names is pending (ARCH-102). [docs/02-architecture.md](docs/02-architecture.md) and [docs/04-screens.md](docs/04-screens.md) describe the code as it is until then.
-- Every ViewModel except Schedule's still names its one-off output `XxxEffect`, `effectChannel` and `effects`, against ARCH-104. The channels use `Channel.BUFFERED`, and some sends use `trySend`. In those screens `XxxEvent` is still the name of the input, so rename a screen's input to `XxxIntent` before its `XxxEffect` becomes `XxxEvent`. The two documents above name the current code until then.
-- These text fields still take their text as a `String` in state, changed through an intent or `onEvent`, against ARCH-105: the Today note and the entry editor note. Neither of them survives process death through `TextFieldState.Saver` yet.
-- `EntryEditorUiState` still holds logic (`showEndsNextDay`, `canSave`), against ARCH-107. `TimelineRange` in `ScheduleState` (`hours`, `labels`, `fractionOf`) is an exception to ARCH-107 approved by the developer, not a gap: they are small layout helpers. The other state classes hold none.
-- `TodayUiState` still has a field of a UI class of our own outside a list of rows, against ARCH-108: `running`, a `RunningEntryUi` that holds a `SinceDay`. In `TimesheetUiState`, each `HistoryDayUi` row holds its own list of `HistoryEntryUi`.
-- Every screen except the Calendar placeholder still checks or combines state in composables, against ARCH-107. Examples: `day in workingDays` and the timeline rows' status (Schedule), `Difference` (Today and Timesheet), `endError` (entry editor), `days.isEmpty()` (Timesheet) and `workingDays.size` (Settings).
-- Every state class except `ScheduleState` is still named `XxxUiState`, in `XxxUiState.kt`, and every other ViewModel, screen, preview and test still uses `uiState`. Renaming them to `XxxState`, `XxxState.kt` and `state` is pending (ARCH-60, ARCH-106). The same two documents keep the old class names until then.

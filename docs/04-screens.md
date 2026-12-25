@@ -27,11 +27,7 @@ Purpose: clock in or out in one tap, and see today and this week at a glance.
 
 The rules, states, texts and edge cases are in the spec, [today.md](specs/timer/today.md). It is the single source of truth for this screen; this section only describes the code.
 
-Built 2026-12-10 (`feature/timer/impl`, package `today`), before the spec. The main things the code does not follow yet:
-- Breaks, extra time and the earlier clock-out time are not built. Breaks first need their own spec, `timer/breaks.md`.
-- The new look and motion are not built: the split button, the wavy meters and the segmented entry rows.
-- Failed saves are not caught, and an older note on Today can overwrite one changed in the entry editor.
-- An entry that has run more than 24 hours can still be clocked out.
+Built 2026-12-10 (`feature/timer/impl`, package `today`), before the spec. Where the code does not match the spec yet is [BACK-27](../BACKLOG.md#back-27).
 
 How the code works:
 - The note of the running entry is saved with `updateRunningNote`, which does not mark the entry edited.

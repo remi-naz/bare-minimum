@@ -145,7 +145,7 @@ Rules this shows:
 
 ### A fake repository
 
-Fakes implement the real interface from `core:domain` and keep their data in a `MutableStateFlow`, so every `observe` flow updates when a test or the ViewModel writes (DEV-61). Copy the closest existing `Fakes.kt` into the feature's `commonTest`; features cannot share test code today (ARCHITECTURE.md "Known gaps").
+Fakes implement the real interface from `core:domain` and keep their data in a `MutableStateFlow`, so every `observe` flow updates when a test or the ViewModel writes (DEV-61). Copy the closest existing `Fakes.kt` into the feature's `commonTest`; features cannot share test code today ([BACK-07](../BACKLOG.md#back-07)).
 
 ```kotlin
 internal class FakeSettingsRepository : SettingsRepository {
