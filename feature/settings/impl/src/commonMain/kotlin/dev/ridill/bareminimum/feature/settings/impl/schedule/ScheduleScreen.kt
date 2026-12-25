@@ -217,10 +217,10 @@ internal fun ScheduleEditorRoute(
     val currentOnClose by rememberUpdatedState(onClose)
     val snackbarController = rememberSnackbarController()
     LaunchedEffect(viewModel) {
-        viewModel.effects.collect { effect ->
-            when (effect) {
-                ScheduleEffect.Close -> currentOnClose()
-                ScheduleEffect.SaveFailed ->
+        viewModel.events.collect { event ->
+            when (event) {
+                ScheduleEvent.Close -> currentOnClose()
+                ScheduleEvent.SaveFailed ->
                     snackbarController.showSnackbar(
                         Res.string.schedule_save_failed,
                         type = SnackbarType.Error

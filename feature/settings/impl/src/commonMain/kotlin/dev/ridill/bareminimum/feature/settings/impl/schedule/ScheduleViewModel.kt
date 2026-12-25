@@ -203,8 +203,8 @@ internal class ScheduleViewModel(
 
     private val isSaving = MutableStateFlow(false)
 
-    private val effectChannel = Channel<ScheduleEffect>(Channel.BUFFERED)
-    val effects: Flow<ScheduleEffect> = effectChannel.receiveAsFlow()
+    private val eventChannel = Channel<ScheduleEvent>()
+    val events = eventChannel.receiveAsFlow()
 
     fun onIntent(intent: ScheduleIntent) {
         when (intent) {
@@ -277,7 +277,7 @@ internal class ScheduleViewModel(
 
             ScheduleIntent.OnDiscardConfirm -> {
                 savedStateHandle[IS_DISCARD_DIALOG_VISIBLE] = false
-                effectChannel.trySend(ScheduleEffect.Close)
+                viewModelScope.launch { eventChannel.send(ScheduleEvent.Close) }
             }
 
             ScheduleIntent.OnDiscardDismiss -> {
@@ -329,7 +329,7 @@ internal class ScheduleViewModel(
         if (state.value.hasChanges) {
             savedStateHandle[IS_DISCARD_DIALOG_VISIBLE] = true
         } else {
-            effectChannel.trySend(ScheduleEffect.Close)
+            viewModelScope.launch { eventChannel.send(ScheduleEvent.Close) }
         }
     }
 
@@ -350,18 +350,18 @@ internal class ScheduleViewModel(
                     timings = timings,
                     effectiveFrom = scheduleEditEffectiveFrom(today(), weekStart),
                 )
-                val effect = when (result) {
-                    is Result.Success -> ScheduleEffect.Close
+                val event = when (result) {
+                    is Result.Success -> ScheduleEvent.Close
                     is Result.Error -> when (result.error) {
-                        is ScheduleError.InvalidSchedule, ScheduleError.Storage -> ScheduleEffect.SaveFailed
+                        is ScheduleError.InvalidSchedule, ScheduleError.Storage -> ScheduleEvent.SaveFailed
                     }
                 }
-                effectChannel.send(effect)
+                eventChannel.send(event)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 // Reading the settings can still throw.
-                effectChannel.send(ScheduleEffect.SaveFailed)
+                eventChannel.send(ScheduleEvent.SaveFailed)
             } finally {
                 isSaving.update { false }
             }

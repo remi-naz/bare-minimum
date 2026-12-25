@@ -89,10 +89,10 @@ internal sealed interface ScheduleIntent {
     data class OnCopyConfirm(val targetDays: Set<DayOfWeek>) : ScheduleIntent
 }
 
-internal sealed interface ScheduleEffect {
+internal sealed interface ScheduleEvent {
     /** Leave the editor (after saving or discarding). */
-    data object Close : ScheduleEffect
+    data object Close : ScheduleEvent
 
     /** Saving failed; show a snackbar. */
-    data object SaveFailed : ScheduleEffect
+    data object SaveFailed : ScheduleEvent
 }

@@ -30,7 +30,7 @@ internal class ScheduleViewModelSaveTest : ScheduleViewModelTestBase() {
     @Test
     fun tSched026SaveStoresTheDraftFromTheStartOfThisWeekAndCloses() = runTest {
         val viewModel = viewModel()
-        val effects = collectEffects(viewModel)
+        val events = collectEvents(viewModel)
         edit(viewModel, DayOfWeek.TUESDAY, setEnd("15:00"))
 
         send(viewModel, ScheduleIntent.OnSaveClick)
@@ -40,7 +40,7 @@ internal class ScheduleViewModelSaveTest : ScheduleViewModelTestBase() {
         assertEquals(ScheduleDefaults.days(), versions.first().days)
         assertEquals(LocalTime(15, 0), savedDay(DayOfWeek.TUESDAY).end)
         assertFalse(savedDay(DayOfWeek.SATURDAY).isWorking)
-        assertEquals(listOf<ScheduleEffect>(ScheduleEffect.Close), effects)
+        assertEquals(listOf<ScheduleEvent>(ScheduleEvent.Close), events)
     }
 
     // Existing test, kept: not in the plan, but it pins the week start setting to the saved date.
@@ -98,7 +98,7 @@ internal class ScheduleViewModelSaveTest : ScheduleViewModelTestBase() {
     @Test
     fun tSched031ADayOffWithInvalidHoursDoesNotBlockSave() = runTest {
         val viewModel = viewModel()
-        val effects = collectEffects(viewModel)
+        val events = collectEvents(viewModel)
         edit(viewModel, friday, setEnd("08:00"))
         toggle(viewModel, friday, on = false)
 
@@ -108,7 +108,7 @@ internal class ScheduleViewModelSaveTest : ScheduleViewModelTestBase() {
 
         send(viewModel, ScheduleIntent.OnSaveClick)
 
-        assertEquals(listOf<ScheduleEffect>(ScheduleEffect.Close), effects)
+        assertEquals(listOf<ScheduleEvent>(ScheduleEvent.Close), events)
         val saved = savedDay(friday)
         assertFalse(saved.isWorking)
         assertEquals(LocalTime(9, 0), saved.start)
@@ -122,7 +122,7 @@ internal class ScheduleViewModelSaveTest : ScheduleViewModelTestBase() {
         val gate = CompletableDeferred<Unit>()
         schedules.saveGate = gate
         val viewModel = viewModel()
-        val effects = collectEffects(viewModel)
+        val events = collectEvents(viewModel)
         edit(viewModel, monday, setBreak(45))
 
         send(viewModel, ScheduleIntent.OnSaveClick, ScheduleIntent.OnSaveClick)
@@ -130,7 +130,7 @@ internal class ScheduleViewModelSaveTest : ScheduleViewModelTestBase() {
         runCurrent()
 
         assertEquals(1, schedules.saveCalls)
-        assertEquals(listOf<ScheduleEffect>(ScheduleEffect.Close), effects)
+        assertEquals(listOf<ScheduleEvent>(ScheduleEvent.Close), events)
     }
 
     /** T-SCHED-033 · REQ-SCHED-028 */
@@ -139,38 +139,38 @@ internal class ScheduleViewModelSaveTest : ScheduleViewModelTestBase() {
         val gate = CompletableDeferred<Unit>()
         schedules.saveGate = gate
         val viewModel = viewModel()
-        val effects = collectEffects(viewModel)
+        val events = collectEvents(viewModel)
         edit(viewModel, monday, setBreak(45))
         send(viewModel, ScheduleIntent.OnSaveClick)
 
         send(viewModel, ScheduleIntent.OnBackClick)
 
-        assertEquals(emptyList(), effects)
+        assertEquals(emptyList(), events)
         assertFalse(viewModel.state.value.isDiscardDialogVisible)
 
         gate.complete(Unit)
         runCurrent()
-        assertEquals(listOf<ScheduleEffect>(ScheduleEffect.Close), effects)
+        assertEquals(listOf<ScheduleEvent>(ScheduleEvent.Close), events)
     }
 
     /** T-SCHED-034 · STATE-SCHED-015, ERR-SCHED-002 */
     @Test
     fun tSched034AStorageErrorKeepsTheDraftReportsItAndSaveCanBeTriedAgain() = runTest {
         val viewModel = viewModel()
-        val effects = collectEffects(viewModel)
+        val events = collectEvents(viewModel)
         edit(viewModel, monday, setBreak(60))
         schedules.nextSaveError = Result.Error(ScheduleError.Storage, "Disk full")
 
         send(viewModel, ScheduleIntent.OnSaveClick)
 
-        assertEquals(listOf<ScheduleEffect>(ScheduleEffect.SaveFailed), effects)
+        assertEquals(listOf<ScheduleEvent>(ScheduleEvent.SaveFailed), events)
         val state = viewModel.state.value
         assertEquals(60, state.dayTiming.getValue(monday).breakDuration?.inWholeMinutes)
         assertTrue(state.hasChanges)
 
         send(viewModel, ScheduleIntent.OnSaveClick)
 
-        assertEquals(listOf(ScheduleEffect.SaveFailed, ScheduleEffect.Close), effects)
+        assertEquals(listOf(ScheduleEvent.SaveFailed, ScheduleEvent.Close), events)
         assertEquals(60, savedDay(monday).breakMinutes)
     }
 
@@ -178,13 +178,13 @@ internal class ScheduleViewModelSaveTest : ScheduleViewModelTestBase() {
     @Test
     fun tSched035ARejectedWorkingDayReportsTheSameFailure() = runTest {
         val viewModel = viewModel()
-        val effects = collectEffects(viewModel)
+        val events = collectEvents(viewModel)
         edit(viewModel, monday, setBreak(60))
         schedules.nextSaveError = Result.Error(ScheduleError.InvalidSchedule(emptyMap()), "Invalid schedule")
 
         send(viewModel, ScheduleIntent.OnSaveClick)
 
-        assertEquals(listOf<ScheduleEffect>(ScheduleEffect.SaveFailed), effects)
+        assertEquals(listOf<ScheduleEvent>(ScheduleEvent.SaveFailed), events)
         assertEquals(60, viewModel.state.value.dayTiming.getValue(monday).breakDuration?.inWholeMinutes)
     }
 
@@ -192,13 +192,13 @@ internal class ScheduleViewModelSaveTest : ScheduleViewModelTestBase() {
     @Test
     fun tSched040SaveWithAnInvalidWorkingDayStoresNothing() = runTest {
         val viewModel = viewModel()
-        val effects = collectEffects(viewModel)
+        val events = collectEvents(viewModel)
         edit(viewModel, DayOfWeek.TUESDAY, setEnd("05:00"))
 
         send(viewModel, ScheduleIntent.OnSaveClick)
 
         assertEquals(0, schedules.saveCalls)
-        assertEquals(emptyList(), effects)
+        assertEquals(emptyList(), events)
     }
 
     /** T-SCHED-056 · REQ-SCHED-043 */

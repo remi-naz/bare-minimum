@@ -74,12 +74,12 @@ internal class ScheduleViewModelLoadTest : ScheduleViewModelTestBase() {
     fun tSched004ShowsLoadingUntilTheScheduleIsReadAndBackStillCloses() = runTest {
         schedules.holdLoad = true
         val viewModel = viewModel()
-        val effects = collectEffects(viewModel)
+        val events = collectEvents(viewModel)
 
         assertTrue(viewModel.state.value.isLoading)
         send(viewModel, ScheduleIntent.OnBackClick)
 
-        assertEquals(listOf<ScheduleEffect>(ScheduleEffect.Close), effects)
+        assertEquals(listOf<ScheduleEvent>(ScheduleEvent.Close), events)
         assertFalse(viewModel.state.value.isDiscardDialogVisible)
     }
 
