@@ -4,7 +4,7 @@ type: feature-flow
 area: timer  
 area_code: TODAY  
 status: approved  
-version: 1.0  
+version: 1.1  
 owner: Remijius  
 related:  
   - schedule/week-schedule.md  
@@ -90,6 +90,7 @@ This spec started from the screen as built and follows the developer's design of
 - **REQ-TODAY-036** Tapping Resume ends the break at the moment of the tap. The same entry keeps running.
 - **REQ-TODAY-037** Clocking out while on break ends the break and the entry at the same moment.
 - **REQ-TODAY-038** An entry can have any number of breaks. Only one can be open at a time.
+- **REQ-TODAY-061** A Break tap while already on break, or a Resume tap while not on break, stores nothing and shows no message. Example: Break tapped twice quickly starts one break.
 - **REQ-TODAY-039** Break time does not count as worked in the worked clock, the meters or the entry's duration. Example: 13:10 to 15:20 with an 8 minute break counts 2h 2m.
 - **REQ-TODAY-040** While on break, the running entry adds no worked time.
 - **REQ-TODAY-041** An open break is worked out from its stored start, so it stays right after the app is closed or the phone restarts.
@@ -110,6 +111,7 @@ Examples for a day scheduled 09:00 to 17:00 with a 30 minute break, which expect
 - **REQ-TODAY-042** Extra time is banked time plus any time worked over today's expected time. Example: 5 minutes short over the finished days and 35 minutes over today give 30m.
 - **REQ-TODAY-043** Extra time shows only when it is 1 minute or more.
 - **REQ-TODAY-044** The earlier clock-out time is now, plus what is left of today's expected time, minus the banked time. It rounds up to a whole minute. Example: at 15:30 with 1h 42m left and 17m banked, it is 16:55.
+- **REQ-TODAY-062** The earlier clock-out time is shown in the phone's current time zone, because the user compares it with the phone's clock.
 - **REQ-TODAY-045** The earlier clock-out time shows only while on the clock or on break, when banked time is 1 minute or more and today's expected time is not met yet. It is hidden while the running entry started on an earlier day.
 - **REQ-TODAY-057** When the banked time covers all that is left of today's expected time, "You can clock out now" shows in place of the earlier clock-out time, under the same conditions (REQ-TODAY-045, REQ-TODAY-047).
 - **REQ-TODAY-052** Extra time counts the current week only. It starts from zero on the first day of each week.
@@ -127,6 +129,7 @@ Examples for a day scheduled 09:00 to 17:00 with a 30 minute break, which expect
 - **REQ-TODAY-014** While on the clock or on break, the note field shows the running entry's stored note, or the user's newer text that is not saved yet.
 - **REQ-TODAY-054** The latest change to the running entry's note wins, whether it was made on Today or in the entry editor. Clocking out never brings back an older note.
 - **REQ-TODAY-055** The note field also empties when the running entry is ended or deleted outside Today.
+- **REQ-TODAY-060** Opening the running entry while a note save is still waiting saves the note first, so the entry editor shows the latest text.
 
 ### Totals
 
@@ -148,7 +151,7 @@ Examples for a day scheduled 09:00 to 17:00 with a 30 minute break, which expect
 
 ### Today's entries
 
-- **REQ-TODAY-025** The list shows every entry whose day is today, ordered by start time, earliest first. The running entry is included.
+- **REQ-TODAY-025** The list shows every entry whose day is today, ordered by start time, earliest first. Entries with the same start are listed in the order they were added. The running entry is included.
 - **REQ-TODAY-026** Tapping an entry opens the entry editor for it.
 - **REQ-TODAY-027** Tapping "Add manually" opens the entry editor to add an entry for today.
 
@@ -288,6 +291,7 @@ flowchart TD
 
 - **UI-TODAY-003** The status pill reads "Off the clock" in grey, "On the clock since 13:10" in green, or "On break since 15:12" in amber.
 - **UI-TODAY-004** The start time reads "09:02" when the entry started today, "yesterday 18:40" when it started yesterday, and "2026-12-07 18:40" when earlier.
+- **UI-TODAY-040** The break start in the status pill follows UI-TODAY-004: "On break since yesterday 23:50" when the break started yesterday.
 - **UI-TODAY-005** The worked clock shows hours, minutes and seconds with at least two digits each, as `05h:48m:12s`. The letters are smaller than the digits and grey. With 100 hours or more, every hour digit shows.
 - **UI-TODAY-006** Off the clock, one full-width button reads "Clock in" with a play icon, in the primary colour.
 - **UI-TODAY-024** On the clock, a split button of the same width shows "Clock out" with a stop icon, in the error colour, and "Break" with a pause icon, in amber.
@@ -442,3 +446,4 @@ None.
 | 0.5 | 2026-12-25 | The developer's answers on extra time, the breaks spec, the week meter, clocking out now, entries from an earlier day, failed saves, notes and 24 hours | Added REQ-TODAY-052 to 057, STATE-TODAY-021 and 022, ERR-TODAY-002 to 006. Changed REQ-TODAY-002, 014 and 045, STATE-TODAY-010, UI-TODAY-011 and 020 |
 | 0.6 | 2026-12-25 | The developer's answers to the last open questions; none are left | Added REQ-TODAY-058 and 059, UI-TODAY-039, A11Y-TODAY-010. Changed REQ-TODAY-030, 033, 045 and 057, STATE-TODAY-007, 008, 015 and 018, UI-TODAY-007 |
 | 1.0 | 2026-12-25 | Approved by the developer | REQ-TODAY-001 to 059, STATE-TODAY-001 to 022, VAL-TODAY-001, ERR-TODAY-001 to 006, UI-TODAY-001 to 039, A11Y-TODAY-001 to 010 |
+| 1.1 | 2026-12-25 | Gaps found while writing the tech spec, answered and approved by the developer | Added REQ-TODAY-060 to 062, UI-TODAY-040. Changed REQ-TODAY-025 |
