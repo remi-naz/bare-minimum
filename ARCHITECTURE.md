@@ -287,14 +287,14 @@ fun onIntent(intent: TodayIntent) {
 
 **ARCH-102** Input from the UI to a ViewModel is an intent. Each ViewModel takes it through one `fun onIntent(intent: XxxIntent)`, where `XxxIntent` is a `sealed interface` in `XxxState.kt` (ARCH-62). Intent members are named after the user interaction the UI saw, never after what the ViewModel will do with it: `On` + subject + a present-tense interaction, as in UI-10 (`OnSaveClick`, `OnBreakToggle`, `OnStartTimeChange(value)`, `OnDiscardConfirm`, `OnNoteChange(text)`), not `SaveSchedule`, `UpdateStartTime` or `ClockIn`. The UI only reports what happened; the ViewModel decides what it means, so the same tap can do different things depending on state without the UI knowing. An intent carries only what the UI has at that moment (the new text, the tapped day). In `onIntent`, every branch of `when (intent)` wraps its body in braces, even a single call: `is TodayIntent.OnClockOutClick -> { clockOut() }`, never `is TodayIntent.OnClockOutClick -> clockOut()`. Input is never called an event: `XxxEvent` names only one-off output from the ViewModel to the UI (ARCH-104).
 
-**ARCH-103** `ScheduleViewModel` in `feature/settings/impl` (`schedule/`) is the reference ViewModel. A new or migrated ViewModel must copy its shape, and its screen the shape of the files beside it. The older ViewModels do not follow the current rules yet (see "Known gaps"), so never copy their shape. Schedule's own one-off output still has the old names and a buffered channel, so take that part from ARCH-104.
+**ARCH-103** `ScheduleViewModel` in `feature/settings/impl` (`schedule/`) is the reference ViewModel. A new or migrated ViewModel must copy its shape, and its screen the shape of the files beside it. The older ViewModels do not follow the current rules yet (see "Known gaps"), so never copy their shape.
 
 | For | Copy from |
 |---|---|
 | Saved inputs, derived flows and one `state` built with `combineTuple` (ARCH-60, ARCH-61, ARCH-69) | `ScheduleViewModel.kt` |
 | Setting a draft once from stored data, without overwriting restored edits | `initState()` in `ScheduleViewModel.kt` |
-| A guarded save that reports its result as an event (ARCH-65; names and channel from ARCH-104) | `onSaveClick()` in `ScheduleViewModel.kt` |
-| State, intents and events (ARCH-62, ARCH-102; event names from ARCH-104) | `ScheduleState.kt` |
+| A guarded save that reports its result as an event (ARCH-65, ARCH-104) | `onSaveClick()` in `ScheduleViewModel.kt` |
+| State, intents and events (ARCH-62, ARCH-102, ARCH-104) | `ScheduleState.kt` |
 | Route composable, content and previews (UI-18, UI-26, UI-27) | `ScheduleScreen.kt` |
 | Tests | `ScheduleViewModelTestBase` and the `ScheduleViewModel…Test` classes; `ScheduleViewModelRestoreTest` in `iosTest` for process death |
 
@@ -412,5 +412,5 @@ These are true on `main` today and are called out so nobody builds on them by ac
 - There is no CI for builds or tests; the only workflow deploys the privacy page.
 - `TimeEntryDao` and `WorkScheduleDao` in `core:database` are `abstract class`es with `@Transaction open suspend fun` transactions, against ARCH-87. Converting them changes no schema or stored data.
 - Every ViewModel, screen, preview and test except Schedule's still uses `onEvent` and `XxxEvent`, with members named after the action (`ClockIn`, `SetStart`, `Save`) instead of the interaction. Renaming them to `onIntent` / `XxxIntent` with interaction names is pending (ARCH-102). [docs/02-architecture.md](docs/02-architecture.md) and [docs/04-screens.md](docs/04-screens.md) describe the code as it is until then.
-- Every ViewModel, Schedule's included, still names its one-off output `XxxEffect`, `effectChannel` and `effects`, against ARCH-104. The channels use `Channel.BUFFERED`, and some sends use `trySend`. Outside Schedule, `XxxEvent` is still the name of the input, so rename a screen's input to `XxxIntent` before its `XxxEffect` becomes `XxxEvent`. The two documents above, [docs/06-testing.md](docs/06-testing.md) and the Schedule test plan name the current code until then.
+- Every ViewModel except Schedule's still names its one-off output `XxxEffect`, `effectChannel` and `effects`, against ARCH-104. The channels use `Channel.BUFFERED`, and some sends use `trySend`. In those screens `XxxEvent` is still the name of the input, so rename a screen's input to `XxxIntent` before its `XxxEffect` becomes `XxxEvent`. The two documents above name the current code until then.
 - Every state class except `ScheduleState` is still named `XxxUiState`, in `XxxUiState.kt`, and every other ViewModel, screen, preview and test still uses `uiState`. Renaming them to `XxxState`, `XxxState.kt` and `state` is pending (ARCH-60, ARCH-62). The same two documents keep the old class names until then.

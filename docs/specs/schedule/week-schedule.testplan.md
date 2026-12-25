@@ -43,7 +43,7 @@ None. The four problems found in spec v1.0 (REQ-SCHED-006 unreachable, no tie ru
 - **Libraries:** `kotlin-test`, `kotlinx-coroutines-test`, `koin-test`. No mocking library, Turbine, Robolectric, UI test or screenshot library, and no `room-testing` (docs/06-testing.md, DEV-56, DEV-61).
 - **Where tests go:** rules in `core/domain/src/commonTest`; the ViewModel in `feature/settings/impl/src/commonTest`, package `...feature.settings.impl.schedule`; process-death restore in `feature/settings/impl/src/iosTest`, because `encodeToSavedState` is a stub on Android host tests (ARCH-69, docs/06-testing.md); Room in `core/data/src/iosTest` against `Room.inMemoryDatabaseBuilder<BareMinimumDatabase>().build(Dispatchers.IO)` (DEV-64); navigation in `shared/src/commonTest/.../NavigatorTest` (DEV-69); the Today hint in `feature/timer/impl/src/commonTest`.
 - **Fakes:** hand-written fakes implementing the real interfaces, state in a `MutableStateFlow` updated only with `update { }` (DEV-61, DEV-85), in each feature's `Fakes.kt`. `FakeTimeProvider` gives a fixed instant and a named zone (DEV-68).
-- **ViewModel tests** follow DEV-65: `Dispatchers.setMain(UnconfinedTestDispatcher())`, `state` and `effects` collected in `backgroundScope`, `SavedStateHandle()` by default (ARCH-69).
+- **ViewModel tests** follow DEV-65: `Dispatchers.setMain(UnconfinedTestDispatcher())`, `state` and `events` collected in `backgroundScope`, `SavedStateHandle()` by default (ARCH-69).
 - **Naming:** `<ClassUnderTest>Test` classes, camelCase behaviour sentences (DEV-20). The test-writing step adds the test ID and spec IDs to each test's KDoc.
 - **Results:** repository methods that can fail return `Result<D, E>` from `core:common` and never throw (DEV-86). So `saveSchedule` returns `Result.Error` with a schedule error type for an invalid working day and for a storage error, and `ensureDefaultSchedule` returns `Result.Error` for a storage error. Tests assert on those results, not on exceptions.
 - **Existing tests:** on `feature/schedule-week-view` the Schedule ViewModel already has tests (`ScheduleViewModelTest`, `...LoadTest`, `...SaveTest`, `...BackTest`). The test-writing step works on that branch and tags or extends the matching tests instead of duplicating them; it never weakens one (DEV-67).
@@ -96,7 +96,7 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Thursday 2026-12-10 1
 - **Level:** unit · **Priority:** should
 - **Given** the schedule flow has not emitted
 - **When** the state is collected, then Back is tapped
-- **Then** loading is true, and Back sends one `Close` effect with no discard dialog
+- **Then** loading is true, and Back sends one `Close` event with no discard dialog
 - **Fakes:** `FakeWorkScheduleRepository` with `holdLoad`
 - **Data:** none
 
@@ -315,7 +315,7 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Thursday 2026-12-10 1
 - **Level:** unit · **Priority:** must
 - **Given** the default week, with Tuesday's end changed to 15:00
 - **When** the user taps Save
-- **Then** the fake holds a version effective 2026-12-07 with Tuesday ending 15:00 and Saturday off, the 2000-01-01 version is unchanged, and one `Close` effect is sent
+- **Then** the fake holds a version effective 2026-12-07 with Tuesday ending 15:00 and Saturday off, the 2000-01-01 version is unchanged, and one `Close` event is sent
 - **Fakes:** standard
 - **Data:** none
 
@@ -372,7 +372,7 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Thursday 2026-12-10 1
 - **Level:** unit · **Priority:** must
 - **Given** the default week with one change, and `saveGate` holding the save
 - **When** the user taps Save twice, then the gate opens
-- **Then** `saveCalls` is 1 and exactly one `Close` effect is sent
+- **Then** `saveCalls` is 1 and exactly one `Close` event is sent
 - **Fakes:** `FakeWorkScheduleRepository` with `saveGate`
 - **Data:** none
 
@@ -381,7 +381,7 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Thursday 2026-12-10 1
 - **Level:** unit · **Priority:** must
 - **Given** the default week with one change, and a save held by `saveGate`
 - **When** the user taps Back, then the gate opens
-- **Then** while held, no effect is sent and no discard dialog opens; after the gate opens, one `Close` effect is sent
+- **Then** while held, no event is sent and no discard dialog opens; after the gate opens, one `Close` event is sent
 - **Fakes:** `FakeWorkScheduleRepository` with `saveGate`
 - **Data:** none
 
@@ -412,7 +412,7 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Thursday 2026-12-10 1
 - **Level:** unit · **Priority:** must
 - **Given** the default week is loaded, no edits
 - **When** the user taps Back
-- **Then** one `Close` effect is sent and no discard dialog opens
+- **Then** one `Close` event is sent and no discard dialog opens
 - **Fakes:** standard
 - **Data:** none
 
@@ -421,7 +421,7 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Thursday 2026-12-10 1
 - **Level:** unit · **Priority:** must
 - **Given** the default week, with Sunday turned on
 - **When** the user taps Back, then Keep editing, then Back, then Discard
-- **Then** the first Back opens the discard dialog; Keep editing closes it and Sunday is still a working day; Discard sends one `Close` effect and `saveCalls` is 0
+- **Then** the first Back opens the discard dialog; Keep editing closes it and Sunday is still a working day; Discard sends one `Close` event and `saveCalls` is 0
 - **Fakes:** standard
 - **Data:** none
 
@@ -454,7 +454,7 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Thursday 2026-12-10 1
 - **Level:** unit · **Priority:** must
 - **Given** Tuesday's end changed to 05:00
 - **When** the Save intent is sent
-- **Then** `saveCalls` is 0 and no effect is sent
+- **Then** `saveCalls` is 0 and no event is sent
 - **Fakes:** standard
 - **Data:** none
 - **Notes:** the button is disabled, but the intent can still arrive; the guard keeps ERR-SCHED-001 unreachable
