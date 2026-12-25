@@ -6,7 +6,7 @@ Stack: Kotlin Multiplatform (Kotlin 2.5.0) with Compose Multiplatform 1.13 and M
 
 ## How to read the rules
 
-Each rule starts on its own line with a bold ID, for example **AGENT-03**. An ID is the document's prefix, a hyphen and a number padded to at least two digits (`AGENT-03`, `ARCH-05`, `DEV-12`, `UI-06`, `ARCH-100`). "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason. A rule written as a plain instruction or fact ("Branch names are ...") is a hard rule too. IDs are never renumbered or reused; a rule that no longer applies is marked *(retired)* and kept. A new rule takes the next free ID. Rules cite each other by ID.
+Each rule starts on its own line with a bold ID, for example **AGENT-03**. An ID is the document's prefix, a hyphen and a number padded to at least two digits (`AGENT-03`, `ARCH-05`, `DEV-12`, `UI-06`, `ARCH-100`). "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason. A rule written as a plain instruction or fact ("Branch names are ...") is a hard rule too. IDs are never renumbered or reused. A rule that no longer applies is marked *(retired)* and kept, with one line saying when and what replaced it; its old wording is in git history. A new rule takes the next free ID. Rules cite each other by ID.
 
 ## Documents
 
@@ -101,9 +101,11 @@ Not in the repository (never commit them, DEV-12, DEV-55):
 
 **AGENT-12** Ask the developer before: adding, removing or upgrading a library or tool (DEV-56); changing stored data, the schema, preferences keys or file names (DEV-38 to DEV-50); anything touching security, signing, permissions, backup or privacy (DEV-51 to DEV-55); adding network calls (ARCH-04); adding background work or notifications (ARCH-91); and changing user-visible behaviour beyond the request (new tabs, flows, defaults, texts that change meaning).
 
-**AGENT-13** Make staged commits, each one logical step that builds and passes the tests (DEV-07), with messages in the format of DEV-08.
+**AGENT-13** Keep commits few: aim for one per pull request, or one for code and one for docs, and fold follow-up changes into the commit they belong to (DEV-88). Messages follow DEV-08.
 
-**AGENT-14** Never push to `main`, force-push, or rewrite pushed history unless the developer asks for it (DEV-05). The one exception: after rebasing your own work branch onto its target (AGENT-29), push it with `git push --force-with-lease`, never plain `--force`.
+**AGENT-14** *(retired 2026-12-25)* Replaced by AGENT-30.
+
+**AGENT-30** Never push to `main` or rewrite history that has reached it, unless the developer asks for it (DEV-89). You may rewrite and force-push a work branch that has not reached `main`, such as after a rebase (AGENT-29) or a fold (DEV-88). Always use `git push --force-with-lease`, never plain `--force`.
 
 **AGENT-15** Never change version numbers or create tags (DEV-11).
 
@@ -121,7 +123,7 @@ Not in the repository (never commit them, DEV-12, DEV-55):
 
 **AGENT-20** Run the tests and builds in DEV-70 (and DEV-71 or DEV-72 when they apply) from the worktree or checkout you changed.
 
-**AGENT-21** Review your own diff against this checklist and fix what fails: attribution (DEV-01); module boundaries (ARCH-10 to ARCH-13); repository shape and validation (ARCH-20 to ARCH-29); visibility (DEV-16); comments (DEV-17, DEV-83); Koin DSL, registration and abstractions (ARCH-30 to ARCH-36); routes and navigation (ARCH-40 to ARCH-45); time and domain rules (ARCH-50 to ARCH-59); ViewModel and state shape (ARCH-60 to ARCH-69, ARCH-102 to ARCH-105); theme, design, spacing and sizes (UI-01 to UI-07); composable API and screen structure (UI-08 to UI-14, UI-16, UI-17, UI-26, UI-27); stored data (DEV-38 to DEV-50); privacy (DEV-51 to DEV-55); strings (DEV-32 to DEV-35); previews and accessibility (UI-18 to UI-24); tests (DEV-62 to DEV-69); docs (DEV-75, DEV-77).
+**AGENT-21** Review your own diff against this checklist and fix what fails: attribution (DEV-01); module boundaries (ARCH-10 to ARCH-13); repository shape and validation (ARCH-20 to ARCH-29); visibility (DEV-16); comments (DEV-17, DEV-83); Koin DSL, registration and abstractions (ARCH-30 to ARCH-36); routes and navigation (ARCH-40 to ARCH-45); time and domain rules (ARCH-50 to ARCH-59); ViewModel and state shape (ARCH-60 to ARCH-69, ARCH-102 to ARCH-109); theme, design, spacing and sizes (UI-01 to UI-07); composable API and screen structure (UI-08 to UI-14, UI-16, UI-17, UI-26, UI-27); stored data (DEV-38 to DEV-50); privacy (DEV-51 to DEV-55); strings (DEV-32 to DEV-35); previews and accessibility (UI-18 to UI-24); tests (DEV-62 to DEV-69); docs (DEV-75, DEV-77).
 
 **AGENT-22** Never delete, skip or weaken tests to make them pass (DEV-67).
 

@@ -7,7 +7,7 @@ This document describes how BareMinimum is built today and sets the rules that e
 - Each rule starts on its own line with a bold ID, for example **ARCH-21**. An ID is the document's prefix, a hyphen and a number padded to at least two digits (`AGENT-03`, `ARCH-05`, `DEV-12`, `ARCH-100`).
 - "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason in the change. A rule written as a plain instruction or fact ("Branch names are ...") is a hard rule too.
 - IDs are grouped in blocks by section (`ARCH-0x` stack and build, `ARCH-1x` modules, and so on), so a new rule goes in its section with the next free number of that block.
-- IDs are never renumbered or reused. A rule that no longer applies is marked *(retired)* and kept.
+- IDs are never renumbered or reused. A rule that no longer applies is marked *(retired)* and kept, with one line saying when and what replaced it; its old wording is in git history.
 - Rules cite each other by ID where they overlap. `AGENT-` IDs are in [CLAUDE.md](CLAUDE.md), `DEV-` IDs in [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) and `UI-` IDs in [UI_STANDARDS.md](UI_STANDARDS.md).
 
 | Block | Section |
@@ -22,7 +22,7 @@ This document describes how BareMinimum is built today and sets the rules that e
 | `ARCH-7x` | UI foundation (moved to [UI_STANDARDS.md](UI_STANDARDS.md)) |
 | `ARCH-8x` | Database and settings storage |
 | `ARCH-9x` | Platform code, background work, notifications, backup and security |
-| `ARCH-10x` | Shared services and helpers (except ARCH-102 to ARCH-105, presentation layer rules that sit under "Presentation layer" because the `ARCH-6x` block was full) |
+| `ARCH-10x` | Shared services and helpers (except ARCH-102 to ARCH-109, presentation layer rules that sit under "Presentation layer" because the `ARCH-6x` block was full) |
 
 ## Stack and build
 
@@ -98,7 +98,7 @@ Inside a feature impl module (`feature/<name>/impl/src/commonMain/kotlin/dev/rid
 ```
 di/XxxModule.kt                 val xxxModule = module { viewModelOf(::XxxViewModel) }
 navigation/XxxEntry.kt          fun EntryProviderScope<NavKey>.xxxEntries(callbacks...)
-<screen>/XxxState.kt            XxxState, XxxIntent, XxxEvent, UI models (XxxUi)
+<screen>/XxxState.kt            XxxState, XxxIntent, XxxEvent, list row models (XxxUi)
 <screen>/XxxViewModel.kt        internal class XxxViewModel
 <screen>/XxxScreen.kt           XxxRoute (takes the ViewModel), XxxScreenContent (private: Scaffold, top app bar, dialogs, body), previews
 ui/                             feature-local formatting helpers (DateFormats.kt, DayNames.kt)
@@ -269,23 +269,23 @@ fun onIntent(intent: TodayIntent) {
 
 **ARCH-61** Intermediate flows inside a ViewModel stay plain cold `Flow`s, transformed with `mapLatest` (not `map`), except event streams where a slow collector must not drop values (the Undo messages in `EntryUndoViewModel` use `map`). Only a flow that several others read and that must not run twice (the running entry and the clock ticker in `TodayViewModel` and `TimesheetViewModel`) is shared with `toSharedFlow(viewModelScope)`. Never call `stateIn` or `shareIn` with `SharingStarted` directly in a ViewModel, and never expose a `SharedFlow` or `MutableStateFlow`.
 
-**ARCH-62** UI state must be an immutable `data class XxxState` with defaults that describe the loading state (`isLoading = true`), derived values as `get()` properties (`canSave`), and UI models named `XxxUi`. Intents and events are `sealed interface XxxIntent` / `XxxEvent` with `data object` and `data class` members, all in `XxxState.kt`. The state class is never named `XxxUiState`. Feature UI types are `internal`.
+**ARCH-62** *(retired 2026-12-25)* Replaced by ARCH-106, ARCH-107 and ARCH-108.
 
-**ARCH-63** *(retired 2026-12-25, replaced by ARCH-104)* One-off effects (navigate, close, show a snackbar) must go through a `Channel<XxxEffect>(Channel.BUFFERED)` exposed as `receiveAsFlow()`, sent with `trySend` from `onIntent` or `send` inside a coroutine. Never model them as state flags that the UI resets.
+**ARCH-63** *(retired 2026-12-25)* Replaced by ARCH-104.
 
 **ARCH-64** ViewModels must not hold Compose UI types (modifiers, colours, shapes, painters, composable lambdas), `Context`, platform objects, `Navigator`, string resources, formatted text or anything from another screen. They hold domain models, repository interfaces, `TimeProvider` and a `SavedStateHandle` that holds their local state (drafts, selections, dialog flags), read and written as ARCH-69 says, and a `TextFieldState` for each text field (ARCH-105); only in-flight flags such as a busy flag stay in a private `MutableStateFlow`. Formatting to text happens in composables from string resources. A ViewModel and its screen are both the presentation layer, so a ViewModel may hold a Compose state holder; the one used today is `TextFieldState` for text input (ARCH-105).
 
 **ARCH-65** Writes run in `viewModelScope.launch` with a busy flag guarded by `compareAndSet(expect = false, update = true)`, and must catch failures: rethrow `CancellationException`, catch the typed domain exception or `Exception`, and send an event such as `SaveFailed` (ARCH-104) so the UI shows a snackbar. A failed write must never crash the app. (`TodayViewModel.clockOut`, its note autosave and `SettingsViewModel`'s week start write do not catch yet; see the known gaps below.)
 
-**ARCH-66** *(retired 2026-12-17, replaced by ARCH-69)* Saved state: navigation state survives process death through serializable route keys; ViewModel state does not and is rebuilt from repositories. Transient UI-only state (which picker is open) may live in the screen with `remember`; anything the ViewModel needs for its logic lives in the ViewModel. Never put drafts in `rememberSaveable` and the ViewModel at the same time.
+**ARCH-66** *(retired 2026-12-17)* Replaced by ARCH-69.
 
-**ARCH-67** No business logic in composables. A composable may only lay out state, format it for display and forward intents (ARCH-102).
+**ARCH-67** No business logic in composables. A composable may only lay out state, format it for display and forward intents (ARCH-102). Checks on state belong in the ViewModel too (ARCH-107).
 
 **ARCH-68** Live values (running timers, the date rolling over at midnight) must come from `TimeProvider.ticker(period)` and be recomputed from stored instants on each tick (Today and Timesheet tick every second while an entry runs and every minute otherwise). Nothing counts in memory.
 
 **ARCH-69** Every ViewModel must survive process death through `SavedStateHandle`. It takes a `SavedStateHandle` constructor parameter (Koin supplies it with `viewModelOf`, so `KoinModulesVerifyTest` lists `SavedStateHandle` as an extra type), and every primitive value it builds its state from (selections, drafts and input text, dialog and mode flags, ids, enums, `kotlinx-datetime` values) is read from and written to that handle, never kept only in a private `MutableStateFlow` or field. User input above all: every value the user typed or picked (text, dates and times, toggles, selections) is written to the handle as it changes. `XxxState` and other composite classes (UI models, derived values) are never put in the handle and never built or set by hand: `state` is always derived by combining the handle's flows with repository flows (ARCH-60), so restoring the saved primitives rebuilds it. A value the handle stores natively (`String`, `Boolean`, `Int`, `Long`, `Float`, `Double`) is read with `savedStateHandle.getStateFlow(key, default)` and written with `savedStateHandle[key] = value`, never with `getMutableStateFlow`. Enums, `kotlinx-datetime` values, nullable values and every other `@Serializable` type use `savedStateHandle.savedStateFlow(key) { initial }` from `core:common` (`savedstate/`), which returns a `MutableStateFlow` that is encoded with kotlinx.serialization whenever the handle saves its state. Write that flow only with `flow.update { }`, never `flow.value =` (DEV-85). Call it once per key, and never use the same key with `getStateFlow` or `set`. Never put an enum or any other non-native type in `getStateFlow` or `set` directly, and never use the `saved { }` delegate for a value that feeds `state`: it has no flow to combine. Why: `saved { }` only caches the value in a field, and a raw enum is accepted by the Android Bundle but not by the iOS handle. Keys are top-level `private const val`s at the bottom of the ViewModel's own file, after the class, named in SCREAMING_SNAKE_CASE, e.g. `private const val WORKDAYS_SELECTION = "WORKDAYS_SELECTION"`. Prefer a value equal to the name; use a different string only when it describes the value better. Data that comes from repositories is not saved; it is reloaded. Transient UI-only state (which picker is open) may still live in the screen with `remember`, and a draft never lives in both `rememberSaveable` and the ViewModel. ViewModel tests build the ViewModel with `SavedStateHandle()` and cover restoring from a pre-filled handle.
 
-**ARCH-102** Input from the UI to a ViewModel is an intent. Each ViewModel takes it through one `fun onIntent(intent: XxxIntent)`, where `XxxIntent` is a `sealed interface` in `XxxState.kt` (ARCH-62). Intent members are named after the user interaction the UI saw, never after what the ViewModel will do with it: `On` + subject + a present-tense interaction, as in UI-10 (`OnSaveClick`, `OnBreakToggle`, `OnStartTimeChange(value)`, `OnDiscardConfirm`, `OnNoteChange(text)`), not `SaveSchedule`, `UpdateStartTime` or `ClockIn`. The UI only reports what happened; the ViewModel decides what it means, so the same tap can do different things depending on state without the UI knowing. An intent carries only what the UI has at that moment (the new text, the tapped day). In `onIntent`, every branch of `when (intent)` wraps its body in braces, even a single call: `is TodayIntent.OnClockOutClick -> { clockOut() }`, never `is TodayIntent.OnClockOutClick -> clockOut()`. Input is never called an event: `XxxEvent` names only one-off output from the ViewModel to the UI (ARCH-104). Text typed into a text field is the one input that is not an intent: it reaches the ViewModel through the field's `TextFieldState` (ARCH-105).
+**ARCH-102** Input from the UI to a ViewModel is an intent. Each ViewModel takes it through one `fun onIntent(intent: XxxIntent)`, where `XxxIntent` is a `sealed interface` in `XxxState.kt` (ARCH-106). Intent members are named after the user interaction the UI saw, never after what the ViewModel will do with it: `On` + subject + a present-tense interaction, as in UI-10 (`OnSaveClick`, `OnBreakToggle`, `OnStartTimeChange(value)`, `OnDiscardConfirm`, `OnNoteChange(text)`), not `SaveSchedule`, `UpdateStartTime` or `ClockIn`. The UI only reports what happened; the ViewModel decides what it means, so the same tap can do different things depending on state without the UI knowing. An intent carries only what the UI has at that moment (the new text, the tapped day). In `onIntent`, every branch of `when (intent)` wraps its body in braces, even a single call: `is TodayIntent.OnClockOutClick -> { clockOut() }`, never `is TodayIntent.OnClockOutClick -> clockOut()`. Input is never called an event: `XxxEvent` names only one-off output from the ViewModel to the UI (ARCH-104). Text typed into a text field is the one input that is not an intent: it reaches the ViewModel through the field's `TextFieldState` (ARCH-105).
 
 **ARCH-103** `ScheduleViewModel` in `feature/settings/impl` (`schedule/`) is the reference ViewModel. A new or migrated ViewModel must copy its shape, and its screen the shape of the files beside it. The older ViewModels do not follow the current rules yet (see "Known gaps"), so never copy their shape.
 
@@ -294,13 +294,13 @@ fun onIntent(intent: TodayIntent) {
 | Saved inputs, derived flows and one `state` built with `combineTuple` (ARCH-60, ARCH-61, ARCH-69) | `ScheduleViewModel.kt` |
 | Setting a draft once from stored data, without overwriting restored edits | `initState()` in `ScheduleViewModel.kt` |
 | A guarded save that reports its result as an event (ARCH-65, ARCH-104) | `onSaveClick()` in `ScheduleViewModel.kt` |
-| State, intents and events (ARCH-62, ARCH-102, ARCH-104) | `ScheduleState.kt` |
+| State, intents and events (ARCH-102, ARCH-104, ARCH-106) | `ScheduleState.kt` |
 | Route composable, content and previews (UI-18, UI-26, UI-27) | `ScheduleScreen.kt` |
 | Tests | `ScheduleViewModelTestBase` and the `ScheduleViewModel…Test` classes; `ScheduleViewModelRestoreTest` in `iosTest` for process death |
 
-Schedule's break field still takes its text through an intent; take text input from ARCH-105 instead. Two things Schedule does not need are copied from elsewhere, for that part only: the clock ticker from `TodayViewModel` (ARCH-68), and a navigation argument from `EntryEditorViewModel` (ARCH-34).
+Schedule's break field still takes its text through an intent; take text input from ARCH-105 instead. `ScheduleState` still has `get()` properties; shape a new state class by ARCH-107 instead. Two things Schedule does not need are copied from elsewhere, for that part only: the clock ticker from `TodayViewModel` (ARCH-68), and a navigation argument from `EntryEditorViewModel` (ARCH-34).
 
-**ARCH-104** One-off output from a ViewModel to its screen (navigate, close, show a snackbar) is an event, a `sealed interface XxxEvent` (ARCH-62). The ViewModel must send events through a private `eventChannel` and expose them as `events`, with no capacity argument on the channel:
+**ARCH-104** One-off output from a ViewModel to its screen (navigate, close, show a snackbar) is an event, a `sealed interface XxxEvent` (ARCH-106). The ViewModel must send events through a private `eventChannel` and expose them as `events`, with no capacity argument on the channel:
 
 ```kotlin
 private val eventChannel = Channel<ScheduleEvent>()
@@ -319,7 +319,33 @@ val noteState: TextFieldState by savedStateHandle.saveable(
 ) { TextFieldState() }
 ```
 
-The ViewModel reads the text with `snapshotFlow { noteState.text.toString() }`, a plain flow that may feed `state` (ARCH-61), and changes it only with `noteState.edit { }` or `noteState.setTextAndPlaceCursorAtEnd(text)`. Limits on what can be typed (length, allowed characters) go in the field's `inputTransformation`, which the ViewModel exposes beside the state when it depends on a rule (`EntryRules.MAX_NOTE_LENGTH`). Why: the field keeps exactly what was typed, with its cursor and selection. A rebuilt `state` can then never move the cursor or undo a keystroke, and the ViewModel can still empty or replace the text. `TextFieldState` is mutable, so it does not fit an immutable `XxxState` (ARCH-62); `saved { }` and `savedStateFlow` cannot save it, which is why `saveable` is used here only.
+The ViewModel reads the text with `snapshotFlow { noteState.text.toString() }`, a plain flow that may feed `state` (ARCH-61), and changes it only with `noteState.edit { }` or `noteState.setTextAndPlaceCursorAtEnd(text)`. Limits on what can be typed (length, allowed characters) go in the field's `inputTransformation`, which the ViewModel exposes beside the state when it depends on a rule (`EntryRules.MAX_NOTE_LENGTH`). Why: the field keeps exactly what was typed, with its cursor and selection. A rebuilt `state` can then never move the cursor or undo a keystroke, and the ViewModel can still empty or replace the text. `TextFieldState` is mutable, so it does not fit an immutable `XxxState` (ARCH-106); `saved { }` and `savedStateFlow` cannot save it, which is why `saveable` is used here only.
+
+**ARCH-106** UI state must be an immutable `data class XxxState` with defaults that describe the loading state (`isLoading = true`). The class is never named `XxxUiState`. Intents and events are `sealed interface XxxIntent` / `XxxEvent` with `data object` and `data class` members. All of them live in `XxxState.kt`, together with the UI models of list rows (`XxxUi`, ARCH-108). Feature UI types are `internal`.
+
+**ARCH-107** UI state holds values, never logic. `XxxState` and its `XxxUi` models must not have `get()` properties, functions or properties computed in the class body, above all none that search, filter, sort or count a list. The ViewModel works out every such value in its flows, with a pure function from `core:domain` `calc` when it is a business rule (ARCH-50). It passes the result as a plain constructor field:
+
+```kotlin
+// Never: the state checks its own fields
+data class ScheduleState(
+    val isLoading: Boolean = true,
+    val dayProblems: Map<DayOfWeek, WorkDayProblem> = emptyMap(),
+) {
+    val canSave: Boolean get() = !isLoading && dayProblems.isEmpty()
+}
+
+// Instead: the ViewModel works it out and the state only carries it
+data class ScheduleState(
+    val isLoading: Boolean = true,
+    val canSave: Boolean = false,
+)
+```
+
+A composable must not make these checks either. It never combines or compares fields of `state` (`state.hasChanges && state.canSave`), and never searches, filters, counts or checks a list from it (`state.entries.isEmpty()`). It may branch on one field (`if (state.isLoading)`, a `when` on an enum, a `null` check) and loop over a list to show its rows. A value that only the composable holds with `remember` (ARCH-69) is not covered. Why: a `get()` property runs in the UI each time a composable reads it. In the ViewModel, it runs only when its inputs change, and a ViewModel test can check it.
+
+**ARCH-108** Prefer a flat `XxxState`: no UI class of our own made only to group some of its fields, such as a `DialogUi` with a dialog's values or a `RunningEntryUi`, and no class nested inside `XxxState`. Put those values in `XxxState` as separate fields, with a shared name start when they belong together: a dialog is `isDiscardDialogVisible` plus the values it shows. Types we don't own are fine as fields: primitives, `String`, enums, `List`, `Set`, `Map`, `Map.Entry`, `Pair`, `Triple`, and `kotlin.time` and `kotlinx-datetime` types. So are domain models from `core:model` and `core:domain`, such as `DayTiming` and `WorkDayProblem`. A list whose rows have several values may use a row class, an immutable `XxxUi` data class at the top level of `XxxState.kt` that is flat in the same way. A small class that keeps related values and the maths on them together can also be worth it, such as `TimelineRange` in `ScheduleState`. Whether a class is worth it is the developer's call: an agent asks before adding such a class to a state, or before keeping one it would otherwise flatten, and states the approved reason in a comment above the class. Why: each field shows what the screen depends on, and sections can take only the values they use (UI-16).
+
+**ARCH-109** State that changes for one item of a list (selected, checked, expanded, or a problem with it) never lives inside the item or its `XxxUi` row class. Keep it beside the list in `XxxState`, keyed by the item's own id, such as a `DayOfWeek`, a `LocalDate` or an entry id. Use a `Set` of the keys that have it (`workingDaySelection: Set<DayOfWeek>`), a `Map` from key to value (`dayProblems: Map<DayOfWeek, WorkDayProblem>`), or one nullable key for a single selection (`selectedDate: LocalDate?`). The ViewModel changes it by adding or removing a key, never by finding the item, copying it with the new value and putting it back. Why: updates stay small in the ViewModel and in the UI, and the list only changes when its data does.
 
 ## UI foundation
 
@@ -426,4 +452,7 @@ These are true on `main` today and are called out so nobody builds on them by ac
 - Every ViewModel, screen, preview and test except Schedule's still uses `onEvent` and `XxxEvent`, with members named after the action (`ClockIn`, `SetStart`, `Save`) instead of the interaction. Renaming them to `onIntent` / `XxxIntent` with interaction names is pending (ARCH-102). [docs/02-architecture.md](docs/02-architecture.md) and [docs/04-screens.md](docs/04-screens.md) describe the code as it is until then.
 - Every ViewModel except Schedule's still names its one-off output `XxxEffect`, `effectChannel` and `effects`, against ARCH-104. The channels use `Channel.BUFFERED`, and some sends use `trySend`. In those screens `XxxEvent` is still the name of the input, so rename a screen's input to `XxxIntent` before its `XxxEffect` becomes `XxxEvent`. The two documents above name the current code until then.
 - These text fields still take their text as a `String` in state, changed through an intent or `onEvent`, against ARCH-105: the Today note, the entry editor note and Schedule's break field. None of them survives process death through `TextFieldState.Saver` yet.
-- Every state class except `ScheduleState` is still named `XxxUiState`, in `XxxUiState.kt`, and every other ViewModel, screen, preview and test still uses `uiState`. Renaming them to `XxxState`, `XxxState.kt` and `state` is pending (ARCH-60, ARCH-62). The same two documents keep the old class names until then.
+- These state classes still hold logic, against ARCH-107: `ScheduleState` (`workingDayCount`, `canSave`, `copyTargetDays`, `isCopyAllowed`), its `TimelineRange` (`hours`, `labels`, `fractionOf`) and `EntryEditorUiState` (`showEndsNextDay`, `canSave`). `TodayUiState`, `TimesheetUiState` and `SettingsUiState` hold none.
+- `TodayUiState` still has a field of a UI class of our own outside a list of rows, against ARCH-108: `running`, a `RunningEntryUi` that holds a `SinceDay`. In `TimesheetUiState`, each `HistoryDayUi` row holds its own list of `HistoryEntryUi`.
+- Every screen except the Calendar placeholder still checks or combines state in composables, against ARCH-107. Examples: `state.hasChanges && state.canSave` (Schedule), `Difference` (Today and Timesheet), `endError` (entry editor), `days.isEmpty()` (Timesheet) and `workingDays.size` (Settings).
+- Every state class except `ScheduleState` is still named `XxxUiState`, in `XxxUiState.kt`, and every other ViewModel, screen, preview and test still uses `uiState`. Renaming them to `XxxState`, `XxxState.kt` and `state` is pending (ARCH-60, ARCH-106). The same two documents keep the old class names until then.
