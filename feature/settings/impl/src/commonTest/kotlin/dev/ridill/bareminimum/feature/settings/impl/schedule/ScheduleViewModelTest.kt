@@ -1,5 +1,6 @@
 package dev.ridill.bareminimum.feature.settings.impl.schedule
 
+import dev.ridill.bareminimum.core.domain.calc.WorkDayProblem
 import dev.ridill.bareminimum.core.domain.calc.expectedDuration
 import dev.ridill.bareminimum.core.model.DayTiming
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -307,6 +308,43 @@ internal class ScheduleViewModelTest : ScheduleViewModelTestBase() {
         send(viewModel, setBreak(480))
         assertFalse(viewModel.state.value.isCopyAllowed)
         send(viewModel, ScheduleIntent.OnCopyToClick)
+        assertFalse(viewModel.state.value.isCopyDialogVisible)
+    }
+
+    @Test
+    fun workingDaysAreListedInWeekOrder() = runTest {
+        settings.setWeekStart(sunday)
+        val viewModel = viewModel()
+
+        toggle(viewModel, saturday, on = true)
+        toggle(viewModel, sunday, on = true)
+        toggle(viewModel, wednesday, on = false)
+
+        assertEquals(
+            listOf(sunday, monday, tuesday, DayOfWeek.THURSDAY, friday, saturday),
+            viewModel.state.value.workingDaysInWeekOrder,
+        )
+    }
+
+    @Test
+    fun theOpenSheetShowsOnlyItsOwnDaysProblem() = runTest {
+        val viewModel = viewModel()
+        edit(viewModel, monday, setEnd("08:00"))
+
+        send(viewModel, ScheduleIntent.OnDayTimingClick(tuesday))
+        assertNull(viewModel.state.value.editingDayProblem)
+
+        send(viewModel, ScheduleIntent.OnDayTimingClick(monday))
+        assertEquals(WorkDayProblem.EndNotAfterStart, viewModel.state.value.editingDayProblem)
+    }
+
+    @Test
+    fun theCopyDialogIsNeverShownWithoutTheDaySheet() = runTest {
+        val viewModel = viewModel()
+        send(viewModel, ScheduleIntent.OnDayTimingClick(monday), ScheduleIntent.OnCopyToClick)
+
+        send(viewModel, ScheduleIntent.OnDayTimingEditDismiss)
+
         assertFalse(viewModel.state.value.isCopyDialogVisible)
     }
 }

@@ -105,7 +105,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.lerp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -122,12 +121,9 @@ import dev.ridill.bareminimum.core.designsystem.component.animation.AnimatedCoun
 import dev.ridill.bareminimum.core.designsystem.component.formatDuration
 import dev.ridill.bareminimum.core.designsystem.component.rememberSnackbarController
 import dev.ridill.bareminimum.core.designsystem.component.speakDuration
-import dev.ridill.bareminimum.core.designsystem.preview.BooleanPreviewParameterProvider
 import dev.ridill.bareminimum.core.designsystem.theme.BareMinimumTheme
 import dev.ridill.bareminimum.core.designsystem.theme.pill
 import dev.ridill.bareminimum.core.designsystem.theme.spacing
-import dev.ridill.bareminimum.core.domain.calc.DEFAULT_9_TO_5
-import dev.ridill.bareminimum.core.domain.calc.ScheduleDefaults
 import dev.ridill.bareminimum.core.domain.calc.WorkDayProblem
 import dev.ridill.bareminimum.core.domain.calc.expectedDuration
 import dev.ridill.bareminimum.core.model.DayTiming
@@ -173,7 +169,6 @@ import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_keep_editing
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_legend_break
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_legend_working
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_no_time
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_row_description
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_row_description_off
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_row_description_problem
@@ -278,7 +273,7 @@ private fun ScheduleScreenContent(
                             onClick = { onIntent(ScheduleIntent.OnSaveClick) },
                             modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small),
                             // The button is still on screen, and can be tapped, while it fades out.
-                            enabled = state.hasChanges && state.canSave,
+                            enabled = state.isSaveEnabled,
                         ) {
                             Text(stringResource(Res.string.schedule_save))
                         }
@@ -314,6 +309,7 @@ private fun ScheduleScreenContent(
                     weeklyTotalDuration = state.weekTotal,
                     weekDays = state.weekDays,
                     workingDays = state.workingDaySelection,
+                    workingDaysInWeekOrder = state.workingDaysInWeekOrder,
                     workingDayCount = state.workingDayCount,
                     onWorkingDayToggle = { day, checked ->
                         onIntent(ScheduleIntent.OnWorkingDayToggle(day, checked))
@@ -342,28 +338,29 @@ private fun ScheduleScreenContent(
     }
 
     state.editingDayTimingEntry?.let { [day, timing] ->
-        DayTimingEditSheet(
-            day = day,
-            timing = timing,
-            isWorking = day in state.workingDaySelection,
-            problem = state.dayProblems[day],
-            isCopyAllowed = state.isCopyAllowed,
-            onTimeEdit = { field, time ->
-                onIntent(ScheduleIntent.OnTimeChange(field, time))
-            },
-            onBreakEdit = { onIntent(ScheduleIntent.OnBreakChange(it)) },
-            onCopyToClick = { onIntent(ScheduleIntent.OnCopyToClick) },
-            onDismiss = { onIntent(ScheduleIntent.OnDayTimingEditDismiss) },
-        )
-
-        if (state.isCopyDialogVisible && timing != null) {
-            CopyDaysDialog(
-                sourceDay = day,
+        if (timing != null) {
+            DayTimingEditSheet(
+                day = day,
                 timing = timing,
-                targetDays = state.copyTargetDays,
-                onConfirm = { onIntent(ScheduleIntent.OnCopyConfirm(it)) },
-                onDismiss = { onIntent(ScheduleIntent.OnCopyDialogDismiss) },
+                problem = state.editingDayProblem,
+                isCopyAllowed = state.isCopyAllowed,
+                onTimeEdit = { field, time ->
+                    onIntent(ScheduleIntent.OnTimeChange(field, time))
+                },
+                onBreakEdit = { onIntent(ScheduleIntent.OnBreakChange(it)) },
+                onCopyToClick = { onIntent(ScheduleIntent.OnCopyToClick) },
+                onDismiss = { onIntent(ScheduleIntent.OnDayTimingEditDismiss) },
             )
+
+            if (state.isCopyDialogVisible) {
+                CopyDaysDialog(
+                    sourceDay = day,
+                    timing = timing,
+                    targetDays = state.copyTargetDays,
+                    onConfirm = { onIntent(ScheduleIntent.OnCopyConfirm(it)) },
+                    onDismiss = { onIntent(ScheduleIntent.OnCopyDialogDismiss) },
+                )
+            }
         }
     }
 
@@ -386,12 +383,11 @@ private val DashGap = 3.dp
 @Composable
 private fun DayTimingEditSheet(
     day: DayOfWeek,
-    timing: DayTiming?,
-    isWorking: Boolean,
+    timing: DayTiming,
     problem: WorkDayProblem?,
     isCopyAllowed: Boolean,
     onTimeEdit: (DayField, LocalTime) -> Unit,
-    onBreakEdit: (String) -> Unit,
+    onBreakEdit: (Int) -> Unit,
     onCopyToClick: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -407,7 +403,6 @@ private fun DayTimingEditSheet(
         DayTimingEditSheetContent(
             day = day,
             timing = timing,
-            isWorking = isWorking,
             problem = problem,
             isCopyAllowed = isCopyAllowed,
             onTimeEdit = onTimeEdit,
@@ -423,6 +418,7 @@ private fun WeekCard(
     weeklyTotalDuration: Duration,
     weekDays: List<DayOfWeek>,
     workingDays: Set<DayOfWeek>,
+    workingDaysInWeekOrder: List<DayOfWeek>,
     workingDayCount: Int,
     onWorkingDayToggle: (DayOfWeek, Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -482,6 +478,7 @@ private fun WeekCard(
             WorkingDayToggles(
                 weekDays = weekDays,
                 workingDays = workingDays,
+                workingDaysInWeekOrder = workingDaysInWeekOrder,
                 onDayToggle = onWorkingDayToggle,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -572,10 +569,10 @@ private val ChipVerticalPadding = 6.dp
 private fun WorkingDayToggles(
     weekDays: List<DayOfWeek>,
     workingDays: Set<DayOfWeek>,
+    workingDaysInWeekOrder: List<DayOfWeek>,
     onDayToggle: (DayOfWeek, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val workingInWeekOrder = weekDays.filter { it in workingDays }
     val groupLabel = stringResource(Res.string.schedule_working_days_group)
     Row(
         modifier = modifier.semantics { contentDescription = groupLabel },
@@ -592,8 +589,8 @@ private fun WorkingDayToggles(
                     .semantics { contentDescription = dayName },
                 shapes = connectedShapes(
                     checked = isChecked,
-                    selectedIndex = workingInWeekOrder.indexOf(day),
-                    selectionSize = workingInWeekOrder.size,
+                    selectedIndex = workingDaysInWeekOrder.indexOf(day),
+                    selectionSize = workingDaysInWeekOrder.size,
                 ),
                 colors = ToggleButtonDefaults.colors(
                     containerColor = Color.Transparent,
@@ -1105,18 +1102,17 @@ private val LegendItemGap = 6.dp
 @Composable
 private fun DayTimingEditSheetContent(
     day: DayOfWeek,
-    timing: DayTiming?,
-    isWorking: Boolean,
+    timing: DayTiming,
     problem: WorkDayProblem?,
     isCopyAllowed: Boolean,
     onTimeEdit: (DayField, LocalTime) -> Unit,
-    onBreakEdit: (String) -> Unit,
+    onBreakEdit: (Int) -> Unit,
     onCopyToClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var editingField by remember { mutableStateOf<DayField?>(null) }
     var showTimePicker by remember { mutableStateOf(false) }
-    val expectedDuration = timing?.expectedDuration.orZeroSeconds()
+    val expectedDuration = timing.expectedDuration
     val spacing = MaterialTheme.spacing
 
     Column(
@@ -1139,31 +1135,22 @@ private fun DayTimingEditSheetContent(
                 style = MaterialTheme.typography.titleLarge,
             )
 
-            if (isWorking) {
-                val spoken = stringResource(
+            val spoken = stringResource(
+                Res.string.schedule_day_expected,
+                speakDuration(expectedDuration),
+            )
+            Text(
+                text = stringResource(
                     Res.string.schedule_day_expected,
-                    speakDuration(expectedDuration),
-                )
-                Text(
-                    text = stringResource(
-                        Res.string.schedule_day_expected,
-                        formatDuration(expectedDuration),
-                    ),
-                    modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
-                    style = MaterialTheme.typography.bodyMedium.merge(TabularFigures),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Text(
-                    text = stringResource(Res.string.schedule_day_off),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+                    formatDuration(expectedDuration),
+                ),
+                modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
+                style = MaterialTheme.typography.bodyMedium.merge(TabularFigures),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
-        val noTime = stringResource(Res.string.schedule_no_time)
-        val breakOrZero = timing?.breakDuration.orZeroSeconds()
+        val breakOrZero = timing.breakDuration.orZeroSeconds()
         val shapes = MaterialTheme.shapes
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1171,7 +1158,7 @@ private fun DayTimingEditSheetContent(
         ) {
             ValueTile(
                 label = stringResource(Res.string.schedule_start),
-                value = if (isWorking) timing?.start?.format(TimeFormat).orEmpty() else noTime,
+                value = timing.start.format(TimeFormat),
                 enabled = true,
                 isError = problem == WorkDayProblem.EndNotAfterStart,
                 shape = shapes.large.copy(
@@ -1185,7 +1172,7 @@ private fun DayTimingEditSheetContent(
             )
             ValueTile(
                 label = stringResource(Res.string.schedule_end),
-                value = if (isWorking) timing?.end?.format(TimeFormat).orEmpty() else noTime,
+                value = timing.end.format(TimeFormat),
                 enabled = true,
                 isError = problem == WorkDayProblem.EndNotAfterStart,
                 shape = shapes.extraSmall,
@@ -1197,7 +1184,6 @@ private fun DayTimingEditSheetContent(
             ValueTile(
                 label = stringResource(Res.string.schedule_break),
                 value = when {
-                    !isWorking -> noTime
                     breakOrZero.isPositive() -> formatDuration(breakOrZero)
                     else -> stringResource(Res.string.schedule_break_none)
                 },
@@ -1222,26 +1208,24 @@ private fun DayTimingEditSheetContent(
             )
         }
 
-        if (isWorking) {
-            OutlinedButton(onClick = onCopyToClick, enabled = isCopyAllowed) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_content_copy),
-                    contentDescription = null,
-                    modifier = Modifier.size(ButtonDefaults.IconSize),
-                )
+        OutlinedButton(onClick = onCopyToClick, enabled = isCopyAllowed) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_content_copy),
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize),
+            )
 
-                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
 
-                Text(stringResource(Res.string.schedule_copy_to))
-            }
+            Text(stringResource(Res.string.schedule_copy_to))
         }
     }
 
     editingField?.let { field ->
         AppTimePicker(
             initialTime = when (field) {
-                DayField.Start -> timing?.start ?: ScheduleDefaults.Start
-                DayField.End -> timing?.end ?: ScheduleDefaults.End
+                DayField.Start -> timing.start
+                DayField.End -> timing.end
             },
             onConfirm = { time ->
                 onTimeEdit(field, time)
@@ -1256,9 +1240,9 @@ private fun DayTimingEditSheetContent(
     if (showTimePicker) {
         BreakDialog(
             day = day,
-            timing = timing ?: DayTiming.DEFAULT_9_TO_5,
-            onConfirm = { text ->
-                onBreakEdit(text)
+            timing = timing,
+            onConfirm = { minutes ->
+                onBreakEdit(minutes)
                 showTimePicker = false
             },
             onDismiss = { showTimePicker = false },
@@ -1323,12 +1307,12 @@ private val TileMinHeight = 72.dp
 private val TileVerticalPadding = 10.dp
 private val TileErrorBorderWidth = 2.dp
 
-/** Picks the break on two wheels or types it in minutes. [onConfirm] gets whole minutes as text. */
+/** Picks the break on two wheels or types it in minutes. [onConfirm] gets whole minutes. */
 @Composable
 private fun BreakDialog(
     day: DayOfWeek,
     timing: DayTiming,
-    onConfirm: (String) -> Unit,
+    onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1406,7 +1390,7 @@ private fun BreakDialog(
                     Text(stringResource(Res.string.schedule_time_cancel))
                 }
                 Button(
-                    onClick = { onConfirm(breakMinutes.toString()) },
+                    onClick = { onConfirm(breakMinutes) },
                     enabled = check.isOkEnabled,
                 ) {
                     Text(stringResource(Res.string.schedule_time_ok))
@@ -1790,8 +1774,11 @@ private val PreviewState = ScheduleState(
     effectiveFrom = LocalDate(2026, 12, 14),
     weekDays = DayOfWeek.entries,
     workingDaySelection = PreviewWorkingDays,
+    workingDaysInWeekOrder = PreviewWorkingDays.toList(),
+    workingDayCount = PreviewWorkingDays.size,
     dayTiming = DayOfWeek.entries.associateWith { PreviewDayTimingValue },
     hasChanges = true,
+    isSaveEnabled = true,
 )
 
 @PreviewLightDark
@@ -1810,7 +1797,7 @@ private fun ScheduleScreenContentPreview() {
 private fun ScheduleScreenNoChangesPreview() {
     BareMinimumTheme {
         ScheduleScreenContent(
-            state = PreviewState.copy(hasChanges = false),
+            state = PreviewState.copy(hasChanges = false, isSaveEnabled = false),
             onIntent = {},
         )
     }
@@ -1824,6 +1811,7 @@ private fun ScheduleScreenProblemPreview() {
             state = PreviewState.copy(
                 weekTotal = 30.hours,
                 dayProblems = mapOf(DayOfWeek.TUESDAY to WorkDayProblem.EndNotAfterStart),
+                isSaveEnabled = false,
             ),
             onIntent = {},
         )
@@ -1848,6 +1836,7 @@ private fun PreviewWorkingDayToggles() {
         WorkingDayToggles(
             weekDays = DayOfWeek.entries,
             workingDays = PreviewWorkingDays,
+            workingDaysInWeekOrder = PreviewWorkingDays.toList(),
             onDayToggle = { _, _ -> },
             modifier = Modifier.fillMaxWidth(),
         )
@@ -1898,17 +1887,14 @@ private fun PreviewSelectedTimelineRow() {
 
 @PreviewLightDark
 @Composable
-private fun PreviewDayTimingEditSheetContent(
-    @PreviewParameter(BooleanPreviewParameterProvider::class) isWorking: Boolean,
-) {
+private fun PreviewDayTimingEditSheetContent() {
     BareMinimumTheme {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest) {
             DayTimingEditSheetContent(
                 day = DayOfWeek.WEDNESDAY,
                 timing = PreviewDayTimingValue,
-                isWorking = isWorking,
                 problem = null,
-                isCopyAllowed = isWorking,
+                isCopyAllowed = true,
                 onTimeEdit = { _, _ -> },
                 onBreakEdit = {},
                 onCopyToClick = {},
@@ -1926,7 +1912,6 @@ private fun DayTimingEditSheetProblemPreview() {
             DayTimingEditSheetContent(
                 day = DayOfWeek.WEDNESDAY,
                 timing = PreviewDayTimingValue.copy(end = LocalTime(8, 0)),
-                isWorking = true,
                 problem = WorkDayProblem.EndNotAfterStart,
                 isCopyAllowed = false,
                 onTimeEdit = { _, _ -> },

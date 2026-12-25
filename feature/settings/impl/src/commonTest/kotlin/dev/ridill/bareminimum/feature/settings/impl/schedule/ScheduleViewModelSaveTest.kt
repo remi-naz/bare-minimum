@@ -104,7 +104,7 @@ internal class ScheduleViewModelSaveTest : ScheduleViewModelTestBase() {
 
         val state = viewModel.state.value
         assertFalse(friday in state.dayProblems)
-        assertTrue(state.canSave)
+        assertTrue(state.isSaveEnabled)
 
         send(viewModel, ScheduleIntent.OnSaveClick)
 
