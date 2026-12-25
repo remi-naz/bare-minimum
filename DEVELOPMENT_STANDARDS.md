@@ -241,7 +241,7 @@ Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` 
 
 ## 14. These documents
 
-**DEV-74** Every code change must follow every rule in [CLAUDE.md](CLAUDE.md), [ARCHITECTURE.md](ARCHITECTURE.md), this document, [UI_STANDARDS.md](UI_STANDARDS.md) and the product docs in [docs/](docs/README.md). For behaviour, the source of truth is the spec in `docs/specs/` that covers it, unless it is still a draft. Otherwise it is the product spec ([docs/01-product-spec.md](docs/01-product-spec.md)), which wins over the design prototype until a conflict is resolved.
+**DEV-74** Every code change must follow every rule in [CLAUDE.md](CLAUDE.md), [ARCHITECTURE.md](ARCHITECTURE.md), this document, [UI_STANDARDS.md](UI_STANDARDS.md) and the product docs in [docs/](docs/README.md). For behaviour, the source of truth is the spec in `docs/specs/` that covers it, unless it is still a draft. Otherwise it is the product spec ([docs/01-product-spec.md](docs/01-product-spec.md)), which wins over the design prototype until a conflict is resolved. A rule is written in one place only: when a spec is approved, remove the rules it covers from the product spec and [docs/04-screens.md](docs/04-screens.md), and link to the spec instead.
 
 **DEV-75** If a change makes any doc wrong or incomplete (including `docs/01` to `docs/05`, `docs/design/README.md`, `docs/privacy/index.html` and `README.md`), update the doc in the same branch.
 

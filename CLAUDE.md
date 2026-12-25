@@ -17,7 +17,7 @@ Each rule starts on its own line with a bold ID, for example **AGENT-03**. An ID
 | [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) | Attribution, git, style, naming, strings, stored data, privacy, dependencies, errors, tests, verification, recipes | `DEV-` |
 | [UI_STANDARDS.md](UI_STANDARDS.md) | Compose UI: theme, spacing and sizes, composable API, screen structure, top app bars, previews, messages, accessibility | `UI-` |
 | [AGENTS.md](AGENTS.md) | Pointer to this file for other agent tools | none |
-| [docs/01-product-spec.md](docs/01-product-spec.md) | Features F1 to F7, rules and edge cases, milestones, open questions. Source of truth for behaviour that no spec in `docs/specs/` covers | none |
+| [docs/01-product-spec.md](docs/01-product-spec.md) | Features F1 to F7, rules and edge cases, milestones, open questions. Holds the rules only for features that have no spec in `docs/specs/` yet | none |
 | [docs/specs/](docs/specs/) | One spec per screen or feature: [week-schedule.md](docs/specs/schedule/week-schedule.md), [today.md](docs/specs/timer/today.md). Single source of truth for the behaviour it covers | spec IDs such as `REQ-TODAY-` |
 | [docs/02-architecture.md](docs/02-architecture.md) | Detailed description of modules, convention plugins, each built feature, data flow, testing | none |
 | [docs/03-data-model.md](docs/03-data-model.md) | Models, Room tables and columns, preferences keys, DAOs, repositories, calculations | none |
