@@ -33,3 +33,6 @@ google-services.json
 # Release signing (keystore lives outside the repo or in keystore/)
 keystore/
 keystore.properties
+
+# Release bundle and R8 mapping.txt written to androidApp/release/
+androidApp/release/
