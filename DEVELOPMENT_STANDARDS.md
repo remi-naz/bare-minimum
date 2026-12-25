@@ -6,7 +6,7 @@ The rules for changing code in BareMinimum: attribution, git, style, naming, res
 
 - Each rule starts on its own line with a bold ID, for example **DEV-12**. `DEV-` IDs are numbered in order through the document. An ID is the document's prefix, a hyphen and a number padded to at least two digits (`AGENT-03`, `ARCH-05`, `DEV-12`, `ARCH-100`).
 - "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason in the change. A rule written as a plain instruction or fact ("Branch names are ...") is a hard rule too.
-- IDs are never renumbered or reused. A new rule takes the next free number (the highest `DEV-` ID plus one), even if it sits in an earlier section. A rule that no longer applies is marked *(retired)* and kept.
+- IDs are never renumbered or reused. A new rule takes the next free number (the highest `DEV-` ID plus one), even if it sits in an earlier section. A rule that no longer applies is marked *(retired)* and kept, with one line saying when and what replaced it; its old wording is in git history.
 - Rules cite each other by ID where they overlap. `AGENT-` IDs are in [CLAUDE.md](CLAUDE.md), `ARCH-` IDs in [ARCHITECTURE.md](ARCHITECTURE.md) and `UI-` IDs in [UI_STANDARDS.md](UI_STANDARDS.md).
 
 ## 1. Attribution
@@ -25,13 +25,17 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 
 **DEV-04** Branch names are `<type>/<short-kebab-description>`, with type one of `feature`, `fix`, `refactor`, `docs`, `release`, `chore`. Example: `fix/clock-out-crash`.
 
-**DEV-05** Never push to `main`, force-push a branch others have pulled, or rewrite pushed history (rebase, amend, reset) unless the developer asks for it. Exception: an agent may push its own work branch with `git push --force-with-lease` after rebasing it onto the target branch (DEV-82).
+**DEV-05** *(retired 2026-12-25)* Replaced by DEV-89.
+
+**DEV-89** Never push to `main`, and never rewrite history that has reached `main`, unless the developer asks for it. An agent may rewrite and force-push a work branch that has not reached `main`, such as after a rebase (DEV-82) or after folding a change into a commit (DEV-88). It always uses `git push --force-with-lease`, never plain `--force`.
 
 **DEV-06** Only the developer opens, merges, closes or comments on pull requests. Agents never do (AGENT-25): that would need a `gh` login on the developer's machine.
 
-**DEV-82** After committing, the agent always pushes the work branch and gives the developer the GitHub link to create the pull request, so the code can be found on GitHub. It does not ask in chat or wait for a reply before pushing: the tool's permission prompt is the developer's approval. Before giving the link to create the pull request, it runs `git fetch origin` and rebases the branch onto the target branch (`main` unless the developer named another): `git rebase origin/<target>`. It resolves conflicts only when the right result is clear, then builds and runs the tests again; otherwise it runs `git rebase --abort` and tells the developer which files conflict. It pushes with `git push -u origin <branch>` the first time; if the branch was already pushed and the rebase rewrote it, it uses `git push --force-with-lease`. The developer raises the pull request (DEV-06). Never push `main` unless the developer asks for it (DEV-05), and never use plain `--force`.
+**DEV-82** After committing, the agent always pushes the work branch and gives the developer the GitHub link to create the pull request, so the code can be found on GitHub. It does not ask in chat or wait for a reply before pushing: the tool's permission prompt is the developer's approval. Before giving the link to create the pull request, it runs `git fetch origin` and rebases the branch onto the target branch (`main` unless the developer named another): `git rebase origin/<target>`. It resolves conflicts only when the right result is clear, then builds and runs the tests again; otherwise it runs `git rebase --abort` and tells the developer which files conflict. It pushes with `git push -u origin <branch>` the first time; if the branch was already pushed and the rebase rewrote it, it uses `git push --force-with-lease`. The developer raises the pull request (DEV-06). Never push `main` unless the developer asks for it (DEV-89), and never use plain `--force`.
 
-**DEV-07** Make staged commits: each commit is one logical step, builds, and passes the tests. Do not mix unrelated changes in one commit.
+**DEV-07** *(retired 2026-12-25)* Replaced by DEV-88.
+
+**DEV-88** Keep a branch's commits few: aim for one commit per pull request. One code commit plus one `docs:` commit (DEV-77) is also fine. Every commit builds, passes the tests and holds no unrelated changes. Fold a follow-up change into the commit it belongs to while the branch has not reached `main`, including a change the developer asks for after the commit. Use `git commit --amend` for the last commit, or `git commit --fixup <commit>` and `git rebase --autosquash` for an earlier one, then push with `git push --force-with-lease` (DEV-89). Make a separate commit only for a change that may need reverting on its own, such as a risky or uncertain step, and say why in its body.
 
 **DEV-08** Commit message format: a title of at most 72 characters, imperative, starting with the area (`Timer:`, `Timesheet:`, `Entry:`, `Settings:`, `Schedule:`, `Calendar:`, `Domain:`, `Data:`, `Database:`, `Design system:`, `Shell:`, `Build:`, `Release:`), or `docs:` for a commit that changes only documentation (DEV-77). Then a blank line and a plain-English body that says what changed and why, when that is not obvious. No attribution (DEV-01), no ticket noise, no emoji.
 
@@ -263,7 +267,7 @@ Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` 
 
 1. Read the feature's section in [docs/04-screens.md](docs/04-screens.md) and its spec (DEV-74).
 2. Add the route key `XxxRoute` to the feature's api module and register it in `xxxNavKeys()` (ARCH-40, ARCH-41, DEV-50).
-3. In the impl module, create `<screen>/XxxState.kt` (state, intents, events), `XxxViewModel.kt` and `XxxScreen.kt` with the route composable and the private `XxxScreenContent` it calls directly, copying the shape of `ScheduleViewModel` and its files (ARCH-60 to ARCH-69, ARCH-102 to ARCH-104, DEV-19, UI-26, UI-27); split long screens into private sections that take only what they use (UI-16), and give a top app bar a scroll behaviour (UI-17).
+3. In the impl module, create `<screen>/XxxState.kt` (state, intents, events), `XxxViewModel.kt` and `XxxScreen.kt` with the route composable and the private `XxxScreenContent` it calls directly, copying the shape of `ScheduleViewModel` and its files (ARCH-60 to ARCH-69, ARCH-102 to ARCH-109, DEV-19, UI-26, UI-27); split long screens into private sections that take only what they use (UI-16), and give a top app bar a scroll behaviour (UI-17).
 4. Add `viewModelOf(::XxxViewModel)` to the feature's Koin module (ARCH-30, DEV-21).
 5. Add `entry<XxxRoute> { ... }` to the feature's `xxxEntries(...)`. In it, call the route composable with `koinViewModel()` and the callbacks for any navigation (UI-27). Pass the callbacks from `BareMinimumApp` (ARCH-42, ARCH-43).
 6. Put all text in the module's `strings.xml` with the feature prefix (DEV-32, DEV-33); use theme roles, `MaterialTheme.spacing` and shared components (UI-02, UI-04, UI-06, UI-07), and follow the composable API rules (UI-08 to UI-14).

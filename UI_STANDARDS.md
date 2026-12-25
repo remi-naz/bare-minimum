@@ -1,12 +1,12 @@
 # BareMinimum UI standards
 
-The rules for writing Compose UI in BareMinimum: the theme and its tokens, the shape of a composable's API, how screens are split up, top app bars, previews, messages and accessibility. Read [CLAUDE.md](CLAUDE.md) first. The presentation layer behind a screen (ViewModel, state, intents, events and text fields) is in [ARCHITECTURE.md](ARCHITECTURE.md) (ARCH-60 to ARCH-69, ARCH-102, ARCH-104, ARCH-105); strings, icons and formatting are in [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) (DEV-32 to DEV-37). The look itself is in [docs/design/README.md](docs/design/README.md) and each screen is described in [docs/04-screens.md](docs/04-screens.md).
+The rules for writing Compose UI in BareMinimum: the theme and its tokens, the shape of a composable's API, how screens are split up, top app bars, previews, messages and accessibility. Read [CLAUDE.md](CLAUDE.md) first. The presentation layer behind a screen (ViewModel, state, intents, events and text fields) is in [ARCHITECTURE.md](ARCHITECTURE.md) (ARCH-60 to ARCH-69, ARCH-102 to ARCH-109); strings, icons and formatting are in [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) (DEV-32 to DEV-37). The look itself is in [docs/design/README.md](docs/design/README.md) and each screen is described in [docs/04-screens.md](docs/04-screens.md).
 
 ## How to read the rules
 
 - Each rule starts on its own line with a bold ID, for example **UI-06**. `UI-` IDs are numbered in order through the document. An ID is the document's prefix, a hyphen and a number padded to at least two digits (`AGENT-03`, `ARCH-05`, `DEV-12`, `UI-06`).
 - "Must" and "never" are hard rules. "Prefer" means follow it unless there is a clear reason, and state the reason in the change. A rule written as a plain instruction or fact ("Branch names are ...") is a hard rule too.
-- IDs are never renumbered or reused. A new rule takes the next free number (the highest `UI-` ID plus one), even if it sits in an earlier section. A rule that no longer applies is marked *(retired)* and kept.
+- IDs are never renumbered or reused. A new rule takes the next free number (the highest `UI-` ID plus one), even if it sits in an earlier section. A rule that no longer applies is marked *(retired)* and kept, with one line saying when and what replaced it; its old wording is in git history.
 - Rules cite each other by ID where they overlap. `AGENT-` IDs are in [CLAUDE.md](CLAUDE.md), `ARCH-` IDs in [ARCHITECTURE.md](ARCHITECTURE.md) and `DEV-` IDs in [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md).
 - Several rules moved here from those documents on 2026-12-17. The old IDs are kept there as *(moved)* pointers, so older commits, decision records and handovers still resolve:
 
@@ -72,7 +72,7 @@ These follow the [Compose API guidelines](https://github.com/androidx/androidx/b
 
 **UI-11** Composables are stateless: they take values and report changes through lambdas (`value` with `onValueChange`). A text field is the exception: it takes the ViewModel's `TextFieldState` (ARCH-105). The navigation entry gets the ViewModel with `koinViewModel()` and passes it to the route composable (UI-27). No other composable takes a ViewModel, the `Navigator`, a repository or a `TimeProvider` (ARCH-42, DEV-22). UI-only state that nothing else needs (which picker is open) may live in the composable with `remember` (ARCH-69).
 
-**UI-12** Parameters are immutable values: UI models are immutable `data class`es (`XxxUi`, ARCH-62), and callbacks are lambdas. Never pass a `MutableState`, a `MutableList` or a `Flow` into a composable; collect flows in the route composable (UI-27). The exceptions are `CollectFlowEffect`, called from the route composable, and a `TextFieldState` passed down to its text field (ARCH-105).
+**UI-12** Parameters are immutable values: UI models are immutable `data class`es (`XxxUi`, ARCH-108), and callbacks are lambdas. Never pass a `MutableState`, a `MutableList` or a `Flow` into a composable; collect flows in the route composable (UI-27). The exceptions are `CollectFlowEffect`, called from the route composable, and a `TextFieldState` passed down to its text field (ARCH-105).
 
 **UI-13** `LazyColumn` and `LazyRow` items must have a stable `key` from the data (entry id, `LocalDate`), and a `contentType` when one list mixes kinds of items (date headers and entry rows).
 
@@ -80,7 +80,7 @@ These follow the [Compose API guidelines](https://github.com/androidx/androidx/b
 
 ## 3. Screens
 
-**UI-15** *(retired 2026-12-23, replaced by UI-27)* Screens follow the shape in ARCH-60 to ARCH-69, ARCH-102: a stateless `XxxScreen(state, onIntent, modifier)`, its private body `XxxScreenContent` (UI-26), and a thin route composable that collects `state` with `collectAsStateWithLifecycle()` and handles effects in `LaunchedEffect(viewModel)` with `rememberUpdatedState` for callbacks. *(was DEV-23)*
+**UI-15** *(retired 2026-12-23)* Replaced by UI-27.
 
 **UI-27** A screen has exactly three levels, and no other composable sits between them:
 
@@ -88,7 +88,7 @@ These follow the [Compose API guidelines](https://github.com/androidx/androidx/b
 2. The route composable, `internal fun XxxRoute(viewModel: XxxViewModel, ..., modifier: Modifier = Modifier)`, takes the navigation callbacks after the ViewModel. It is named `XxxDestination` when `XxxRoute` would clash with a route key (DEV-19). It collects `state` with `collectAsStateWithLifecycle()` and handles events in `LaunchedEffect(viewModel)`, with `rememberUpdatedState` for callbacks. It passes navigation up through its callbacks (ARCH-42).
 3. The content, `private fun XxxScreenContent(state, onIntent, ..., modifier)`, is called directly by the route composable with `state`, `viewModel::onIntent` and anything else it needs (UI-26). It holds the `Scaffold`, top app bar, dialogs and body.
 
-The route composable's `viewModel` is a required parameter: never give it a default value such as `= koinViewModel()`. Never add a separate stateless `XxxScreen` composable. The route composable and the content live in `XxxScreen.kt`. State, intents and events follow ARCH-60 to ARCH-69, ARCH-102 and ARCH-104. `ScheduleScreen.kt` is the reference in the code (ARCH-103).
+The route composable's `viewModel` is a required parameter: never give it a default value such as `= koinViewModel()`. Never add a separate stateless `XxxScreen` composable. The route composable and the content live in `XxxScreen.kt`. State, intents and events follow ARCH-60 to ARCH-69 and ARCH-102 to ARCH-109. `ScheduleScreen.kt` is the reference in the code (ARCH-103).
 
 ```kotlin
 // navigation/TimerEntry.kt
@@ -130,7 +130,7 @@ private fun TodayScreenContent(
 ) { ... }
 ```
 
-**UI-16** A `private` composable that breaks up a long screen takes only the values and lambdas it uses, plus `modifier` (UI-08): `ClockCard(running, workedToday, onClockInClick, onClockOutClick, modifier)`, not `ClockCard(state, onIntent)`. These sections must be `private` and live in the screen's file, below `XxxScreenContent`; only the route composable is `internal` (DEV-16). A section that another file needs moves out as a shared component (UI-04) instead of becoming `internal`. It takes a smaller UI model (`RunningEntryUi`) when it shows most of that model. Never pass the whole `XxxState` or `onIntent` into a private composable. The one exception is `XxxScreenContent` (UI-26), which turns each intent into a lambda where it calls the section (`onClockOutClick = { onIntent(TodayIntent.OnClockOutClick) }`). This keeps each section's inputs visible, lets each one be previewed alone and lets Compose skip the sections whose inputs did not change.
+**UI-16** A `private` composable that breaks up a long screen takes only the values and lambdas it uses, plus `modifier` (UI-08): `ClockCard(runningSince, workedToday, onClockInClick, onClockOutClick, modifier)`, not `ClockCard(state, onIntent)`. These sections must be `private` and live in the screen's file, below `XxxScreenContent`; only the route composable is `internal` (DEV-16). A section that another file needs moves out as a shared component (UI-04) instead of becoming `internal`. A section that shows one row of a list may take that row's UI model (`TodayEntryUi`, ARCH-108). It never works out a value from the state fields it is given; the ViewModel does that (ARCH-107). Never pass the whole `XxxState` or `onIntent` into a private composable. The one exception is `XxxScreenContent` (UI-26), which turns each intent into a lambda where it calls the section (`onClockOutClick = { onIntent(TodayIntent.OnClockOutClick) }`). This keeps each section's inputs visible, lets each one be previewed alone and lets Compose skip the sections whose inputs did not change.
 
 **UI-17** A screen with a top app bar must attach a `TopAppBarScrollBehavior`. The default is `TopAppBarDefaults.pinnedScrollBehavior()`: the bar stays in place and its colour changes to `scrolledContainerColor` once content scrolls under it, so its actions (Save, Back) are always in reach and the user can see the content has moved. Create it in `XxxScreenContent` (`val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()`), pass it to the bar's `scrollBehavior`, and add `Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)` to the `Scaffold`. When the bar sets its own `colors`, set `scrolledContainerColor` too, or the change on scroll disappears. Use `exitUntilCollapsed` only with a medium or large (flexible) top app bar, and `enterAlways` only on a long feed whose bar has no primary action; say why in the change.
 
@@ -182,7 +182,8 @@ The rules added on 2026-12-17 (UI-06 to UI-14, UI-16, UI-17, UI-25) were written
 - The route composables of those four screens still get their ViewModel through a default parameter (`= koinViewModel()`) instead of from the navigation entry (UI-27).
 - Calendar, a placeholder with no ViewModel, has only a `CalendarScreen` that its navigation entry calls (UI-27).
 - `DeletedEntryUndo`, which the shell calls and which has no navigation entry, calls `koinViewModel()` itself (UI-11, DEV-22).
-- State classes and parameters, except Schedule's, are still named `XxxUiState` and `uiState` (ARCH-60, ARCH-62).
+- State classes and parameters, except Schedule's, are still named `XxxUiState` and `uiState` (ARCH-60, ARCH-106).
+- Several composables still check or combine state fields themselves (ARCH-107); the known gaps in [ARCHITECTURE.md](ARCHITECTURE.md) list examples.
 - Several private sections take the whole `uiState`, `onEvent` or both: `ClockCard` (Today), `WorkedRow` (entry editor), `PeriodSwitcher`, `SummaryCard` and `DayCard` (Timesheet), and `ScheduleRow` (Settings) (UI-16).
 - The entry editor top app bar has no scroll behaviour (UI-17).
 - Some private composables have no `modifier` parameter (UI-08).
