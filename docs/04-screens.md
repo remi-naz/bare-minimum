@@ -178,17 +178,23 @@ data class ScheduleState(
     val isLoading: Boolean = true,
     val effectiveFrom: LocalDate?,                       // scheduleEditEffectiveFrom(today, weekStart), shown on the chip
     val weekTotal: Duration,
-    val workingDaySelection: Set<DayOfWeek>,
-    val dayTiming: Map<DayOfWeek, DayTiming>,
-    val dayTimingRange: TimelineRange,                   // startHour, endHour; labels, fractionOf(time)
-    val editingDayTimingEntry: Map.Entry<DayOfWeek, DayTiming?>?,   // the day whose sheet is open
-    val isCopyDialogVisible: Boolean,
-    val hasChanges: Boolean,
-    val isDiscardDialogVisible: Boolean,
     val weekDays: List<DayOfWeek>,                       // from the week start
+    val workingDaySelection: Set<DayOfWeek>,
+    val workingDaysInWeekOrder: List<DayOfWeek>,
+    val workingDayCount: Int,
+    val dayTiming: Map<DayOfWeek, DayTiming>,
     val dayProblems: Map<DayOfWeek, WorkDayProblem>,     // working days with a problem only
-) { val workingDayCount: Int; val canSave: Boolean; val copyTargetDays: List<DayOfWeek>; val isCopyAllowed: Boolean }
-sealed interface ScheduleIntent { OnBackClick, OnDiscardConfirm, OnDiscardDismiss, OnSaveClick, OnWorkingDayToggle(day, checked), OnDayTimingClick(day), OnDayTimingEditDismiss, OnTimeChange(field, time), OnBreakChange(text), OnCopyToClick, OnCopyDialogDismiss, OnCopyConfirm(targetDays) }
+    val dayTimingRange: TimelineRange,                   // startHour, endHour; labels, fractionOf(time)
+    val editingDayTimingEntry: Map.Entry<DayOfWeek, DayTiming?>?,   // the day whose sheet is open, and its hours
+    val editingDayProblem: WorkDayProblem?,
+    val isCopyAllowed: Boolean,
+    val copyTargetDays: List<DayOfWeek>,
+    val isCopyDialogVisible: Boolean,                    // only while the sheet is open
+    val hasChanges: Boolean,                             // shows Save; Back asks before discarding
+    val isSaveEnabled: Boolean,                          // has changes and no day problems
+    val isDiscardDialogVisible: Boolean,
+)
+sealed interface ScheduleIntent { OnBackClick, OnDiscardConfirm, OnDiscardDismiss, OnSaveClick, OnWorkingDayToggle(day, checked), OnDayTimingClick(day), OnDayTimingEditDismiss, OnTimeChange(field, time), OnBreakChange(minutes), OnCopyToClick, OnCopyDialogDismiss, OnCopyConfirm(targetDays) }
 sealed interface ScheduleEvent { Close, SaveFailed }
 ```
 
