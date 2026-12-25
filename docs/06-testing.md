@@ -22,7 +22,7 @@ There is no mocking library, no Turbine, no Robolectric, no UI or screenshot tes
 | Effect composables | `core/designsystem/src/iosTest` | `CollectFlowEffectTest`, run without a UI through `EffectComposition` (the Compose runtime does not run in Android host tests) |
 | DataStore | `core/datastore/src/commonTest` | `SettingsDataSourceTest` (real DataStore on a temp file) |
 | Repositories against Room | `core/data/src/iosTest` | `RoomRepositoriesTest` (in-memory database) |
-| ViewModels | `feature/<name>/impl/src/commonTest`, in the same package as the ViewModel; tests that restore a `savedStateFlow` value go in `feature/<name>/impl/src/iosTest` | `TodayViewModelTest`, `EntryEditorViewModelTest` |
+| ViewModels | `feature/<name>/impl/src/commonTest`, in the same package as the ViewModel; tests that restore a `savedStateFlow` value go in `feature/<name>/impl/src/iosTest` | `ScheduleViewModelTestBase` and the `ScheduleViewModel…Test` classes (the reference, ARCH-103), `ScheduleViewModelRestoreTest` in `iosTest` |
 | Fakes for a feature | `Fakes.kt` in that feature's `commonTest` | `feature/timer/impl/.../today/Fakes.kt` |
 | Navigation | `shared/src/commonTest` | `NavigatorTest` |
 | Koin graph | `shared/src/androidHostTest` | `KoinModulesVerifyTest` |
@@ -78,7 +78,7 @@ Every new rule covers at least: the normal case, an empty input, an entry crossi
 
 ### A ViewModel
 
-Shape taken from `TodayViewModelTest`. The ViewModel's `state` uses `WhileSubscribed`, so the test collects it in `backgroundScope` for the whole test; otherwise the state never leaves its initial value.
+The reference is the `ScheduleViewModel` tests (ARCH-103): the shared set-up is in `ScheduleViewModelTestBase`, with one test class per topic (load, save, back, totals). The ticker test below is taken from `TodayViewModelTest`. The ViewModel's `state` uses `WhileSubscribed`, so the test collects it in `backgroundScope` for the whole test; otherwise the state never leaves its initial value.
 
 ```kotlin
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -139,8 +139,8 @@ Rules this shows:
 
 - Time moves only by setting `FakeTimeProvider.current`; the ticker is advanced with `advanceTimeBy` on the test scheduler (DEV-68).
 - Every ViewModel takes a `SavedStateHandle` (ARCH-69). Build it with `SavedStateHandle()` by default, and test restoring after process death by passing a pre-filled handle, for example `SavedStateHandle(mapOf("NOTE" to "Draft"))` with the ViewModel's key (keys are named as ARCH-69 says), then checking that the state shows the saved value. For a value stored with `savedStateFlow`, pre-fill the handle with the encoded value, for example `SavedStateHandle(mapOf("PERIOD_TYPE" to encodeToSavedState(PeriodType.MONTH)))`, because a plain `"MONTH"` does not decode. Put those tests in the feature's `iosTest`, not `commonTest`: on Android the saved state is a `Bundle`, which `testAndroidHostTest` only has as a stub, so `encodeToSavedState` and `decodeFromSavedState` throw "not mocked" there. They run with `iosSimulatorArm64Test`. A ViewModel test that only starts from the initial value and never saves stays in `commonTest`. Writing through a first ViewModel and building a second on the same handle restores nothing, since the value reaches the handle only when it saves its state.
-- Effects (snackbar, navigate back) are read by collecting `viewModel.effects` in `backgroundScope` into a list, as `EntryEditorViewModelTest` does.
-- Test a failed write by making the fake throw (the entry feature's `FakeTimeEntryRepository` has a `failWrites` flag) and checking that the state keeps the input and the error is reported. Copy the shape of `failedSaveKeepsTheEditsAndReportsIt` in `EntryEditorViewModelTest`, which also shows collecting effects into a list.
+- Effects (snackbar, navigate back) are read by collecting `viewModel.effects` in `backgroundScope` into a list, as `collectEffects` in `ScheduleViewModelTestBase` does.
+- Test a failed write by making the fake fail, then checking that the state keeps the input and the error is reported. Copy `tSched034AStorageErrorKeepsTheDraftReportsItAndSaveCanBeTriedAgain` in `ScheduleViewModelSaveTest`, where the fake returns `nextSaveError`. For a repository that still throws, the entry feature's `FakeTimeEntryRepository` has a `failWrites` flag.
 
 ### A fake repository
 

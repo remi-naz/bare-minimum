@@ -263,7 +263,7 @@ Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` 
 
 1. Read the feature's section in [docs/04-screens.md](docs/04-screens.md) and its spec (DEV-74).
 2. Add the route key `XxxRoute` to the feature's api module and register it in `xxxNavKeys()` (ARCH-40, ARCH-41, DEV-50).
-3. In the impl module, create `<screen>/XxxState.kt` (state, intents, effects), `XxxViewModel.kt` and `XxxScreen.kt` with the route composable and the private `XxxScreenContent` it calls directly (ARCH-60 to ARCH-69, ARCH-102, DEV-19, UI-26, UI-27); split long screens into private sections that take only what they use (UI-16), and give a top app bar a scroll behaviour (UI-17).
+3. In the impl module, create `<screen>/XxxState.kt` (state, intents, effects), `XxxViewModel.kt` and `XxxScreen.kt` with the route composable and the private `XxxScreenContent` it calls directly, copying the shape of `ScheduleViewModel` and its files (ARCH-60 to ARCH-69, ARCH-102, ARCH-103, DEV-19, UI-26, UI-27); split long screens into private sections that take only what they use (UI-16), and give a top app bar a scroll behaviour (UI-17).
 4. Add `viewModelOf(::XxxViewModel)` to the feature's Koin module (ARCH-30, DEV-21).
 5. Add `entry<XxxRoute> { ... }` to the feature's `xxxEntries(...)`. In it, call the route composable with `koinViewModel()` and the callbacks for any navigation (UI-27). Pass the callbacks from `BareMinimumApp` (ARCH-42, ARCH-43).
 6. Put all text in the module's `strings.xml` with the feature prefix (DEV-32, DEV-33); use theme roles, `MaterialTheme.spacing` and shared components (UI-02, UI-04, UI-06, UI-07), and follow the composable API rules (UI-08 to UI-14).

@@ -77,7 +77,7 @@ Not in the repository (never commit them, DEV-12, DEV-55):
 
 **AGENT-01** Read this file, then the sections of [ARCHITECTURE.md](ARCHITECTURE.md), [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md), [UI_STANDARDS.md](UI_STANDARDS.md) and `docs/` that cover the code you will touch.
 
-**AGENT-02** Read the existing code around the change and follow its patterns and names (DEV-19). The closest existing feature is the template: `feature/timer` for a tab screen, `feature/entry` for a pushed screen with arguments, `feature/settings` for a settings row.
+**AGENT-02** Read the existing code around the change and follow its patterns and names (DEV-19). For a ViewModel, its state, screen and tests, the reference is `ScheduleViewModel` and the files beside it (ARCH-103). For modules and navigation, the closest existing feature is the template: `feature/timer` for a tab screen, `feature/entry` for a pushed screen with arguments, `feature/settings` for a settings row.
 
 **AGENT-03** If a request can be read more than one way, pick the most likely reading, say which one you chose, and go on. Ask only when the readings lead to different stored data, user-visible behaviour or scope.
 
@@ -121,7 +121,7 @@ Not in the repository (never commit them, DEV-12, DEV-55):
 
 **AGENT-20** Run the tests and builds in DEV-70 (and DEV-71 or DEV-72 when they apply) from the worktree or checkout you changed.
 
-**AGENT-21** Review your own diff against this checklist and fix what fails: attribution (DEV-01); module boundaries (ARCH-10 to ARCH-13); repository shape and validation (ARCH-20 to ARCH-29); visibility (DEV-16); comments (DEV-17, DEV-83); Koin DSL, registration and abstractions (ARCH-30 to ARCH-36); routes and navigation (ARCH-40 to ARCH-45); time and domain rules (ARCH-50 to ARCH-59); ViewModel and state shape (ARCH-60 to ARCH-69, ARCH-102); theme, design, spacing and sizes (UI-01 to UI-07); composable API and screen structure (UI-08 to UI-14, UI-16, UI-17, UI-26, UI-27); stored data (DEV-38 to DEV-50); privacy (DEV-51 to DEV-55); strings (DEV-32 to DEV-35); previews and accessibility (UI-18 to UI-24); tests (DEV-62 to DEV-69); docs (DEV-75, DEV-77).
+**AGENT-21** Review your own diff against this checklist and fix what fails: attribution (DEV-01); module boundaries (ARCH-10 to ARCH-13); repository shape and validation (ARCH-20 to ARCH-29); visibility (DEV-16); comments (DEV-17, DEV-83); Koin DSL, registration and abstractions (ARCH-30 to ARCH-36); routes and navigation (ARCH-40 to ARCH-45); time and domain rules (ARCH-50 to ARCH-59); ViewModel and state shape (ARCH-60 to ARCH-69, ARCH-102, ARCH-103); theme, design, spacing and sizes (UI-01 to UI-07); composable API and screen structure (UI-08 to UI-14, UI-16, UI-17, UI-26, UI-27); stored data (DEV-38 to DEV-50); privacy (DEV-51 to DEV-55); strings (DEV-32 to DEV-35); previews and accessibility (UI-18 to UI-24); tests (DEV-62 to DEV-69); docs (DEV-75, DEV-77).
 
 **AGENT-22** Never delete, skip or weaken tests to make them pass (DEV-67).
 

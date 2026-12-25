@@ -88,7 +88,7 @@ These follow the [Compose API guidelines](https://github.com/androidx/androidx/b
 2. The route composable, `internal fun XxxRoute(viewModel: XxxViewModel, ..., modifier: Modifier = Modifier)`, takes the navigation callbacks after the ViewModel. It is named `XxxDestination` when `XxxRoute` would clash with a route key (DEV-19). It collects `state` with `collectAsStateWithLifecycle()` and handles effects in `LaunchedEffect(viewModel)`, with `rememberUpdatedState` for callbacks. It passes navigation up through its callbacks (ARCH-42).
 3. The content, `private fun XxxScreenContent(state, onIntent, ..., modifier)`, is called directly by the route composable with `state`, `viewModel::onIntent` and anything else it needs (UI-26). It holds the `Scaffold`, top app bar, dialogs and body.
 
-The route composable's `viewModel` is a required parameter: never give it a default value such as `= koinViewModel()`. Never add a separate stateless `XxxScreen` composable. The route composable and the content live in `XxxScreen.kt`. State, intents and effects follow ARCH-60 to ARCH-69 and ARCH-102.
+The route composable's `viewModel` is a required parameter: never give it a default value such as `= koinViewModel()`. Never add a separate stateless `XxxScreen` composable. The route composable and the content live in `XxxScreen.kt`. State, intents and effects follow ARCH-60 to ARCH-69 and ARCH-102. `ScheduleScreen.kt` is the reference in the code (ARCH-103).
 
 ```kotlin
 // navigation/TimerEntry.kt
