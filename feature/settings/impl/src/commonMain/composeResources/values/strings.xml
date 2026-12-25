@@ -64,7 +64,6 @@
     <string name="schedule_break_type">Type the break instead</string>
     <string name="schedule_break_pick">Pick the break instead</string>
     <!-- Shown on a time tile of a day off. -->
-    <string name="schedule_no_time">–</string>
     <string name="schedule_copy_to">Copy to…</string>
     <string name="schedule_copy_title">Copy %1$s to</string>
     <!-- Under the copy dialog's title: start, end and break, for example "09:00 – 17:00 · 30m break". -->

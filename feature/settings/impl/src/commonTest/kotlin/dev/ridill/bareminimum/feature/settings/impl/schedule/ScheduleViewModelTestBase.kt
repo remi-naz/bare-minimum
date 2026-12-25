@@ -103,7 +103,7 @@ internal fun setStart(time: String) = ScheduleIntent.OnTimeChange(DayField.Start
 
 internal fun setEnd(time: String) = ScheduleIntent.OnTimeChange(DayField.End, LocalTime.parse(time))
 
-internal fun setBreak(minutes: Int) = ScheduleIntent.OnBreakChange(minutes.toString())
+internal fun setBreak(minutes: Int) = ScheduleIntent.OnBreakChange(minutes)
 
 /**
  * The "short week" version effective 2026-11-02: Monday to Thursday 08:00 to 12:00 with a 15 minute

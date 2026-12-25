@@ -57,7 +57,7 @@ internal class ScheduleViewModelTotalsTest : ScheduleViewModelTestBase() {
         val state = viewModel.state.value
         assertEquals(Duration.ZERO, state.weekTotal)
         assertEquals(0, state.workingDayCount)
-        assertTrue(state.canSave)
+        assertTrue(state.isSaveEnabled)
 
         send(viewModel, ScheduleIntent.OnSaveClick)
 
@@ -105,7 +105,7 @@ internal class ScheduleViewModelTotalsTest : ScheduleViewModelTestBase() {
 
         val endEqualsStart = problemsAfter(monday to setEnd("09:00"))
         assertEquals(mapOf(monday to WorkDayProblem.EndNotAfterStart), endEqualsStart.dayProblems)
-        assertFalse(endEqualsStart.canSave)
+        assertFalse(endEqualsStart.isSaveEnabled)
 
         assertEquals(
             mapOf(monday to WorkDayProblem.EndNotAfterStart),
@@ -115,11 +115,11 @@ internal class ScheduleViewModelTotalsTest : ScheduleViewModelTestBase() {
         // Without its 30 minute break: a break must be shorter than the shift (VAL-SCHED-005).
         val oneMinuteLong = problemsAfter(monday to setBreak(0), monday to setEnd("09:01"))
         assertEquals(emptyMap(), oneMinuteLong.dayProblems)
-        assertTrue(oneMinuteLong.canSave)
+        assertTrue(oneMinuteLong.isSaveEnabled)
 
         val breakAsLongAsShift = problemsAfter(tuesday to setBreak(480))
         assertEquals(mapOf(tuesday to WorkDayProblem.BreakTooLong), breakAsLongAsShift.dayProblems)
-        assertFalse(breakAsLongAsShift.canSave)
+        assertFalse(breakAsLongAsShift.isSaveEnabled)
 
         assertEquals(emptyMap(), problemsAfter(tuesday to setBreak(479)).dayProblems)
 
@@ -127,14 +127,27 @@ internal class ScheduleViewModelTotalsTest : ScheduleViewModelTestBase() {
         edit(viewModel, DayOfWeek.WEDNESDAY, setEnd("08:00"))
         toggle(viewModel, DayOfWeek.WEDNESDAY, on = false)
         assertEquals(emptyMap(), viewModel.state.value.dayProblems)
-        assertTrue(viewModel.state.value.canSave)
+        assertTrue(viewModel.state.value.isSaveEnabled)
 
         // Fixing the day removes it from the map and enables Save again.
         val fixed = viewModel()
         edit(fixed, monday, setEnd("08:00"))
-        assertFalse(fixed.state.value.canSave)
-        edit(fixed, monday, setEnd("17:00"))
+        assertFalse(fixed.state.value.isSaveEnabled)
+        edit(fixed, monday, setEnd("16:00"))
         assertEquals(emptyMap(), fixed.state.value.dayProblems)
-        assertTrue(fixed.state.value.canSave)
+        assertTrue(fixed.state.value.isSaveEnabled)
+    }
+
+    // Not in the plan: Save needs changes as well as valid days.
+    @Test
+    fun saveIsDisabledWithoutChanges() = runTest {
+        val viewModel = viewModel()
+        assertFalse(viewModel.state.value.isSaveEnabled)
+
+        toggle(viewModel, DayOfWeek.SATURDAY, on = true)
+        assertTrue(viewModel.state.value.isSaveEnabled)
+
+        toggle(viewModel, DayOfWeek.SATURDAY, on = false)
+        assertFalse(viewModel.state.value.isSaveEnabled)
     }
 }

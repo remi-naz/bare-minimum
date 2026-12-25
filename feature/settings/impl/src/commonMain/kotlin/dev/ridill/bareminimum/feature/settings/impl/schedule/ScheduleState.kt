@@ -12,33 +12,28 @@ internal data class ScheduleState(
     val isLoading: Boolean = true,
     val effectiveFrom: LocalDate? = null,
     val weekTotal: Duration = Duration.ZERO,
+    val weekDays: List<DayOfWeek> = emptyList(),
     val workingDaySelection: Set<DayOfWeek> = emptySet(),
+    val workingDaysInWeekOrder: List<DayOfWeek> = emptyList(),
+    val workingDayCount: Int = 0,
     val dayTiming: Map<DayOfWeek, DayTiming> = emptyMap(),
+    val dayProblems: Map<DayOfWeek, WorkDayProblem> = emptyMap(),
     val dayTimingRange: TimelineRange = TimelineRange.Default,
     val editingDayTimingEntry: Map.Entry<DayOfWeek, DayTiming?>? = null,
+    val editingDayProblem: WorkDayProblem? = null,
+    /** False while the day of [editingDayTimingEntry] has a problem, so invalid hours are never copied. */
+    val isCopyAllowed: Boolean = false,
+    val copyTargetDays: List<DayOfWeek> = emptyList(),
+    /** True only while the day sheet is open too. */
     val isCopyDialogVisible: Boolean = false,
-    /** The working days or their hours differ from the saved schedule. */
     val hasChanges: Boolean = false,
+    /** A week with no working days can be saved. */
+    val isSaveEnabled: Boolean = false,
     val isDiscardDialogVisible: Boolean = false,
-    /** Every weekday, starting from the week start setting. */
-    val weekDays: List<DayOfWeek> = emptyList(),
-    /** Working days failing the day rules; a day with no problem is left out. */
-    val dayProblems: Map<DayOfWeek, WorkDayProblem> = emptyMap(),
-) {
-    val workingDayCount: Int get() = workingDaySelection.size
+)
 
-    /** No working day has a problem. A week with no working days can be saved. */
-    val canSave: Boolean get() = !isLoading && dayProblems.isEmpty()
-
-    /** The days the open day sheet's hours can be copied to, in week order. */
-    val copyTargetDays: List<DayOfWeek>
-        get() = editingDayTimingEntry?.let { weekDays - it.key }.orEmpty()
-
-    /** False while the open day sheet's day has a problem, so invalid hours are never copied. */
-    val isCopyAllowed: Boolean
-        get() = editingDayTimingEntry?.let { it.key !in dayProblems } ?: false
-}
-
+// Kept as a class under ARCH-108: it keeps the timeline's hours and its maths together. Exception to
+// ARCH-107, approved by the developer: its labels and fractionOf are small layout helpers.
 /**
  * The span of the week timeline in whole hours, [startHour] to [endHour] (24 is midnight at the
  * end of the day). The span is a multiple of [LABEL_COUNT] - 1 hours so the hour labels are whole.
@@ -82,7 +77,7 @@ internal sealed interface ScheduleIntent {
     data object OnDayTimingEditDismiss : ScheduleIntent
 
     data class OnTimeChange(val field: DayField, val time: LocalTime) : ScheduleIntent
-    data class OnBreakChange(val text: String) : ScheduleIntent
+    data class OnBreakChange(val minutes: Int) : ScheduleIntent
 
     data object OnCopyToClick : ScheduleIntent
     data object OnCopyDialogDismiss : ScheduleIntent

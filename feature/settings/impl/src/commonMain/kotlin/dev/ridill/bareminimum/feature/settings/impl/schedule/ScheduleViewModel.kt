@@ -165,18 +165,25 @@ internal class ScheduleViewModel(
                       dialogsVisible,
                   ] ->
         val [isCopyDialogVisible, isDiscardDialogVisible] = dialogsVisible
+        val editingDay = dayTimingEditSelection?.key
         ScheduleState(
             isLoading = false,
             effectiveFrom = week.effectiveFrom,
             weekDays = week.days,
             weekTotal = expectedWeeklyTotal,
             workingDaySelection = workingDaySelection,
+            workingDaysInWeekOrder = week.days.filter { it in workingDaySelection },
+            workingDayCount = workingDaySelection.size,
             dayTiming = timings,
             dayProblems = dayProblems,
             dayTimingRange = timingRange,
             editingDayTimingEntry = dayTimingEditSelection,
-            isCopyDialogVisible = isCopyDialogVisible,
+            editingDayProblem = editingDay?.let { dayProblems[it] },
+            isCopyAllowed = editingDay != null && editingDay !in dayProblems,
+            copyTargetDays = editingDay?.let { week.days - it }.orEmpty(),
+            isCopyDialogVisible = isCopyDialogVisible && editingDay != null,
             hasChanges = hasChanges,
+            isSaveEnabled = hasChanges && dayProblems.isEmpty(),
             isDiscardDialogVisible = isDiscardDialogVisible,
         )
     }
@@ -222,39 +229,30 @@ internal class ScheduleViewModel(
             }
 
             is ScheduleIntent.OnTimeChange -> {
-                val editSelection = dayTimingEditSelection.value ?: return
+                val [day, timing] = dayTimingEditSelection.value ?: return
                 val newTiming = when (intent.field) {
-                    DayField.Start -> editSelection.value
-                        ?.copy(start = intent.time)
-
-                    DayField.End -> editSelection.value
-                        ?.copy(end = intent.time)
-                }
+                    DayField.Start -> timing?.copy(start = intent.time)
+                    DayField.End -> timing?.copy(end = intent.time)
+                } ?: return
 
                 val newTimings = timingSelection.value?.toMutableMap()
-                    ?.apply { set(editSelection.key, newTiming) }
+                    ?.apply { set(day, newTiming) }
 
                 timingSelection.update { newTimings }
-                dayTimingEditSelection.update {
-                    newTimings?.entries
-                        ?.find { it.key == editSelection.key }
-                }
+                dayTimingEditSelection.update { newTimings?.entries?.find { it.key == day } }
             }
 
             is ScheduleIntent.OnBreakChange -> {
-                val editSelection = dayTimingEditSelection.value ?: return
-                val minutes = breakMinutesOf(intent.text)
-                val newTiming = editSelection.value
-                    ?.copy(breakDuration = minutes.takeIf { it > 0 }?.minutes)
+                val [day, timing] = dayTimingEditSelection.value ?: return
+                val newTiming = timing
+                    ?.copy(breakDuration = intent.minutes.takeIf { it > 0 }?.minutes)
+                    ?: return
 
                 val newTimings = timingSelection.value?.toMutableMap()
-                    ?.apply { set(editSelection.key, newTiming) }
+                    ?.apply { set(day, newTiming) }
 
                 timingSelection.update { newTimings }
-                dayTimingEditSelection.update {
-                    newTimings?.entries
-                        ?.find { it.key == editSelection.key }
-                }
+                dayTimingEditSelection.update { newTimings?.entries?.find { it.key == day } }
             }
 
             ScheduleIntent.OnCopyToClick -> {
