@@ -1,6 +1,6 @@
 # BareMinimum UI standards
 
-The rules for writing Compose UI in BareMinimum: the theme and its tokens, the shape of a composable's API, how screens are split up, top app bars, previews, messages and accessibility. Read [CLAUDE.md](CLAUDE.md) first. The presentation layer behind a screen (ViewModel, state, intents and effects) is in [ARCHITECTURE.md](ARCHITECTURE.md) (ARCH-60 to ARCH-69, ARCH-102); strings, icons and formatting are in [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) (DEV-32 to DEV-37). The look itself is in [docs/design/README.md](docs/design/README.md) and each screen is described in [docs/04-screens.md](docs/04-screens.md).
+The rules for writing Compose UI in BareMinimum: the theme and its tokens, the shape of a composable's API, how screens are split up, top app bars, previews, messages and accessibility. Read [CLAUDE.md](CLAUDE.md) first. The presentation layer behind a screen (ViewModel, state, intents and events) is in [ARCHITECTURE.md](ARCHITECTURE.md) (ARCH-60 to ARCH-69, ARCH-102, ARCH-104); strings, icons and formatting are in [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) (DEV-32 to DEV-37). The look itself is in [docs/design/README.md](docs/design/README.md) and each screen is described in [docs/04-screens.md](docs/04-screens.md).
 
 ## How to read the rules
 
@@ -68,7 +68,7 @@ These follow the [Compose API guidelines](https://github.com/androidx/androidx/b
 
 **UI-09** A composable applies its `modifier` once, to its outermost element, at the start of that element's chain (`modifier.fillMaxWidth().padding(...)`). Never pass the same `modifier` to a child or to two elements, and never apply it in the middle of a chain.
 
-**UI-10** Names: a composable that emits UI and returns `Unit` is a `PascalCase` noun (`EntryRow`, `ClockCard`); a composable that returns a value is `camelCase`, and one that remembers an object starts with `remember` (`rememberXxxState`). Event parameters are `onXxx` in the present tense (`onClick`, `onNoteChange`, `onClockOutClick`), never `onClicked`. Name a component after what it shows or does (`EntryRow`, `DurationText`), without the app name. Use the `App` prefix only for a component that replaces a Material one across the whole app (`AppSnackbarHost`). The theme keeps its name, `BareMinimumTheme`.
+**UI-10** Names: a composable that emits UI and returns `Unit` is a `PascalCase` noun (`EntryRow`, `ClockCard`); a composable that returns a value is `camelCase`, and one that remembers an object starts with `remember` (`rememberXxxState`). Callback parameters are `onXxx` in the present tense (`onClick`, `onNoteChange`, `onClockOutClick`), never `onClicked`. Name a component after what it shows or does (`EntryRow`, `DurationText`), without the app name. Use the `App` prefix only for a component that replaces a Material one across the whole app (`AppSnackbarHost`). The theme keeps its name, `BareMinimumTheme`.
 
 **UI-11** Composables are stateless: they take values and report changes through lambdas (`value` with `onValueChange`). The navigation entry gets the ViewModel with `koinViewModel()` and passes it to the route composable (UI-27). No other composable takes a ViewModel, the `Navigator`, a repository or a `TimeProvider` (ARCH-42, DEV-22). UI-only state that nothing else needs (which picker is open) may live in the composable with `remember` (ARCH-69).
 
@@ -85,10 +85,10 @@ These follow the [Compose API guidelines](https://github.com/androidx/androidx/b
 **UI-27** A screen has exactly three levels, and no other composable sits between them:
 
 1. The navigation entry (`entry<XxxRoute> { ... }` in `XxxEntry.kt`) gets the ViewModel with `koinViewModel()`, or `koinViewModel { parametersOf(route) }` when the ViewModel needs the route (ARCH-34). It passes the ViewModel and the navigation callbacks to the route composable.
-2. The route composable, `internal fun XxxRoute(viewModel: XxxViewModel, ..., modifier: Modifier = Modifier)`, takes the navigation callbacks after the ViewModel. It is named `XxxDestination` when `XxxRoute` would clash with a route key (DEV-19). It collects `state` with `collectAsStateWithLifecycle()` and handles effects in `LaunchedEffect(viewModel)`, with `rememberUpdatedState` for callbacks. It passes navigation up through its callbacks (ARCH-42).
+2. The route composable, `internal fun XxxRoute(viewModel: XxxViewModel, ..., modifier: Modifier = Modifier)`, takes the navigation callbacks after the ViewModel. It is named `XxxDestination` when `XxxRoute` would clash with a route key (DEV-19). It collects `state` with `collectAsStateWithLifecycle()` and handles events in `LaunchedEffect(viewModel)`, with `rememberUpdatedState` for callbacks. It passes navigation up through its callbacks (ARCH-42).
 3. The content, `private fun XxxScreenContent(state, onIntent, ..., modifier)`, is called directly by the route composable with `state`, `viewModel::onIntent` and anything else it needs (UI-26). It holds the `Scaffold`, top app bar, dialogs and body.
 
-The route composable's `viewModel` is a required parameter: never give it a default value such as `= koinViewModel()`. Never add a separate stateless `XxxScreen` composable. The route composable and the content live in `XxxScreen.kt`. State, intents and effects follow ARCH-60 to ARCH-69 and ARCH-102. `ScheduleScreen.kt` is the reference in the code (ARCH-103).
+The route composable's `viewModel` is a required parameter: never give it a default value such as `= koinViewModel()`. Never add a separate stateless `XxxScreen` composable. The route composable and the content live in `XxxScreen.kt`. State, intents and events follow ARCH-60 to ARCH-69, ARCH-102 and ARCH-104. `ScheduleScreen.kt` is the reference in the code (ARCH-103).
 
 ```kotlin
 // navigation/TimerEntry.kt
@@ -112,10 +112,10 @@ internal fun TodayRoute(
     val currentOnOpenEntry by rememberUpdatedState(onOpenEntry)
     val currentOnAddEntry by rememberUpdatedState(onAddEntry)
     LaunchedEffect(viewModel) {
-        viewModel.effects.collect { effect ->
-            when (effect) {
-                is TodayEffect.OpenEntry -> currentOnOpenEntry(effect.id)
-                TodayEffect.AddEntry -> currentOnAddEntry()
+        viewModel.events.collect { event ->
+            when (event) {
+                is TodayEvent.OpenEntry -> currentOnOpenEntry(event.id)
+                TodayEvent.AddEntry -> currentOnAddEntry()
             }
         }
     }
@@ -134,7 +134,7 @@ private fun TodayScreenContent(
 
 **UI-17** A screen with a top app bar must attach a `TopAppBarScrollBehavior`. The default is `TopAppBarDefaults.pinnedScrollBehavior()`: the bar stays in place and its colour changes to `scrolledContainerColor` once content scrolls under it, so its actions (Save, Back) are always in reach and the user can see the content has moved. Create it in `XxxScreenContent` (`val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()`), pass it to the bar's `scrollBehavior`, and add `Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)` to the `Scaffold`. When the bar sets its own `colors`, set `scrolledContainerColor` too, or the change on scroll disappears. Use `exitUntilCollapsed` only with a medium or large (flexible) top app bar, and `enterAlways` only on a long feed whose bar has no primary action; say why in the change.
 
-**UI-26** Every screen must have a `@Composable private fun XxxScreenContent(state: XxxState, onIntent: (XxxIntent) -> Unit, ..., modifier: Modifier = Modifier)` that lays out the screen. It lives in the screen's file, below the route composable, which calls it directly (UI-27). It holds the `Scaffold`, top app bar and dialogs, when the screen has them, and the body. Prefer passing `state` whole instead of splitting it into separate parameters. The content may take other parameters it needs, in the order of UI-08. Examples are UI state holders that the route composable uses for effects (`SnackbarHostState`, `LazyListState`) and layout flags (`isDialog`). The composables that split it up never take the whole `state`, only the properties they need (UI-16).
+**UI-26** Every screen must have a `@Composable private fun XxxScreenContent(state: XxxState, onIntent: (XxxIntent) -> Unit, ..., modifier: Modifier = Modifier)` that lays out the screen. It lives in the screen's file, below the route composable, which calls it directly (UI-27). It holds the `Scaffold`, top app bar and dialogs, when the screen has them, and the body. Prefer passing `state` whole instead of splitting it into separate parameters. The content may take other parameters it needs, in the order of UI-08. Examples are UI state holders that the route composable uses for events (`SnackbarHostState`, `LazyListState`) and layout flags (`isDialog`). The composables that split it up never take the whole `state`, only the properties they need (UI-16).
 
 ```kotlin
 @Composable
@@ -159,7 +159,7 @@ private fun TodayScreenContentPreview() {
 
 **UI-19** Messages to the user: errors from a failed write show as a snackbar ("Couldn’t save the entry. Try again."), validation problems show inline next to the field in the error colour, warnings in the tertiary colour, and destructive or lossy actions ask first with an `AlertDialog` (discard changes) or offer Undo (delete). Never show raw exception text. *(was DEV-25)*
 
-**UI-28** Show snackbars with a `SnackbarController` from `rememberSnackbarController()`, in an `AppSnackbarHost`; never call `SnackbarHostState.showSnackbar` or use Material's `SnackbarHost` in feature code. Pass `type = SnackbarType.Error` for a failure. The controller's newest message replaces the one showing, and a replaced message gets no result. A screen that shows its messages in the app's host creates its own controller with `rememberSnackbarController(snackbarHostState)` when `onResult` calls its ViewModel. The message then goes away with the screen, so an action never runs where nobody collects its effects.
+**UI-28** Show snackbars with a `SnackbarController` from `rememberSnackbarController()`, in an `AppSnackbarHost`; never call `SnackbarHostState.showSnackbar` or use Material's `SnackbarHost` in feature code. Pass `type = SnackbarType.Error` for a failure. The controller's newest message replaces the one showing, and a replaced message gets no result. A screen that shows its messages in the app's host creates its own controller with `rememberSnackbarController(snackbarHostState)` when `onResult` calls its ViewModel. The message then goes away with the screen, so an action never runs where nobody collects its events.
 
 **UI-20** Touch targets must be at least 48 dp (`heightIn(min = 48.dp)` or larger; rows use 56 dp), declared as named properties (UI-07). *(was DEV-26)*
 

@@ -62,12 +62,12 @@ internal abstract class ScheduleViewModelTestBase {
         return viewModel
     }
 
-    /** The effects the ViewModel sends from now on, in order. */
-    protected fun TestScope.collectEffects(viewModel: ScheduleViewModel): List<ScheduleEffect> {
-        val effects = mutableListOf<ScheduleEffect>()
-        backgroundScope.launch { viewModel.effects.collect { effects += it } }
+    /** The events the ViewModel sends from now on, in order. */
+    protected fun TestScope.collectEvents(viewModel: ScheduleViewModel): List<ScheduleEvent> {
+        val events = mutableListOf<ScheduleEvent>()
+        backgroundScope.launch { viewModel.events.collect { events += it } }
         runCurrent()
-        return effects
+        return events
     }
 
     /** Sends the intents in order, then lets the state settle. */

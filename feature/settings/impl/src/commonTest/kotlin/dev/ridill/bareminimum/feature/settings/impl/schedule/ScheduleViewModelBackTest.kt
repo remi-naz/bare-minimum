@@ -16,11 +16,11 @@ internal class ScheduleViewModelBackTest : ScheduleViewModelTestBase() {
     @Test
     fun tSched036BackWithNoChangesCloses() = runTest {
         val viewModel = viewModel()
-        val effects = collectEffects(viewModel)
+        val events = collectEvents(viewModel)
 
         send(viewModel, ScheduleIntent.OnBackClick)
 
-        assertEquals(listOf<ScheduleEffect>(ScheduleEffect.Close), effects)
+        assertEquals(listOf<ScheduleEvent>(ScheduleEvent.Close), events)
         assertFalse(viewModel.state.value.isDiscardDialogVisible)
     }
 
@@ -28,19 +28,19 @@ internal class ScheduleViewModelBackTest : ScheduleViewModelTestBase() {
     @Test
     fun tSched037BackWithChangesAsksKeepEditingKeepsAndDiscardClosesWithoutSaving() = runTest {
         val viewModel = viewModel()
-        val effects = collectEffects(viewModel)
+        val events = collectEvents(viewModel)
         toggle(viewModel, DayOfWeek.SUNDAY, on = true)
 
         send(viewModel, ScheduleIntent.OnBackClick)
         assertTrue(viewModel.state.value.isDiscardDialogVisible)
-        assertEquals(emptyList(), effects)
+        assertEquals(emptyList(), events)
 
         send(viewModel, ScheduleIntent.OnDiscardDismiss)
         assertFalse(viewModel.state.value.isDiscardDialogVisible)
         assertTrue(DayOfWeek.SUNDAY in viewModel.state.value.workingDaySelection)
 
         send(viewModel, ScheduleIntent.OnBackClick, ScheduleIntent.OnDiscardConfirm)
-        assertEquals(listOf<ScheduleEffect>(ScheduleEffect.Close), effects)
+        assertEquals(listOf<ScheduleEvent>(ScheduleEvent.Close), events)
         assertEquals(0, schedules.saveCalls)
     }
 }

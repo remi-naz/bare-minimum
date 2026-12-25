@@ -189,7 +189,7 @@ data class ScheduleState(
     val dayProblems: Map<DayOfWeek, WorkDayProblem>,     // working days with a problem only
 ) { val workingDayCount: Int; val canSave: Boolean; val copyTargetDays: List<DayOfWeek>; val isCopyAllowed: Boolean }
 sealed interface ScheduleIntent { OnBackClick, OnDiscardConfirm, OnDiscardDismiss, OnSaveClick, OnWorkingDayToggle(day, checked), OnDayTimingClick(day), OnDayTimingEditDismiss, OnTimeChange(field, time), OnBreakChange(text), OnCopyToClick, OnCopyDialogDismiss, OnCopyConfirm(targetDays) }
-sealed interface ScheduleEffect { Close, SaveFailed }
+sealed interface ScheduleEvent { Close, SaveFailed }
 ```
 
 ## 5. Settings
