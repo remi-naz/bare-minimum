@@ -69,6 +69,7 @@ internal fun BareMinimumApp(modifier: Modifier = Modifier) {
 
     val entryProvider = entryProvider {
         timerEntries(
+            snackbarHostState = snackbarController.snackbarHostState,
             onOpenEntry = { navigator.navigate(EntryEditorRoute(entryId = it)) },
             onAddEntry = { navigator.navigate(EntryEditorRoute()) },
         )

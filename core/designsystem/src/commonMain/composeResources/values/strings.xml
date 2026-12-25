@@ -20,6 +20,7 @@
     <string name="entry_time_range">%1$s – %2$s</string>
     <string name="entry_running">Running</string>
     <string name="entry_ends_next_day">%1$s +1 day</string>
+    <string name="entry_note_with_breaks">%1$s · %2$s</string>
     <string name="entry_edited">Edited by hand</string>
     <string name="time_picker_ok">OK</string>
     <string name="time_picker_cancel">Cancel</string>

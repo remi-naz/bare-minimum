@@ -9,6 +9,7 @@ import dev.ridill.bareminimum.core.domain.repository.EntryAlreadyRunningExceptio
 import dev.ridill.bareminimum.core.domain.repository.SettingsRepository
 import dev.ridill.bareminimum.core.domain.repository.TimeEntryRepository
 import dev.ridill.bareminimum.core.domain.repository.ScheduleError
+import dev.ridill.bareminimum.core.domain.repository.TimeEntryError
 import dev.ridill.bareminimum.core.domain.repository.WorkScheduleRepository
 import dev.ridill.bareminimum.core.model.DayTiming
 import dev.ridill.bareminimum.core.model.EntrySource
@@ -55,21 +56,27 @@ internal class FakeTimeEntryRepository : TimeEntryRepository {
     override fun observeEarliestDate(): Flow<LocalDate?> =
         entries.map { list -> list.minOfOrNull { it.attributedDate() } }
 
-    override suspend fun clockIn(start: Instant, zone: TimeZone, note: String): Long {
-        if (entries.value.any { it.end == null }) throw EntryAlreadyRunningException()
-        return add(start, null, zone, note)
+    override suspend fun clockIn(start: Instant, zone: TimeZone, note: String): Result<Long, TimeEntryError> {
+        if (entries.value.any { it.end == null }) return Result.Error(TimeEntryError.AlreadyRunning, "Already running")
+        return Result.Success(add(start, null, zone, note))
     }
 
-    override suspend fun clockOut(end: Instant): TimeEntry? {
-        val running = entries.value.firstOrNull { it.end == null } ?: return null
-        val stopped = running.copy(end = end)
+    override suspend fun clockOut(end: Instant, note: String?): Result<TimeEntry, TimeEntryError> {
+        val running = entries.value.firstOrNull { it.end == null }
+            ?: return Result.Error(TimeEntryError.NotRunning, "Not running")
+        val stopped = running.copy(end = end, note = note ?: running.note)
         entries.update { list -> list.map { if (it.id == running.id) stopped else it } }
-        return stopped
+        return Result.Success(stopped)
     }
 
-    override suspend fun updateRunningNote(note: String) {
+    override suspend fun updateRunningNote(note: String): Result<Unit, TimeEntryError> {
         entries.update { list -> list.map { if (it.end == null) it.copy(note = note) else it } }
+        return Result.Success(Unit)
     }
+
+    override suspend fun startBreak(start: Instant): Result<Unit, TimeEntryError> = error("Not used")
+
+    override suspend fun endBreak(end: Instant): Result<Unit, TimeEntryError> = error("Not used")
 
     override suspend fun addManual(start: Instant, end: Instant, zone: TimeZone, note: String, now: Instant): Long =
         add(start, end, zone, note)

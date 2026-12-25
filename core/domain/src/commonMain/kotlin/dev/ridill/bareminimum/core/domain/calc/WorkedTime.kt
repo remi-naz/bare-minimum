@@ -6,12 +6,12 @@ import kotlin.time.Instant
 
 /**
  * Total worked time of [entries], counting overlapping time once: the intervals
- * `start..(end ?: now)` are merged, then summed. Callers pass the entries of one day (see
- * [attributedDate]); an entry crossing midnight is counted whole.
+ * `start..(end ?: now)` of each entry, without its breaks, are merged, then summed. Callers pass
+ * the entries of one day (see [attributedDate]); an entry crossing midnight is counted whole.
  */
 internal fun workedTime(entries: List<TimeEntry>, now: Instant): Duration {
     val intervals = entries
-        .map { it.start to it.effectiveEnd(now) }
+        .flatMap { it.workIntervals(now) }
         .filter { (start, end) -> end > start }
         .sortedBy { (start, _) -> start }
 
@@ -30,4 +30,22 @@ internal fun workedTime(entries: List<TimeEntry>, now: Instant): Duration {
     }
     if (currentEnd != null) total += currentEnd - currentStart!!
     return total
+}
+
+/**
+ * The stretches of [this] entry that count as work: its span without its breaks. A break outside
+ * the span is ignored, and an open break lasts until [now].
+ */
+private fun TimeEntry.workIntervals(now: Instant): List<Pair<Instant, Instant>> {
+    val entryEnd = effectiveEnd(now)
+    val intervals = mutableListOf<Pair<Instant, Instant>>()
+    var cursor = start
+    for (entryBreak in breaks.sortedBy { it.start }) {
+        val breakStart = minOf(maxOf(entryBreak.start, cursor), entryEnd)
+        val breakEnd = minOf(maxOf(entryBreak.end ?: now, breakStart), entryEnd)
+        if (breakStart > cursor) intervals += cursor to breakStart
+        cursor = breakEnd
+    }
+    if (entryEnd > cursor) intervals += cursor to entryEnd
+    return intervals
 }

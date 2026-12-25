@@ -7,6 +7,7 @@ import dev.ridill.bareminimum.core.model.WorkSchedule
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateRange
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
@@ -50,3 +51,10 @@ fun summarizePeriod(
         expected = days.fold(Duration.ZERO) { total, day -> total + day.expected },
     )
 }
+
+/**
+ * [worked] minus [expected] in whole minutes: negative is the time still to go, positive the time
+ * over. Seconds are left out of both before comparing.
+ */
+fun wholeMinuteDifference(worked: Duration, expected: Duration): Duration =
+    worked.inWholeMinutes.minutes - expected.inWholeMinutes.minutes

@@ -8,6 +8,7 @@ import dev.ridill.bareminimum.core.domain.calc.scheduleOn
 import dev.ridill.bareminimum.core.domain.repository.EntryAlreadyRunningException
 import dev.ridill.bareminimum.core.domain.repository.TimeEntryRepository
 import dev.ridill.bareminimum.core.domain.repository.ScheduleError
+import dev.ridill.bareminimum.core.domain.repository.TimeEntryError
 import dev.ridill.bareminimum.core.domain.repository.WorkScheduleRepository
 import dev.ridill.bareminimum.core.model.DayTiming
 import dev.ridill.bareminimum.core.model.EntrySource
@@ -60,14 +61,18 @@ internal class FakeTimeEntryRepository : TimeEntryRepository {
     override fun observeEarliestDate(): Flow<LocalDate?> =
         entries.map { list -> list.minOfOrNull { it.attributedDate() } }
 
-    override suspend fun clockIn(start: Instant, zone: TimeZone, note: String): Long {
-        if (entries.value.any { it.end == null }) throw EntryAlreadyRunningException()
-        return add(start, null, zone, note)
+    override suspend fun clockIn(start: Instant, zone: TimeZone, note: String): Result<Long, TimeEntryError> {
+        if (entries.value.any { it.end == null }) return Result.Error(TimeEntryError.AlreadyRunning, "Already running")
+        return Result.Success(add(start, null, zone, note))
     }
 
-    override suspend fun clockOut(end: Instant): TimeEntry? = error("Not used")
+    override suspend fun clockOut(end: Instant, note: String?): Result<TimeEntry, TimeEntryError> = error("Not used")
 
-    override suspend fun updateRunningNote(note: String) = error("Not used")
+    override suspend fun updateRunningNote(note: String): Result<Unit, TimeEntryError> = error("Not used")
+
+    override suspend fun startBreak(start: Instant): Result<Unit, TimeEntryError> = error("Not used")
+
+    override suspend fun endBreak(end: Instant): Result<Unit, TimeEntryError> = error("Not used")
 
     override suspend fun addManual(start: Instant, end: Instant, zone: TimeZone, note: String, now: Instant): Long {
         if (failWrites) error("Disk full")

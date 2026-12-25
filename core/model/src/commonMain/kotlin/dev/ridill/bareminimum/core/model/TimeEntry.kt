@@ -13,6 +13,14 @@ data class TimeEntry(
     val source: EntrySource,
     /** Set when a punched entry is changed by hand. */
     val editedAt: Instant?,
+    /** Recorded breaks, ordered by start. At most one is open, and only while the entry runs. */
+    val breaks: List<EntryBreak> = emptyList(),
+)
+
+/** One recorded break of an entry. [end] is null while the break is open. */
+data class EntryBreak(
+    val start: Instant,
+    val end: Instant?,
 )
 
 enum class EntrySource { PUNCH, MANUAL }

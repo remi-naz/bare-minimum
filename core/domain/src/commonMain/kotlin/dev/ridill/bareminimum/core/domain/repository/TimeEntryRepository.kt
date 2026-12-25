@@ -1,5 +1,7 @@
 package dev.ridill.bareminimum.core.domain.repository
 
+import dev.ridill.bareminimum.core.common.result.Result
+import dev.ridill.bareminimum.core.common.result.RootError
 import dev.ridill.bareminimum.core.domain.calc.EntryProblem
 import dev.ridill.bareminimum.core.model.TimeEntry
 import kotlinx.coroutines.flow.Flow
@@ -9,7 +11,8 @@ import kotlin.time.Instant
 
 /**
  * Time entries. Reads are [Flow]s that skip soft-deleted entries; writes are validated with
- * `validateEntry` and throw [InvalidEntryException] for blocking problems.
+ * `validateEntry`. The writes Today makes return a [Result]; the others still throw
+ * [InvalidEntryException] for blocking problems.
  */
 interface TimeEntryRepository {
 
@@ -26,19 +29,29 @@ interface TimeEntryRepository {
     fun observeEarliestDate(): Flow<LocalDate?>
 
     /**
-     * Starts a running entry at [start] in [zone]. Throws [EntryAlreadyRunningException] when one
-     * is running. Returns the new entry's id.
+     * Starts a running entry at [start] in [zone] with [note]. Returns the new entry's id, or
+     * [TimeEntryError.AlreadyRunning] when one is running.
      */
-    suspend fun clockIn(start: Instant, zone: TimeZone, note: String = ""): Long
+    suspend fun clockIn(start: Instant, zone: TimeZone, note: String = ""): Result<Long, TimeEntryError>
 
-    /** Ends the running entry at [end]. Returns the stopped entry, or null if none was running. */
-    suspend fun clockOut(end: Instant): TimeEntry?
+    /**
+     * Ends the running entry and its open break at [end], never before its start, and sets its note
+     * to [note] unless that is null. All of it is saved, or none of it. Returns the stopped entry, or
+     * [TimeEntryError.NotRunning].
+     */
+    suspend fun clockOut(end: Instant, note: String?): Result<TimeEntry, TimeEntryError>
 
     /**
      * Sets the note of the running entry without marking it edited (the note field on Today).
-     * Does nothing when no entry is running. Throws [InvalidEntryException] when the note is too long.
+     * Does nothing when no entry is running.
      */
-    suspend fun updateRunningNote(note: String)
+    suspend fun updateRunningNote(note: String): Result<Unit, TimeEntryError>
+
+    /** Opens a break of the running entry at [start]. */
+    suspend fun startBreak(start: Instant): Result<Unit, TimeEntryError>
+
+    /** Ends the open break of the running entry at [end]. */
+    suspend fun endBreak(end: Instant): Result<Unit, TimeEntryError>
 
     /** Adds a finished entry by hand (`source = MANUAL`). Returns its id. */
     suspend fun addManual(start: Instant, end: Instant, zone: TimeZone, note: String, now: Instant): Long
@@ -58,6 +71,27 @@ interface TimeEntryRepository {
 
     /** Removes soft-deleted entries for good. Run on launch. */
     suspend fun purgeDeleted()
+}
+
+/** Why a write of [TimeEntryRepository] failed. */
+sealed interface TimeEntryError : RootError {
+    /** Another entry is already running. */
+    data object AlreadyRunning : TimeEntryError
+
+    /** No entry is running. */
+    data object NotRunning : TimeEntryError
+
+    /** The running entry already has an open break. */
+    data object BreakAlreadyOpen : TimeEntryError
+
+    /** The running entry has no open break. */
+    data object NoOpenBreak : TimeEntryError
+
+    /** The entry has problems that block saving. */
+    data class InvalidEntry(val problems: List<EntryProblem>) : TimeEntryError
+
+    /** The database could not be read or written. */
+    data object Storage : TimeEntryError
 }
 
 /** Another entry is already running. */

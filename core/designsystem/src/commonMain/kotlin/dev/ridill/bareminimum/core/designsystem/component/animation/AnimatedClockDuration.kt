@@ -41,6 +41,9 @@ fun AnimatedClockDuration(
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
     color: Color = Color.Unspecified,
+    /** The letters between the digits (`h:`, `m:`, `s`); by default as the digits. */
+    unitStyle: TextStyle = style,
+    unitColor: Color = color,
 ) {
     val spoken = speakClockDuration(duration)
     val parts = duration.toClockParts()
@@ -52,7 +55,7 @@ fun AnimatedClockDuration(
         pieces.forEach { piece ->
             when (piece) {
                 is ClockPiece.Literal ->
-                    Text(text = piece.text, style = style.merge(TabularFigures), color = color, softWrap = false)
+                    Text(text = piece.text, style = unitStyle.merge(TabularFigures), color = unitColor, softWrap = false)
                 ClockPiece.Hours -> AnimatedCounter(parts.hours, style = style, color = color, minDigits = 2)
                 ClockPiece.Minutes -> AnimatedCounter(parts.minutes, style = style, color = color, minDigits = 2)
                 ClockPiece.Seconds -> AnimatedCounter(parts.seconds, style = style, color = color, minDigits = 2)

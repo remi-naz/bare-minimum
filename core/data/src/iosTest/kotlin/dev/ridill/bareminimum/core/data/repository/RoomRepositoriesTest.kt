@@ -1,10 +1,11 @@
 package dev.ridill.bareminimum.core.data.repository
 
 import androidx.room.Room
+import dev.ridill.bareminimum.core.common.result.Result
 import dev.ridill.bareminimum.core.database.BareMinimumDatabase
 import dev.ridill.bareminimum.core.database.build
-import dev.ridill.bareminimum.core.domain.repository.EntryAlreadyRunningException
 import dev.ridill.bareminimum.core.domain.repository.InvalidEntryException
+import dev.ridill.bareminimum.core.domain.repository.TimeEntryError
 import dev.ridill.bareminimum.core.model.EntrySource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -19,6 +20,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Instant
@@ -36,37 +38,88 @@ internal class RoomRepositoriesTest {
     private fun at(date: String, hour: Int, minute: Int = 0): Instant =
         LocalDateTime(LocalDate.parse(date), kotlinx.datetime.LocalTime(hour, minute)).toInstant(zone)
 
+    private fun <D> Result<D, TimeEntryError>.data(): D =
+        assertIs<Result.Success<D, TimeEntryError>>(this, "Expected success, got $this").data
+
+    private fun Result<*, TimeEntryError>.error(): TimeEntryError =
+        assertIs<Result.Error<*, TimeEntryError>>(this, "Expected an error, got $this").error
+
+    /** T-TODAY-073 · REQ-TODAY-001, REQ-TODAY-003 */
     @Test
-    fun clockInAndOut() = runTest {
-        val id = entries.clockIn(at("2026-12-08", 9), zone, "Planning")
+    fun tToday073ClockInStoresAPunchEntryAndOnlyOneCanRun() = runTest {
+        val id = entries.clockIn(at("2026-12-09", 14), zone, "Planning").data()
 
         val running = assertNotNull(entries.observeRunning().first())
         assertEquals(id, running.id)
+        assertNull(running.end)
         assertEquals(EntrySource.PUNCH, running.source)
+        assertEquals("Europe/Berlin", running.zoneId)
+        assertEquals("Planning", running.note)
+        val wednesday = LocalDate(2026, 12, 9)
+        assertEquals(listOf(id), entries.observeEntriesBetween(wednesday, wednesday).first().map { it.id })
 
-        val stopped = assertNotNull(entries.clockOut(at("2026-12-08", 12)))
-        assertEquals(at("2026-12-08", 12), stopped.end)
-        assertNull(entries.observeRunning().first())
-        assertNull(entries.clockOut(at("2026-12-08", 13)))
+        assertEquals(TimeEntryError.AlreadyRunning, entries.clockIn(at("2026-12-09", 15), zone).error())
+        assertEquals(1, entries.observeEntriesBetween(wednesday, wednesday).first().size)
     }
 
+    /** T-TODAY-074 · REQ-TODAY-002, REQ-TODAY-011 */
     @Test
-    fun runningNoteChangesWithoutMarkingTheEntryEdited() = runTest {
-        entries.clockIn(at("2026-12-08", 9), zone, "Planning")
+    fun tToday074ClockOutStoresTheEndAndTheNoteTogether() = runTest {
+        entries.clockIn(at("2026-12-09", 9), zone, "Planning").data()
 
-        entries.updateRunningNote("Review")
+        val stopped = entries.clockOut(at("2026-12-09", 14), "Wrap up").data()
+
+        assertEquals(at("2026-12-09", 14), stopped.end)
+        assertEquals("Wrap up", stopped.note)
+        assertNull(entries.observeRunning().first())
+
+        entries.clockIn(at("2026-12-09", 15), zone, "Planning").data()
+        assertEquals("Planning", entries.clockOut(at("2026-12-09", 16), null).data().note)
+
+        assertEquals(TimeEntryError.NotRunning, entries.clockOut(at("2026-12-09", 17), null).error())
+    }
+
+    /** T-TODAY-075 · REQ-TODAY-008 */
+    @Test
+    fun tToday075AClockOutBeforeTheStartStoresAnEndEqualToTheStart() = runTest {
+        entries.clockIn(at("2026-12-09", 15), zone).data()
+
+        val stopped = entries.clockOut(at("2026-12-09", 14), null).data()
+
+        assertEquals(at("2026-12-09", 15), stopped.end)
+    }
+
+    /** T-TODAY-076 · REQ-TODAY-012 */
+    @Test
+    fun tToday076SavingTheNoteDoesNotMarkTheEntryAsEdited() = runTest {
+        entries.clockIn(at("2026-12-09", 9), zone).data()
+
+        entries.updateRunningNote("Fix bug").data()
 
         val running = assertNotNull(entries.observeRunning().first())
-        assertEquals("Review", running.note)
+        assertEquals("Fix bug", running.note)
         assertNull(running.editedAt)
-        assertFailsWith<InvalidEntryException> { entries.updateRunningNote("x".repeat(141)) }
     }
 
+    // Existing test, kept: a note longer than 140 characters is not saved.
     @Test
-    fun onlyOneEntryRuns() = runTest {
-        entries.clockIn(at("2026-12-08", 9), zone)
+    fun aRunningNoteLongerThan140CharactersIsRejected() = runTest {
+        entries.clockIn(at("2026-12-09", 9), zone).data()
 
-        assertFailsWith<EntryAlreadyRunningException> { entries.clockIn(at("2026-12-08", 10), zone) }
+        assertIs<TimeEntryError.InvalidEntry>(entries.updateRunningNote("x".repeat(141)).error())
+    }
+
+    /** T-TODAY-051 · REQ-TODAY-025 */
+    @Test
+    fun tToday051EntriesWithTheSameStartKeepTheOrderTheyWereAdded() = runTest {
+        val now = at("2026-12-09", 20)
+        entries.addManual(at("2026-12-09", 10), at("2026-12-09", 11), zone, "first", now)
+        entries.addManual(at("2026-12-09", 10), at("2026-12-09", 10, 30), zone, "second", now)
+
+        val wednesday = LocalDate(2026, 12, 9)
+        val today = entries.observeEntriesBetween(wednesday, wednesday).first()
+
+        assertEquals(listOf("first", "second"), today.map { it.note })
     }
 
     @Test

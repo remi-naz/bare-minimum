@@ -1,5 +1,6 @@
 package dev.ridill.bareminimum.core.domain.calc
 
+import dev.ridill.bareminimum.core.model.EntryBreak
 import dev.ridill.bareminimum.core.model.TimeEntry
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -27,3 +28,20 @@ fun localDateOf(instant: Instant, zoneId: String): LocalDate =
 /** True while the entry runs and has run longer than [EntryRules.LongRunningThreshold]. */
 fun TimeEntry.isRunningTooLong(now: Instant): Boolean =
     end == null && duration(now) > EntryRules.LongRunningThreshold
+
+/** True when the entry, running up to [now] or finished, is longer than [EntryRules.MaxDuration]. */
+fun TimeEntry.exceedsMaxDuration(now: Instant): Boolean = duration(now) > EntryRules.MaxDuration
+
+/** The break that has not ended yet, or null. */
+val TimeEntry.openBreak: EntryBreak?
+    get() = breaks.firstOrNull { it.end == null }
+
+/** The total of the entry's breaks, an open break counting up to [now]. */
+fun TimeEntry.breakTime(now: Instant): Duration =
+    breaks.fold(Duration.ZERO) { total, entryBreak ->
+        total + ((entryBreak.end ?: now) - entryBreak.start).coerceAtLeast(Duration.ZERO)
+    }
+
+/** [duration] without the entry's breaks, never negative. */
+fun TimeEntry.workedDuration(now: Instant): Duration =
+    (duration(now) - breakTime(now)).coerceAtLeast(Duration.ZERO)

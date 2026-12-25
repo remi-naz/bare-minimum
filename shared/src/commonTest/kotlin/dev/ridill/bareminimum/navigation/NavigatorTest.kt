@@ -30,8 +30,9 @@ internal class NavigatorTest {
         )
     }
 
+    /** T-TODAY-081 · REQ-TODAY-032 */
     @Test
-    fun startsOnTimerWithOnlyItsStackInUse() {
+    fun tToday081StartsOnTimerWithOnlyItsStackInUse() {
         val state = state()
         assertEquals(TimerRoute, state.topLevelRoute)
         assertEquals(listOf<NavKey>(TimerRoute), state.topLevelRoutesInUse)
