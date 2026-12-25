@@ -4,7 +4,7 @@ type: feature-flow
 area: timer  
 area_code: TODAY  
 status: approved  
-version: 1.1  
+version: 1.2  
 owner: Remijius  
 related:  
   - schedule/week-schedule.md  
@@ -76,7 +76,7 @@ This spec started from the screen as built and follows the developer's design of
 
 - **REQ-TODAY-001** Tapping Clock in while off the clock creates a running entry. It starts at the moment of the tap, in the device's time zone, with the trimmed text of the note field.
 - **REQ-TODAY-002** Tapping Clock out while on the clock or on break sets the running entry's end to the moment of the tap, when the entry started 24 hours ago or less.
-- **REQ-TODAY-056** Tapping Clock out on an entry that started more than 24 hours ago opens the entry editor for it. Nothing is saved until the user saves there.
+- **REQ-TODAY-056** Tapping Clock out on an entry that started more than 24 hours ago opens the entry editor for it. The end is not saved until the user saves there. A waiting note is saved first (REQ-TODAY-060).
 - **REQ-TODAY-003** Only one entry can be running. Clocking in while one is already running creates nothing, shows no message, and the screen shows the running entry.
 - **REQ-TODAY-004** While a clock in, clock out, break or resume is being saved, tapping the clock button or the break button does nothing.
 - **REQ-TODAY-005** Clocking in works on a day with no expected time.
@@ -129,7 +129,7 @@ Examples for a day scheduled 09:00 to 17:00 with a 30 minute break, which expect
 - **REQ-TODAY-014** While on the clock or on break, the note field shows the running entry's stored note, or the user's newer text that is not saved yet.
 - **REQ-TODAY-054** The latest change to the running entry's note wins, whether it was made on Today or in the entry editor. Clocking out never brings back an older note.
 - **REQ-TODAY-055** The note field also empties when the running entry is ended or deleted outside Today.
-- **REQ-TODAY-060** Opening the running entry while a note save is still waiting saves the note first, so the entry editor shows the latest text.
+- **REQ-TODAY-060** Opening the running entry in the entry editor while a note save is still waiting saves the note first, so the editor shows the latest text. This applies to tapping its row, Fix end time and Clock out after 24 hours. If that save fails, the error of ERR-TODAY-006 shows, the field keeps the typed text, and the editor still opens.
 
 ### Totals
 
@@ -447,3 +447,5 @@ None.
 | 0.6 | 2026-12-25 | The developer's answers to the last open questions; none are left | Added REQ-TODAY-058 and 059, UI-TODAY-039, A11Y-TODAY-010. Changed REQ-TODAY-030, 033, 045 and 057, STATE-TODAY-007, 008, 015 and 018, UI-TODAY-007 |
 | 1.0 | 2026-12-25 | Approved by the developer | REQ-TODAY-001 to 059, STATE-TODAY-001 to 022, VAL-TODAY-001, ERR-TODAY-001 to 006, UI-TODAY-001 to 039, A11Y-TODAY-001 to 010 |
 | 1.1 | 2026-12-25 | Gaps found while writing the tech spec, answered and approved by the developer | Added REQ-TODAY-060 to 062, UI-TODAY-040. Changed REQ-TODAY-025 |
+| 1.2 | 2026-12-25 | Gaps found while designing the tests, answered by the developer: every way into the editor saves a waiting note, and the editor opens even if that save fails | Changed REQ-TODAY-056, 060 |
+| 1.2 | 2026-12-25 | Approved by the developer | REQ-TODAY-056, 060 |

@@ -3,11 +3,11 @@ title: Today on Kotlin Multiplatform
 type: tech-spec  
 platform: kmp  
 spec: timer/today.md  
-spec_version: 1.1  
+spec_version: 1.2  
 area: timer  
 area_code: TODAY  
 status: approved  
-version: 1.0  
+version: 1.1  
 created: 2026-12-25  
 updated: 2026-12-25  
 approved: 2026-12-25  
@@ -84,7 +84,7 @@ internal class TodayViewModel(
 
 Behaviour the ViewModel owns:
 
-- On `OnEntryClick` for the running entry, a note waiting for its 500 ms save is saved before `OpenEntry` is sent (REQ-TODAY-060).
+- On `OnEntryClick` for the running entry, `OnFixEndTimeClick`, and `OnClockOutClick` after 24 hours, a note waiting for its 500 ms save is saved before `OpenEntry` is sent (REQ-TODAY-060). If that save fails, `SaveFailed(SaveNote)` is sent and `OpenEntry` still follows.
 - A `BreakAlreadyOpen` or `NoOpenBreak` result is dropped: nothing is shown, as with `AlreadyRunning` (REQ-TODAY-061, ERR-TODAY-001).
 - The earlier clock-out time and the break start are turned into `LocalTime` in `TimeProvider`'s current zone (REQ-TODAY-062, UI-TODAY-040).
 - The note autosave runs without the busy flag, so the clock buttons stay enabled while the user types (see Exceptions to standards).
@@ -401,7 +401,7 @@ None.
 | REQ-TODAY-026 | TECH-TODAY-003, 004, 024 |
 | REQ-TODAY-027 | TECH-TODAY-003, 004, 024 |
 | REQ-TODAY-028 | The existing `isRunningTooLong`; TECH-TODAY-001 |
-| REQ-TODAY-029 | TECH-TODAY-003, 004 |
+| REQ-TODAY-029 | TECH-TODAY-001, 003, 004 |
 | REQ-TODAY-030 | TECH-TODAY-001, 018 |
 | REQ-TODAY-031 | TECH-TODAY-001 |
 | REQ-TODAY-032 | Existing code: `TimerRoute` is the app's start destination |
@@ -493,3 +493,5 @@ None.
 | 0.5 | 2026-12-25 | 1.0 | The note's length limit is built in the UI, not the ViewModel (ARCH-105) | Changed TECH-TODAY-001, 020 |
 | 0.6 | 2026-12-25 | 1.0 | Describes the tables and preference Today uses, so this file is the source for them | Added TECH-TODAY-029 to 031 |
 | 1.0 | 2026-12-25 | 1.1 | Approved by the developer. Open questions answered: break storage in its own tech spec, `Result` for Today's methods only, ARCH-65 exception for the note save, spec v1.1 rules | TECH-TODAY-001 to 031 |
+| 1.1 | 2026-12-25 | 1.2 | Every way into the editor for the running entry saves a waiting note first, and the editor opens even if that save fails | Changed TECH-TODAY-001 |
+| 1.1 | 2026-12-25 | 1.2 | Approved by the developer | TECH-TODAY-001 |
