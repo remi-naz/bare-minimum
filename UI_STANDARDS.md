@@ -48,7 +48,7 @@ The rules for writing Compose UI in BareMinimum: the theme and its tokens, the s
 
 **UI-02** Feature code must use theme roles only: `MaterialTheme.colorScheme`, `MaterialTheme.shapes` (including `pill`), `MaterialTheme.typography`, `MaterialTheme.extendedColors` and `MaterialTheme.spacing`. Never write a raw `Color(...)` or a corner radius in feature code. Colours, shapes and spacing change only in `core:designsystem` `theme`. *(was ARCH-71 and part of DEV-31)*
 
-**UI-03** Do not redesign the visual design. The prototype in `docs/design/prototype/` is being revised in Claude Design; the spec ([docs/01-product-spec.md](docs/01-product-spec.md)) wins where they differ until a conflict is resolved. *(was ARCH-72)*
+**UI-03** Do not redesign the visual design. The prototype in `docs/design/prototype/` is being revised in Claude Design; where they differ, the screen's spec in `docs/specs/` wins. For a screen without one, the product spec ([docs/01-product-spec.md](docs/01-product-spec.md)) wins until a conflict is resolved. A design linked from a screen's spec replaces the prototype for that screen. *(was ARCH-72)*
 
 **UI-04** Reuse the shared components (`DurationText`, `ProgressMeter`, `EntryRow`, `DayBar`) for the things they show. A composable used by two or more features moves to `core:designsystem` `component`, with its strings in the design system's own `Res`. *(was ARCH-73)*
 
@@ -88,7 +88,7 @@ These follow the [Compose API guidelines](https://github.com/androidx/androidx/b
 2. The route composable, `internal fun XxxRoute(viewModel: XxxViewModel, ..., modifier: Modifier = Modifier)`, takes the navigation callbacks after the ViewModel. It is named `XxxDestination` when `XxxRoute` would clash with a route key (DEV-19). It collects `state` with `collectAsStateWithLifecycle()` and handles effects in `LaunchedEffect(viewModel)`, with `rememberUpdatedState` for callbacks. It passes navigation up through its callbacks (ARCH-42).
 3. The content, `private fun XxxScreenContent(state, onIntent, ..., modifier)`, is called directly by the route composable with `state`, `viewModel::onIntent` and anything else it needs (UI-26). It holds the `Scaffold`, top app bar, dialogs and body.
 
-The route composable's `viewModel` is a required parameter: never give it a default value such as `= koinViewModel()`. Never add a separate stateless `XxxScreen` composable. The route composable and the content live in `XxxScreen.kt`. State, intents and effects follow ARCH-60 to ARCH-69 and ARCH-102.
+The route composable's `viewModel` is a required parameter: never give it a default value such as `= koinViewModel()`. Never add a separate stateless `XxxScreen` composable. The route composable and the content live in `XxxScreen.kt`. State, intents and effects follow ARCH-60 to ARCH-69 and ARCH-102. `ScheduleScreen.kt` is the reference in the code (ARCH-103).
 
 ```kotlin
 // navigation/TimerEntry.kt

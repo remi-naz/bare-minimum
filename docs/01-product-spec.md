@@ -1,5 +1,7 @@
 # Product spec
 
+This spec covers the whole product. The rules of each feature are moving into its own spec in [specs/](specs/), which is then the only place they are written. The rules still in this file belong to features without a spec yet.
+
 ## Summary
 
 BareMinimum answers one question quickly: "Have I worked the hours I'm supposed to today and this week?" It does that with as little input as possible: a schedule you set once, and one button to clock in and out.
@@ -30,12 +32,9 @@ It borrows the familiar timer-and-timesheet mechanics of tracker apps, but stays
 
 ### F1. Work schedule
 
-- For each weekday the user sets: working or not, start time, end time, and unpaid break in minutes.
-- Expected hours for a day = (end − start) − break. A day that is off expects 0.
-- Default on first launch: Monday to Friday, 09:00 to 17:00, 30 min break. Saturday and Sunday off.
-- Changing the schedule applies from the first day of the current week onward (per the week start setting), so this week's expected total matches the new schedule. Earlier weeks keep the schedule that was in force at the time (see versioned schedules in the data model). Decided 2026-12-12: applying from today gave a confusing mixed total after a mid-week edit.
-- The user chooses the first day of the week (Monday by default).
-- Any working day with valid hours can be copied to other chosen days in one step (times and break; the chosen days become working days), so days that share hours are set once. Changed 2026-12-16 with the schedule redesign: before, only the first working day of the week could be copied.
+The user sets the hours they expect to work on each weekday. The rules are in the Schedule spec, [week-schedule.md](specs/schedule/week-schedule.md).
+
+The user also chooses the first day of the week on the Settings tab (Monday by default).
 
 ### F2. Clock in and clock out
 
@@ -78,7 +77,6 @@ Worked time against expected time, for today and for this week. The rules are in
 | Overlapping entries | Allowed to save, but the editor shows a warning naming the overlapping entry. Totals count overlapping time once (see calculations). |
 | Clock out while app was killed | Not possible: clocking out always needs a tap. See the Today spec, [today.md](specs/timer/today.md), for entries that run very long. |
 | Time zone change | Times are stored as instants with the zone they were recorded in. A day is the local date in the zone where the entry started. |
-| Schedule changed mid-week | The whole current week, including its earlier days, uses the new schedule. Earlier weeks use the version that was active then. |
 | Deleting | Deleted entries are soft-deleted, then purged after the Undo window. |
 
 ## Milestones
