@@ -16,6 +16,7 @@ Each rule starts on its own line with a bold ID, for example **AGENT-03**. An ID
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Stack, modules, layers, DI, navigation, UI foundation, database, platform code, shared helpers | `ARCH-` |
 | [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) | Attribution, git, style, naming, strings, stored data, privacy, dependencies, errors, tests, verification, recipes | `DEV-` |
 | [UI_STANDARDS.md](UI_STANDARDS.md) | Compose UI: theme, spacing and sizes, composable API, screen structure, top app bars, previews, messages, accessibility | `UI-` |
+| [BACKLOG.md](BACKLOG.md) | Everything to change later: code that breaks a rule or its spec, missing tooling (DEV-91) | item IDs `BACK-` |
 | [AGENTS.md](AGENTS.md) | Pointer to this file for other agent tools | none |
 | [docs/01-product-spec.md](docs/01-product-spec.md) | Features F1 to F7, rules and edge cases, milestones, open questions. Holds the rules only for features that have no spec in `docs/specs/` yet | none |
 | [docs/specs/](docs/specs/) | One spec per screen or feature: [week-schedule.md](docs/specs/schedule/week-schedule.md), [today.md](docs/specs/timer/today.md). Single source of truth for the behaviour it covers | spec IDs such as `REQ-TODAY-` |
@@ -119,13 +120,15 @@ Not in the repository (never commit them, DEV-12, DEV-55):
 
 **AGENT-18** Never edit a rule to fit your own change. Propose the rule change to the developer instead.
 
+**AGENT-32** When you notice something that breaks a rule or a spec and the task does not cover it, do not fix it (AGENT-08). Propose a backlog item for it in the handover instead. With the developer's OK it goes in the branch's `docs:` commit (DEV-77, DEV-91).
+
 **AGENT-19** New rules take the next free ID of their document (or `ARCH-` block) and follow the rule format; old IDs are never reused (DEV-78).
 
 ### Before handing over
 
 **AGENT-20** Run the tests and builds in DEV-70 (and DEV-71 or DEV-72 when they apply) from the worktree or checkout you changed.
 
-**AGENT-21** Review your own diff against this checklist and fix what fails: attribution (DEV-01); module boundaries (ARCH-10 to ARCH-13); repository shape and validation (ARCH-20 to ARCH-29); visibility (DEV-16); comments (DEV-17, DEV-83); Koin DSL, registration and abstractions (ARCH-30 to ARCH-36); routes and navigation (ARCH-40 to ARCH-45); time and domain rules (ARCH-50 to ARCH-59); ViewModel and state shape (ARCH-60 to ARCH-69, ARCH-102 to ARCH-109); theme, design, spacing and sizes (UI-01 to UI-07); composable API and screen structure (UI-08 to UI-14, UI-16, UI-17, UI-26, UI-27); stored data (DEV-38 to DEV-50); privacy (DEV-51 to DEV-55); strings (DEV-32 to DEV-35); previews and accessibility (UI-18 to UI-24); tests (DEV-62 to DEV-69); docs (DEV-75, DEV-77).
+**AGENT-21** Review your own diff against this checklist and fix what fails: attribution (DEV-01); module boundaries (ARCH-10 to ARCH-13); repository shape and validation (ARCH-20 to ARCH-29); visibility (DEV-16); comments (DEV-17, DEV-83); Koin DSL, registration and abstractions (ARCH-30 to ARCH-36); routes and navigation (ARCH-40 to ARCH-45); time and domain rules (ARCH-50 to ARCH-59); ViewModel and state shape (ARCH-60 to ARCH-69, ARCH-102 to ARCH-109); theme, design, spacing and sizes (UI-01 to UI-07); composable API and screen structure (UI-08 to UI-14, UI-16, UI-17, UI-26, UI-27); stored data (DEV-38 to DEV-50); privacy (DEV-51 to DEV-55); strings (DEV-32 to DEV-35); previews and accessibility (UI-18 to UI-24); tests (DEV-62 to DEV-69); docs (DEV-75, DEV-77); backlog (DEV-91, DEV-92).
 
 **AGENT-22** Never delete, skip or weaken tests to make them pass (DEV-67).
 
@@ -133,7 +136,7 @@ Not in the repository (never commit them, DEV-12, DEV-55):
 
 ### Handing over
 
-**AGENT-24** When done, tell the developer the branch is ready, with: the branch name and its commits, and confirmation that it is pushed (AGENT-29); what changed; behaviour changes; stored-data risks; tests added or updated; test and build results; device checks; the rule IDs used; approved exceptions; doc changes; a suggested PR title (DEV-09) and description (DEV-10); and follow-ups noticed but not done.
+**AGENT-24** When done, tell the developer the branch is ready, with: the branch name and its commits, and confirmation that it is pushed (AGENT-29); what changed; behaviour changes; stored-data risks; tests added or updated; test and build results; device checks; the rule IDs used; approved exceptions; doc changes; a suggested PR title (DEV-09) and description (DEV-10); and follow-ups noticed but not done, as proposed backlog items (AGENT-32).
 
 **AGENT-25** Never open, merge, close or comment on pull requests. The developer raises and merges them, so agents never need a `gh` login.
 

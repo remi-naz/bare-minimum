@@ -2,7 +2,7 @@
 
 BareMinimum is a personal work-hours tracker for Android and iOS, built with Compose Multiplatform. You set your expected work hours for each weekday, clock in and out with one tap, and see how the time you worked compares with your schedule. Entries can be corrected or added by hand, and every entry is kept in a day-by-day history.
 
-The rules for changing code are at the repository root: [CLAUDE.md](../CLAUDE.md), [ARCHITECTURE.md](../ARCHITECTURE.md), [DEVELOPMENT_STANDARDS.md](../DEVELOPMENT_STANDARDS.md) and [UI_STANDARDS.md](../UI_STANDARDS.md).
+The rules for changing code are at the repository root: [CLAUDE.md](../CLAUDE.md), [ARCHITECTURE.md](../ARCHITECTURE.md), [DEVELOPMENT_STANDARDS.md](../DEVELOPMENT_STANDARDS.md) and [UI_STANDARDS.md](../UI_STANDARDS.md). Everything to change later is in [BACKLOG.md](../BACKLOG.md).
 
 | Document | What it covers |
 |---|---|

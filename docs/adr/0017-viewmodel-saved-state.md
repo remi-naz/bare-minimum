@@ -20,7 +20,7 @@ ARCH-66 said that navigation state survives process death through serializable r
 - A user who returns after process death finds their drafts, selections and dialogs as they left them.
 - Each ViewModel has a few `private const val` keys and its tests cover restoring from a pre-filled handle.
 - `KoinModulesVerifyTest` lists `SavedStateHandle` as an extra type.
-- The existing ViewModels (Today, Timesheet, Settings, Schedule, Entry editor, Entry undo) do not follow this yet; they are listed under "Known gaps" in ARCHITECTURE.md until the developer schedules the migration.
+- The existing ViewModels (Today, Timesheet, Settings, Schedule, Entry editor, Entry undo) do not follow this yet; they are listed in [BACKLOG.md](../../BACKLOG.md) until the developer schedules the migration.
 
 ## Related rules
 

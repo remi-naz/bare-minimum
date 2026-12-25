@@ -307,7 +307,7 @@ DataStore Preferences, read through `SettingsRepository`. `week_start` is an `In
 open suspend fun stopRunning(endEpochMs: Long, note: String?): TimeEntryEntity?
 ```
 
-The existing method gets the `note` parameter. The breaks tech spec makes it also end the open break in the same transaction (REQ-TODAY-037). The DAO stays an `abstract class` for now, a known gap against ARCH-87.
+The existing method gets the `note` parameter. The breaks tech spec makes it also end the open break in the same transaction (REQ-TODAY-037). The DAO stays an `abstract class` for now ([BACK-09](../../../BACKLOG.md#back-09)).
 
 ### Preferences, files and cache
 
@@ -360,14 +360,14 @@ None.
 
 - **Entry editor and Timesheet:** only their test fakes change, to match the new repository signatures. The same goes for the fake in `InitializeAppDataUseCaseTest`.
 - **Timesheet's bar:** it gets the 4 dp gap and 8 dp minimum before the red segment too, because it is the same component. It stays flat (UI-TODAY-030).
-- **`TimeEntryRepository` and `Result`:** only the methods Today calls return `Result` now (TECH-TODAY-008). The others still throw and move with the entry editor and Timesheet; they stay a known gap against DEV-86.
+- **`TimeEntryRepository` and `Result`:** only the methods Today calls return `Result` now (TECH-TODAY-008). The others still throw and move with the entry editor and Timesheet; they stay in [BACK-04](../../../BACKLOG.md#back-04).
 - **`observeBetween`:** sorts by `start_epoch_ms, id` (TECH-TODAY-029). Timesheet gets the same order.
 - **`RoomRepositoriesTest`:** its clock in, clock out and note tests expect a `Result` instead of an exception or `null`.
 - **Note field:** `TodayScreenContent` takes `noteState` besides `state` (UI-26). The text field gets `InputTransformation.maxLength(EntryRules.MAX_NOTE_LENGTH)` directly, built in the UI (ARCH-105, VAL-TODAY-001).
 - **`TodayEvent` changes meaning:** today it is the name of the input. The input becomes `TodayIntent` before, or together with, `TodayEffect` becoming `TodayEvent`.
 - **`RunningEntryUi`, `MeterUi` and `SinceDay`:** the first two go away and `SinceDay` becomes an enum (ARCH-108). Timesheet keeps its own types.
 - **`TodayViewModelTest`:** moves to the new state, intents and constructor.
-- **Known gaps closed for Today** in `ARCHITECTURE.md` and `UI_STANDARDS.md`: uncaught save failures, no `SavedStateHandle`, direct `value` writes, the extra `TodayScreen` level, the note as a `String` (ARCH-105), `running` as a UI class (ARCH-108) and `Difference` worked out in a composable (ARCH-107).
+- **Backlog items closed for Today** in [BACKLOG.md](../../../BACKLOG.md), in part (BACK-01, 02, 03, 12, 14, 15, 20 and 27): uncaught save failures, no `SavedStateHandle`, direct `value` writes, the extra `TodayScreen` level, the note as a `String` (ARCH-105), `running` as a UI class (ARCH-108) and `Difference` worked out in a composable (ARCH-107).
 
 ## Where each rule lives
 

@@ -170,21 +170,3 @@ private fun TodayScreenContentPreview() {
 **UI-23** Colour is never the only signal: pair it with text or an icon ("over", "Target met", "Running"). *(was DEV-29)*
 
 **UI-24** Decorative icons have `contentDescription = null`; icons that are the only label of a control have a description from string resources. Merge related text for screen readers with `semantics(mergeDescendants = true)` where a row reads as one item. *(was DEV-30)*
-
-## Known gaps
-
-The rules added on 2026-12-17 (UI-06 to UI-14, UI-16, UI-17, UI-25) were written before the code follows them. So were UI-26 and UI-27, added on 2026-12-23. The developer will bring the screens in line in later changes; until then, new code follows the rules and existing code is changed only when a task asks for it (AGENT-08, AGENT-09).
-
-- Screens and shared components still write spacing as `dp` literals (mostly 4, 8, 12, 16 and 20 dp, a few 2 and 6 dp) instead of `MaterialTheme.spacing` (UI-06, UI-07).
-- Today, Settings and Timesheet put 16 dp above (and, except Timesheet, below) their content instead of `screenVerticalPadding` (8 dp), which Schedule and the entry editor already use (UI-06).
-- Only Schedule has an `XxxScreenContent` and an `XxxScreenContentPreview` (UI-26, UI-18). `EntryEditorContent` is the closest of the others and still needs the new name and parameters.
-- Today, Timesheet, Settings and the entry editor still have a stateless `XxxScreen` between the route composable and the body (UI-27). It holds the `Scaffold`, top app bar and dialogs where the screen has them (UI-26).
-- The route composables of those four screens still get their ViewModel through a default parameter (`= koinViewModel()`) instead of from the navigation entry (UI-27).
-- Calendar, a placeholder with no ViewModel, has only a `CalendarScreen` that its navigation entry calls (UI-27).
-- `DeletedEntryUndo`, which the shell calls and which has no navigation entry, calls `koinViewModel()` itself (UI-11, DEV-22).
-- State classes and parameters, except Schedule's, are still named `XxxUiState` and `uiState` (ARCH-60, ARCH-106).
-- Several composables still check or combine state fields themselves (ARCH-107); the known gaps in [ARCHITECTURE.md](ARCHITECTURE.md) list examples.
-- Several private sections take the whole `uiState`, `onEvent` or both: `ClockCard` (Today), `WorkedRow` (entry editor), `PeriodSwitcher`, `SummaryCard` and `DayCard` (Timesheet), and `ScheduleRow` (Settings) (UI-16).
-- The entry editor top app bar has no scroll behaviour (UI-17).
-- Some private composables have no `modifier` parameter (UI-08).
-- Some children push their siblings away with directional padding instead of `Arrangement.spacedBy` or a `Spacer`: the title and second section header in `SettingsScreen.kt`, and the title item in `TimesheetScreen.kt` (UI-25).

@@ -21,7 +21,7 @@ Compose now has `TextFieldState`, which holds the text, cursor and selection, an
 - The field keeps exactly what was typed, and the ViewModel can still empty or replace it.
 - `saveable` needs an opt-in to `SavedStateHandleSaveableApi`.
 - ViewModel tests call `Snapshot.sendApplyNotifications()` after typing, because no composition does it for them.
-- The Today note, the entry editor note and Schedule's break field must move to this pattern; they are listed under "Known gaps" in `ARCHITECTURE.md`.
+- The Today note, the entry editor note and Schedule's break field must move to this pattern; they are listed in [BACKLOG.md](../../BACKLOG.md).
 
 ## Related rules
 
