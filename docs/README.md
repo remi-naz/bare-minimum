@@ -31,7 +31,7 @@ Each decision below, with its reasons, has a record in [adr/](adr/README.md).
 - Multi-module with `build-logic` convention plugins, and Navigation 3 for navigation (2026-12-09).
 - Four tabs from the design: Timer, Timesheet, Calendar, Settings (2026-12-10).
 - Releases are tagged on `main` with the bare version name, first `1.0.0-alpha01`; release signing reads from `local.properties` or environment variables (2026-12-12).
-- Design system: Material 3 Expressive. The prototype is being revised in Claude Design to match the spec; the spec wins on behaviour.
+- Design system: Material 3 Expressive. The prototype is being revised in Claude Design to match the spec; the spec wins on behaviour. A screen's own spec in [specs/](specs/) comes before the product spec.
 
 ## Open questions
 

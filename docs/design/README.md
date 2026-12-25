@@ -1,6 +1,6 @@
 # Design reference
 
-`prototype/` holds a clickable phone prototype made in Claude, exported as-is on 2026-12-08. It is a **starting reference**: it will be changed later, and the product spec still decides behaviour where the two differ (see [Gaps and conflicts](#gaps-and-conflicts)).
+`prototype/` holds a clickable phone prototype made in Claude, exported as-is on 2026-12-08. It is a **starting reference**: it will be changed later, and the specs still decide behaviour where they differ from it (see [Gaps and conflicts](#gaps-and-conflicts)). A screen's own spec in [specs/](../specs/) comes first, then the product spec.
 
 The design system is **Material 3 Expressive**. The prototype is being revised in Claude Design to match the spec; until then the spec wins on behaviour.
 

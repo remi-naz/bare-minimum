@@ -48,7 +48,7 @@ The rules for writing Compose UI in BareMinimum: the theme and its tokens, the s
 
 **UI-02** Feature code must use theme roles only: `MaterialTheme.colorScheme`, `MaterialTheme.shapes` (including `pill`), `MaterialTheme.typography`, `MaterialTheme.extendedColors` and `MaterialTheme.spacing`. Never write a raw `Color(...)` or a corner radius in feature code. Colours, shapes and spacing change only in `core:designsystem` `theme`. *(was ARCH-71 and part of DEV-31)*
 
-**UI-03** Do not redesign the visual design. The prototype in `docs/design/prototype/` is being revised in Claude Design; the spec ([docs/01-product-spec.md](docs/01-product-spec.md)) wins where they differ until a conflict is resolved. *(was ARCH-72)*
+**UI-03** Do not redesign the visual design. The prototype in `docs/design/prototype/` is being revised in Claude Design; where they differ, the screen's spec in `docs/specs/` wins. For a screen without one, the product spec ([docs/01-product-spec.md](docs/01-product-spec.md)) wins until a conflict is resolved. A design linked from a screen's spec replaces the prototype for that screen. *(was ARCH-72)*
 
 **UI-04** Reuse the shared components (`DurationText`, `ProgressMeter`, `EntryRow`, `DayBar`) for the things they show. A composable used by two or more features moves to `core:designsystem` `component`, with its strings in the design system's own `Res`. *(was ARCH-73)*
 

@@ -1,5 +1,7 @@
 # Product spec
 
+This spec covers the whole product. Where a screen or feature has its own spec in [specs/](specs/), that spec is the source of truth for it.
+
 ## Summary
 
 BareMinimum answers one question quickly: "Have I worked the hours I'm supposed to today and this week?" It does that with as little input as possible: a schedule you set once, and one button to clock in and out.

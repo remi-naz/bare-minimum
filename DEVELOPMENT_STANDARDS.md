@@ -241,7 +241,7 @@ Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` 
 
 ## 14. These documents
 
-**DEV-74** Every code change must follow every rule in [CLAUDE.md](CLAUDE.md), [ARCHITECTURE.md](ARCHITECTURE.md), this document, [UI_STANDARDS.md](UI_STANDARDS.md) and the product docs in [docs/](docs/README.md). The product spec ([docs/01-product-spec.md](docs/01-product-spec.md)) is the source of truth for behaviour; it wins over the design prototype until a conflict is resolved.
+**DEV-74** Every code change must follow every rule in [CLAUDE.md](CLAUDE.md), [ARCHITECTURE.md](ARCHITECTURE.md), this document, [UI_STANDARDS.md](UI_STANDARDS.md) and the product docs in [docs/](docs/README.md). For behaviour, the source of truth is the spec in `docs/specs/` that covers it, unless it is still a draft. Otherwise it is the product spec ([docs/01-product-spec.md](docs/01-product-spec.md)), which wins over the design prototype until a conflict is resolved.
 
 **DEV-75** If a change makes any doc wrong or incomplete (including `docs/01` to `docs/05`, `docs/design/README.md`, `docs/privacy/index.html` and `README.md`), update the doc in the same branch.
 
@@ -261,7 +261,7 @@ Tests live next to the code they cover: `src/commonTest/kotlin/<same package>/` 
 
 ### Add a screen to an existing feature
 
-1. Read the feature's section in [docs/04-screens.md](docs/04-screens.md) and the spec (DEV-74).
+1. Read the feature's section in [docs/04-screens.md](docs/04-screens.md) and its spec (DEV-74).
 2. Add the route key `XxxRoute` to the feature's api module and register it in `xxxNavKeys()` (ARCH-40, ARCH-41, DEV-50).
 3. In the impl module, create `<screen>/XxxState.kt` (state, intents, effects), `XxxViewModel.kt` and `XxxScreen.kt` with the route composable and the private `XxxScreenContent` it calls directly (ARCH-60 to ARCH-69, ARCH-102, DEV-19, UI-26, UI-27); split long screens into private sections that take only what they use (UI-16), and give a top app bar a scroll behaviour (UI-17).
 4. Add `viewModelOf(::XxxViewModel)` to the feature's Koin module (ARCH-30, DEV-21).

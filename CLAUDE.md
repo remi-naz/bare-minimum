@@ -17,7 +17,8 @@ Each rule starts on its own line with a bold ID, for example **AGENT-03**. An ID
 | [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) | Attribution, git, style, naming, strings, stored data, privacy, dependencies, errors, tests, verification, recipes | `DEV-` |
 | [UI_STANDARDS.md](UI_STANDARDS.md) | Compose UI: theme, spacing and sizes, composable API, screen structure, top app bars, previews, messages, accessibility | `UI-` |
 | [AGENTS.md](AGENTS.md) | Pointer to this file for other agent tools | none |
-| [docs/01-product-spec.md](docs/01-product-spec.md) | Features F1 to F7, rules and edge cases, milestones, open questions. Source of truth for behaviour | none |
+| [docs/01-product-spec.md](docs/01-product-spec.md) | Features F1 to F7, rules and edge cases, milestones, open questions. Source of truth for behaviour that no spec in `docs/specs/` covers | none |
+| [docs/specs/](docs/specs/) | One spec per screen or feature: [week-schedule.md](docs/specs/schedule/week-schedule.md), [today.md](docs/specs/timer/today.md). Single source of truth for the behaviour it covers | spec IDs such as `REQ-TODAY-` |
 | [docs/02-architecture.md](docs/02-architecture.md) | Detailed description of modules, convention plugins, each built feature, data flow, testing | none |
 | [docs/03-data-model.md](docs/03-data-model.md) | Models, Room tables and columns, preferences keys, DAOs, repositories, calculations | none |
 | [docs/04-screens.md](docs/04-screens.md) | Screens, navigation, UI states, accessibility | none |
@@ -31,7 +32,7 @@ Each rule starts on its own line with a bold ID, for example **AGENT-03**. An ID
 
 1. The developer's direct instruction for the current task.
 2. This file.
-3. [ARCHITECTURE.md](ARCHITECTURE.md), [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) and [UI_STANDARDS.md](UI_STANDARDS.md), then the docs in `docs/`. For behaviour, the product spec wins over the design prototype until a conflict is resolved.
+3. [ARCHITECTURE.md](ARCHITECTURE.md), [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md) and [UI_STANDARDS.md](UI_STANDARDS.md), then the docs in `docs/`. For behaviour, a spec in `docs/specs/` that is not a draft wins, then the product spec, then the design prototype.
 
 A one-off instruction applies to that task only; it does not change a rule. If two documents disagree, stop and ask which is right, then fix the wrong one (AGENT-16).
 

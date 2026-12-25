@@ -89,7 +89,7 @@ BareMinimum/
 │   ├── calendar/{api,impl}    Calendar tab: placeholder screen only
 │   ├── settings/{api,impl}    Settings tab (home) and the work schedule editor
 │   └── entry/{api,impl}       Entry editor (add, edit, delete) pushed on any tab, and the app-wide Undo snackbar
-├── docs/                      Product spec, architecture notes, data model, screens, release, design reference, privacy policy page
+├── docs/                      Product spec, one spec per screen (`specs/`), architecture notes, data model, screens, release, design reference, privacy policy page
 └── .github/workflows/         static.yml: deploys docs/privacy to GitHub Pages
 ```
 
@@ -123,7 +123,7 @@ Screen folders today: `timer/impl/today`, `timesheet/impl/history`, `settings/im
 
 **ARCH-17** Where new code goes: a business rule → `core:domain` `calc`; a model → `core:model`; a repository → interface in `core:domain` `repository`, implementation in `core:data` `repository`; a table or query → `core:database`; a setting → `core:datastore` `SettingsDataSource`; a reusable composable → `core:designsystem` `component`; a screen → its feature impl module; app-wide wiring → `shared`. Prefer extending an existing module over creating a new one.
 
-**ARCH-18** Do not build the open design conflicts listed in "Gaps and conflicts" of [docs/design/README.md](docs/design/README.md) (pause and resume breaks, typed days off, Excel export, flat daily or weekly targets, monthly target) until the developer decides them. Do not add v1 non-goals (accounts, sync, multiple devices, projects, clients, tags, billing, teams, desktop or web), and do not make choices that would block them later.
+**ARCH-18** Do not build the open design conflicts listed in "Gaps and conflicts" of [docs/design/README.md](docs/design/README.md) (typed days off, Excel export, flat daily or weekly targets, monthly target) until the developer decides them. Breaks are decided, but do not build them until `docs/specs/timer/breaks.md` is written and approved. Do not add v1 non-goals (accounts, sync, multiple devices, projects, clients, tags, billing, teams, desktop or web), and do not make choices that would block them later.
 
 ## Data layer
 
