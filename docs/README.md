@@ -10,6 +10,7 @@ The rules for changing code are at the repository root: [CLAUDE.md](../CLAUDE.md
 | [02-architecture.md](02-architecture.md) | Modules, layers, libraries, state handling, testing |
 | [03-data-model.md](03-data-model.md) | Domain models, database tables, calculations |
 | [04-screens.md](04-screens.md) | Screens, navigation, states and user flows |
+| [specs/](specs/) | One spec per screen or feature, the single source of truth for its behaviour: [week-schedule.md](specs/schedule/week-schedule.md) and [today.md](specs/timer/today.md) |
 | [05-release.md](05-release.md) | Versioning, release tags, Android upload keystore and release signing, the public privacy policy page |
 | [06-testing.md](06-testing.md) | Testing guide: where tests live, commands, and templates to copy |
 | [adr/](adr/README.md) | Decision records: what was decided, when and why |

@@ -25,31 +25,17 @@ Routes are `@Serializable` `NavKey`s in each feature's api module. `EntryEditorR
 
 Purpose: clock in or out in one tap, and see today and this week at a glance.
 
-Content, top to bottom:
-1. **Status line**: "Off the clock" or "On the clock since 09:02".
-2. **Large worked-today time**, for example `5h 48m`, ticking every second while running.
-3. **Primary button**: `Clock in` (primary colour) or `Clock out` (error/attention colour). Full width on phones, at least 56 dp tall.
-4. **Note field**: "What are you working on?" Optional. Saved on clock in, and updated on the running entry when edited.
-5. **Today meter**: worked vs expected, with "2h 12m to go" or "35m over".
-6. **This week meter**: same for the week.
-7. **Today's entries**: compact list (start, end or "Running", duration). Tap opens the editor.
+The rules, states, texts and edge cases are in the spec, [today.md](specs/timer/today.md). It is the single source of truth for this screen; this section only describes the code.
 
-States:
-- First launch: default schedule already set. A one-line hint under the button: "Set your work hours in Settings." (the schedule lives under the Settings tab).
-- Running more than 16 hours: a banner "Still clocked in since yesterday 18:40?" with **Fix end time** (opens editor) and **Keep running**.
-- Day off with no hours scheduled: meter reads "No hours scheduled today". Clocking in still works.
+Built 2026-12-10 (`feature/timer/impl`, package `today`), before the spec. The main things the code does not follow yet:
+- Breaks, extra time and the earlier clock-out time are not built. Breaks first need their own spec, `timer/breaks.md`.
+- The new look and motion are not built: the split button, the wavy meters and the segmented entry rows.
+- Failed saves are not caught, and an older note on Today can overwrite one changed in the entry editor.
+- An entry that has run more than 24 hours can still be clocked out.
 
-Built 2026-12-10 (`feature/timer/impl`, package `today`). How it works:
-- Layout follows the design's Timer tab in the spec's order: a hero card (status pill, worked today, clock button, schedule hint, note field), then Today and This week meter cards side by side, then "Today’s entries" in a list card. Content is at most 600 dp wide and centred on wide windows.
-- Worked today shows as `5h 48m` (the spec), not the design's `HH:MM:SS`. The totals are recomputed every second while running, so the minute changes on time.
-- The status pill is a polite live region, so screen readers hear clock in and clock out; the ticking time is not announced. Durations are read in words.
-- Meter text: "2h 12m to go", "35m over", "Target met" (compared in whole minutes), or "No hours scheduled today / this week". The bar is ink below expected, primary once met, and overtime is a segment in the attention (error) colour.
-- Clock out is in the error colour, clock in in primary (the spec, where the design uses ink for both).
-- Note: typed before clocking in, it is saved with the new entry. While running, edits are saved to the entry 0.5 s after typing pauses (and right before clocking out) with `updateRunningNote`, which does not mark the entry edited. Capped at 140 characters, with a counter from 120.
-- The schedule hint ("Set your work hours in Settings.") shows while only the default schedule version exists.
-- The long-running banner names the start ("since yesterday 18:40"). Keep running hides it for that entry until the next clock out. An entry that started yesterday counts on yesterday, so today's total does not include it.
-- Tapping an entry or Fix end time sends `TodayEffect.OpenEntry(id)`, which opens the entry editor (§3) for that entry. "+ Add manually" (a text button beside the "Today’s entries" heading, as in the design's sessions header) sends `TodayEffect.AddEntry`, which opens the editor to add an entry for today.
-- Not built (design-only, see the design conflicts): browsing other dates, pause/resume, projected finish times.
+How the code works:
+- The note of the running entry is saved with `updateRunningNote`, which does not mark the entry edited.
+- Tapping an entry or Fix end time sends `TodayEffect.OpenEntry(id)`, which opens the entry editor (§3) for that entry. Add manually sends `TodayEffect.AddEntry`, which opens it to add an entry for today.
 
 State:
 ```kotlin
