@@ -309,11 +309,11 @@ val events = eventChannel.receiveAsFlow()
 
 Send only with `eventChannel.send(...)` inside `viewModelScope.launch`, never with `trySend`. The channel has no buffer: `send` waits until the screen takes the event, while `trySend` drops it when the screen is not collecting. Never model events as state flags that the UI resets.
 
-**ARCH-105** Every text field's text is a `TextFieldState` owned by the ViewModel, exposed as its own `val xxxState: TextFieldState` next to `state` (`noteState`). It is never part of `XxxState`, and the text is never a `String` in state with an `OnXxxChange(text)` intent. The screen passes it to the text field's `state` parameter. It survives process death through the `saveable` delegate from `lifecycle-viewmodel-compose` with `TextFieldState.Saver`, under a key that follows ARCH-69:
+**ARCH-105** Every text field's text is a `TextFieldState` owned by the ViewModel, exposed as its own `val xxxState: TextFieldState` next to `state` (`noteState`). It is never part of `XxxState`, and the text is never a `String` in state with an `OnXxxChange(text)` intent. The screen passes it to the text field's `state` parameter. It survives process death through `savedStateHandle.saveable` from `lifecycle-viewmodel-compose` with `TextFieldState.Saver`, under a key that follows ARCH-69:
 
 ```kotlin
 @OptIn(SavedStateHandleSaveableApi::class)
-val noteState: TextFieldState by savedStateHandle.saveable(
+val noteState: TextFieldState = savedStateHandle.saveable(
     key = NOTE_STATE,
     saver = TextFieldState.Saver,
 ) { TextFieldState() }
