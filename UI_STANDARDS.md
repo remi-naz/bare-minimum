@@ -60,6 +60,12 @@ The rules for writing Compose UI in BareMinimum: the theme and its tokens, the s
 
 **UI-25** Space between the children of a `Row` or `Column` (and `LazyRow` / `LazyColumn` items) comes from the parent, not from padding on the children. When every gap is the same, use `Arrangement.spacedBy(MaterialTheme.spacing.xxx)` (`verticalArrangement` or `horizontalArrangement`). When the gaps differ, use `Spacer(Modifier.height(...))` or `Spacer(Modifier.width(...))` between the children. Never put top, bottom, start or end padding on a child (`Modifier.padding(top = ...)`) to push it away from its sibling. `Modifier.padding` is for space inside an element or between a container and its edge (screen padding, card content padding). Values come from `MaterialTheme.spacing` (UI-06).
 
+**UI-29** When building or designing a screen, take every `dp` value from the theme or the component's own defaults before declaring one. Keep `val` properties for spacing and sizes to a minimum:
+
+- **Spacing:** when the exact number is not in `MaterialTheme.spacing`, use the closest value that is (UI-06). When two values are equally close, use the smaller one: 14 dp becomes `smallIncreased` (12 dp). Never declare a property for a spacing value, such as `private val LegendGap = 15.dp`; use `MaterialTheme.spacing.medium` (16 dp).
+- **Component sizes:** when a Material 3 Expressive component has its own defaults, use them, such as `SplitButtonDefaults.MediumContainerHeight` for a split button's height. Never declare a property that repeats such a default as a number.
+- **Everything else:** a size that neither the theme nor a component's defaults provide, such as a card's height, may be a hard-coded value in a named property (UI-07).
+
 ## 2. Composable API
 
 These follow the [Compose API guidelines](https://github.com/androidx/androidx/blob/androidx-main/compose/docs/compose-api-guidelines.md) and [component guidelines](https://github.com/androidx/androidx/blob/androidx-main/compose/docs/compose-component-api-guidelines.md), cut down to what this app needs.
