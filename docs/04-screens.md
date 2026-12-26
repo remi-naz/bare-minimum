@@ -27,30 +27,7 @@ Purpose: clock in or out in one tap, and see today and this week at a glance.
 
 The rules, states, texts and edge cases are in the spec, [today.md](specs/timer/today.md). It is the single source of truth for this screen; this section only describes the code.
 
-Built 2026-12-10 (`feature/timer/impl`, package `today`), before the spec. Where the code does not match the spec yet is [BACK-27](../BACKLOG.md#back-27).
-
-How the code works:
-- The note of the running entry is saved with `updateRunningNote`, which does not mark the entry edited.
-- Tapping an entry or Fix end time sends `TodayEffect.OpenEntry(id)`, which opens the entry editor (§3) for that entry. Add manually sends `TodayEffect.AddEntry`, which opens it to add an entry for today.
-
-State:
-```kotlin
-data class TodayUiState(
-    val isLoading: Boolean = true,
-    val running: RunningEntryUi?,          // id, since: LocalTime, sinceDay: Today | Yesterday | Earlier(date)
-    val todayWorked: Duration,
-    val todayExpected: Duration,
-    val weekWorked: Duration,
-    val weekExpected: Duration,
-    val todayEntries: List<TodayEntryUi>,  // id, start, end?, endsNextDay, duration, note, isEdited
-    val note: String,
-    val showLongRunningPrompt: Boolean,
-    val showScheduleHint: Boolean,
-    val isBusy: Boolean,                   // a clock in/out is being saved
-)
-sealed interface TodayEvent { ClockIn, ClockOut, NoteChanged(text), OpenEntry(id), AddEntry, FixLongRunning, DismissLongRunning }
-sealed interface TodayEffect { OpenEntry(id), AddEntry }
-```
+Code: `feature/timer/impl`, package `today`. How it is built (state, intents, events, repository calls, tables, saved values) is in the tech spec, [today.kmp.tech.md](specs/timer/today.kmp.tech.md), and the tests are planned in [today.testplan.md](specs/timer/today.testplan.md). Open parts are in [BACK-27](../BACKLOG.md#back-27).
 
 ## 2. History
 

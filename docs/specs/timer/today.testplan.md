@@ -3,7 +3,7 @@ title: Today test plan
 spec: timer/today.md  
 spec_version: 1.2  
 tech_specs:  
-  - timer/today.kmp.tech.md 1.1  
+  - timer/today.kmp.tech.md 1.3  
 area: timer  
 area_code: TODAY  
 status: approved  
@@ -1195,3 +1195,4 @@ None.
 | 0.1 | 2026-12-25 | 1.1 | First draft | T-TODAY-001 to 081 |
 | 0.2 | 2026-12-25 | 1.2 | Spec v1.2 and tech spec v1.1 answer the two open questions | Changed T-TODAY-003, 034, 057 |
 | 1.0 | 2026-12-25 | 1.2 | Approved by the developer | T-TODAY-001 to 081 |
+| 1.0 | 2026-12-25 | 1.2 | Tech spec v1.3 adds recorded exceptions and one saved value; no test changes | None |

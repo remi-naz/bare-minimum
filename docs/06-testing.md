@@ -160,7 +160,7 @@ internal class FakeSettingsRepository : SettingsRepository {
 
 When a repository interface gains a method, update every fake that implements it: search for `: <Interface>` in all `commonTest` folders.
 
-A fake must keep the rules the real repository enforces when a ViewModel relies on them. For example `FakeTimeEntryRepository.clockIn` throws `EntryAlreadyRunningException` when an entry is running, like the real one.
+A fake must keep the rules the real repository enforces when a ViewModel relies on them. For example `FakeTimeEntryRepository.clockIn` returns `TimeEntryError.AlreadyRunning` when an entry is running, like the real one.
 
 ### A repository against Room (iOS simulator)
 
@@ -183,7 +183,7 @@ class MyRepositoryTest {
     fun onlyOneEntryRuns() = runTest {
         entries.clockIn(at("2026-12-08", 9), zone)
 
-        assertFailsWith<EntryAlreadyRunningException> { entries.clockIn(at("2026-12-08", 10), zone) }
+        assertIs<Result.Error<*, TimeEntryError>>(entries.clockIn(at("2026-12-08", 10), zone))
     }
 }
 ```

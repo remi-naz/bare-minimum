@@ -7,7 +7,7 @@ spec_version: 1.2
 area: timer  
 area_code: TODAY  
 status: approved  
-version: 1.1  
+version: 1.3  
 created: 2026-12-25  
 updated: 2026-12-25  
 approved: 2026-12-25  
@@ -318,6 +318,7 @@ The existing method gets the `note` parameter. The breaks tech spec makes it als
 | `NOTE_STATE` | `TextFieldState` | The note field's text, cursor and selection | The app is closed by the user (REQ-TODAY-059) |
 | `NOTE_ENTRY_ID` | `Long?` | The running entry the field's text belongs to, `null` off the clock | The field empties (REQ-TODAY-013, 055) |
 | `NOTE_BASE` | `String?` | The stored note the field's text started from, to tell which change is the latest | As `NOTE_ENTRY_ID` (REQ-TODAY-054) |
+| `NOTE_FAILED_TEXT` | `String?` | The text whose last save failed, until it is saved or the entry ends | If the stored note changes elsewhere while the field still holds only this text, the stored note wins, so a failed draft can never overwrite a newer note (REQ-TODAY-054) |
 | `KEPT_RUNNING_ENTRY_ID` | `Long?` | The entry Keep running was tapped for | That entry ends (REQ-TODAY-030, 058) |
 
 The saving flag is a plain `MutableStateFlow`, not saved (ARCH-64).
@@ -477,6 +478,11 @@ None.
 ## Exceptions to standards
 
 - **Exception to ARCH-65, approved by the developer on 2026-12-25:** the note autosave (REQ-TODAY-010) does not take the busy flag. It runs by itself while the user types, and the flag would disable the clock buttons each time. It still catches failures and sends `SaveFailed(SaveNote)`.
+- **Exception to ARCH-61, approved by the developer on 2026-12-25:** the ticker's shared `now` flow stops the moment its last collector leaves (`SharingStarted.WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0)`, set through `toSharedFlow`). With the default 5 s delay on both `state` and `now`, ticking would run up to 10 s after the screen stops collecting, and REQ-TODAY-048 allows 5 s. Ticking is cheap to restart, because coming back recalculates from the stored data first.
+
+- **Exception to ARCH-65, approved by the developer on 2026-12-25:** opening the running entry in the editor (REQ-TODAY-060) saves the waiting note without the busy flag, like the autosave, so the buttons do not flicker as the editor opens.
+- **Exception to UI-06, approved by the developer on 2026-12-25:** the entry gap (2 dp, UI-TODAY-031) and the split button's corner sizes (4 dp, 12 dp and 28 dp) are private constants in the screen. The shape animation needs `Dp` values, and the library only gives corner sizes.
+- **Exception to ARCH-18, approved by the developer on 2026-12-25:** the break buttons and the break tests are built before `timer/breaks.md` is approved, because Today's spec defines them. Break storage waits for the breaks spec, and until then the repository's break writes return `Storage`.
 
 ## Open questions
 
@@ -495,3 +501,5 @@ None.
 | 1.0 | 2026-12-25 | 1.1 | Approved by the developer. Open questions answered: break storage in its own tech spec, `Result` for Today's methods only, ARCH-65 exception for the note save, spec v1.1 rules | TECH-TODAY-001 to 031 |
 | 1.1 | 2026-12-25 | 1.2 | Every way into the editor for the running entry saves a waiting note first, and the editor opens even if that save fails | Changed TECH-TODAY-001 |
 | 1.1 | 2026-12-25 | 1.2 | Approved by the developer | TECH-TODAY-001 |
+| 1.2 | 2026-12-25 | 1.2 | Records the approved ARCH-61 exception for the ticker, found while implementing | Exceptions to standards |
+| 1.3 | 2026-12-25 | 1.2 | Adds the `NOTE_FAILED_TEXT` saved value found while fixing REQ-TODAY-054, and records three more approved exceptions | TECH-TODAY-018, Exceptions to standards |
