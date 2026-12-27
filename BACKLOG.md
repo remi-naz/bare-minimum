@@ -14,7 +14,7 @@ The single list of everything to change later: code that breaks a rule, code tha
 - Existing code that breaks a rule is changed only when a task asks for it (AGENT-08, AGENT-09). New code follows the rules anyway.
 - Approved exceptions (DEV-76) are not backlog items, because nothing is meant to change. They stay in the commit body, a code comment and the tech spec.
 
-**Next free ID:** BACK-31
+**Next free ID:** BACK-32
 
 ## Open items
 
@@ -50,6 +50,7 @@ The single list of everything to change later: code that breaks a rule, code tha
 | [BACK-28](#back-28) | Geist fonts are not in the theme | Open | [design](docs/design/README.md) |
 | [BACK-29](#back-29) | No UI or screenshot tests | Open | DEV-62 |
 | [BACK-30](#back-30) | Two screens use Material's `Scaffold` | Open | UI-29 |
+| [BACK-31](#back-31) | `when` statements that act have branches without braces | Open | DEV-93 |
 
 ## Details
 
@@ -357,3 +358,19 @@ The project has no UI or screenshot test library, so the layout, colour, motion 
 - **Added:** 2026-12-27
 
 The Schedule editor and the entry editor still use `Scaffold` with their own `AppSnackbarHost`. They need `AppScaffold`, passing their `SnackbarController` to it instead of passing its `snackbarHostState` down to the content. Decide then whether their loading indicators move to `fullScreenLoading`.
+
+### BACK-31
+
+**`when` statements that act have branches without braces**
+
+- **Kind:** Rule gap
+- **Rules:** DEV-93
+- **Added:** 2026-12-27
+
+17 `when` statements in 13 files do something but have branches without braces:
+
+- Entry editor: `EntryEditorScreen` (3), `EntryEditorViewModel` and `DeletedEntryUndo`.
+- Settings: `SettingsScreen`, `SettingsViewModel` and `ScheduleScreen`, which is a reference file (ARCH-103).
+- Today: `TodayScreen` (2) and `TodayViewModel`.
+- Timesheet: `TimesheetScreen` (2) and `TimesheetViewModel`.
+- Design system: `DayBar`, `ProgressMeter` and `AnimatedClockDuration`.
