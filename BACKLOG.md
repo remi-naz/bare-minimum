@@ -14,7 +14,7 @@ The single list of everything to change later: code that breaks a rule, code tha
 - Existing code that breaks a rule is changed only when a task asks for it (AGENT-08, AGENT-09). New code follows the rules anyway.
 - Approved exceptions (DEV-76) are not backlog items, because nothing is meant to change. They stay in the commit body, a code comment and the tech spec.
 
-**Next free ID:** BACK-30
+**Next free ID:** BACK-31
 
 ## Open items
 
@@ -49,6 +49,7 @@ The single list of everything to change later: code that breaks a rule, code tha
 | [BACK-27](#back-27) | Today does not match its spec yet | In progress (`feature/today-screen`) | [today.md](docs/specs/timer/today.md) |
 | [BACK-28](#back-28) | Geist fonts are not in the theme | Open | [design](docs/design/README.md) |
 | [BACK-29](#back-29) | No UI or screenshot tests | Open | DEV-62 |
+| [BACK-30](#back-30) | Two screens use Material's `Scaffold` | Open | UI-29 |
 
 ## Details
 
@@ -346,3 +347,13 @@ The design's typography, Geist and Geist Mono, is not wired into the theme.
 - **Added:** 2026-12-25
 
 The project has no UI or screenshot test library, so the layout, colour, motion and screen reader rules in the specs are checked by hand. The developer chose this on 2026-12-24 and planned UI testing as separate work. Adding a library needs the developer's approval (AGENT-12, DEV-56).
+
+### BACK-30
+
+**Two screens use Material's `Scaffold`**
+
+- **Kind:** Rule gap
+- **Rules:** UI-29
+- **Added:** 2026-12-27
+
+The Schedule editor and the entry editor still use `Scaffold` with their own `AppSnackbarHost`. They need `AppScaffold`, passing their `SnackbarController` to it instead of passing its `snackbarHostState` down to the content. Decide then whether their loading indicators move to `fullScreenLoading`.

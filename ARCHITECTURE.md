@@ -82,7 +82,7 @@ BareMinimum/
 │   ├── data/                  repository/ (Offline* implementations), mapper/ (entity <-> model), di/
 │   ├── database/              Room: BareMinimumDatabase, entity/, dao/, platform databaseBuilder(), di/, schemas/ (exported JSON)
 │   ├── datastore/             PreferencesDataStore (file name, factory), SettingsDataSource, platform createPreferencesDataStore(), di/
-│   └── designsystem/          theme/ (BareMinimumTheme, colours, shapes, extended colours, spacing), component/ (DurationText, ProgressMeter, EntryRow, DayBar, SnackbarController, AppSnackbarHost, AppTimePicker, CollectFlowEffect, animation/ with AnimatedClockDuration, AnimatedCounter and VerticalNumberSpinnerContent), preview/ (LoremIpsum, BooleanPreviewParameterProvider)
+│   └── designsystem/          theme/ (BareMinimumTheme, colours, shapes, extended colours, spacing), component/ (DurationText, ProgressMeter, EntryRow, DayBar, SnackbarController, AppSnackbarHost, AppScaffold, AppTimePicker, CollectFlowEffect, animation/ with AnimatedClockDuration, AnimatedCounter and VerticalNumberSpinnerContent), preview/ (LoremIpsum, BooleanPreviewParameterProvider)
 ├── feature/
 │   ├── timer/{api,impl}       Timer tab: the Today screen (clock in/out, today and week totals)
 │   ├── timesheet/{api,impl}   Timesheet tab: week or month summary with day bars, day-grouped history, swipe to delete
