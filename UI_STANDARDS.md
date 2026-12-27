@@ -40,7 +40,7 @@ The rules for writing Compose UI in BareMinimum: the theme and its tokens, the s
 | `sectionGap` | = `medium` (16 dp) | Named alias: the vertical gap between a screen's blocks |
 
 - Typography is the Material default (Geist and Geist Mono are not wired in yet).
-- Shared components in `component/`: `DurationText`, `formatDuration`, `speakDuration`, `TabularFigures`, `ProgressMeter`, `EntryRow`, `DayBar`, `SnackbarController` with `rememberSnackbarController` and `SnackbarType`, `AppSnackbarHost`, `AppTimePicker` (a time picker dialog built on `VibrantTimePickerDialog`, with a clock and a typing mode; it follows the system's 12- or 24-hour clock unless the caller sets `is24Hour`). Animation, in `component/animation/`: `VerticalNumberSpinnerContent` (spins to a new value of any ordered type) `AnimatedCounter` (each digit of an `Int` or `Long` spins on its own, padded with `minDigits`) and `AnimatedClockDuration` (the `ClockDurationText` format with spinning digits). Side effect, also in `component/`: `CollectFlowEffect`. Preview helpers in `preview/`: `LoremIpsum`, `BooleanPreviewParameterProvider`.
+- Shared components in `component/`: `DurationText`, `formatDuration`, `speakDuration`, `TabularFigures`, `ProgressMeter`, `EntryRow`, `DayBar`, `SnackbarController` with `rememberSnackbarController` and `SnackbarType`, `AppSnackbarHost`, `AppScaffold`, `AppTimePicker` (a time picker dialog built on `VibrantTimePickerDialog`, with a clock and a typing mode; it follows the system's 12- or 24-hour clock unless the caller sets `is24Hour`). Animation, in `component/animation/`: `VerticalNumberSpinnerContent` (spins to a new value of any ordered type) `AnimatedCounter` (each digit of an `Int` or `Long` spins on its own, padded with `minDigits`) and `AnimatedClockDuration` (the `ClockDurationText` format with spinning digits). Side effect, also in `component/`: `CollectFlowEffect`. Preview helpers in `preview/`: `LoremIpsum`, `BooleanPreviewParameterProvider`.
 
 ## 1. Theme and design
 
@@ -52,7 +52,7 @@ The rules for writing Compose UI in BareMinimum: the theme and its tokens, the s
 
 **UI-04** Reuse the shared components (`DurationText`, `ProgressMeter`, `EntryRow`, `DayBar`) for the things they show. A composable used by two or more features moves to `core:designsystem` `component`, with its strings in the design system's own `Res`. *(was ARCH-73)*
 
-**UI-05** Layouts must adapt to phone and tablet widths with window size classes. App-wide wrappers are the shell's: `NavigationSuiteScaffold` (bar or rail) and the single app-wide `AppSnackbarHost`. A screen that needs its own snackbars (the entry editor) hosts them in its own `Scaffold`. *(was ARCH-74)*
+**UI-05** Layouts must adapt to phone and tablet widths with window size classes. App-wide wrappers are the shell's: `NavigationSuiteScaffold` (bar or rail) and the single app-wide `AppSnackbarHost`. A screen that needs its own snackbars (the entry editor) hosts them in its own `AppScaffold` (UI-29). *(was ARCH-74)*
 
 **UI-06** Padding, gaps, `Arrangement.spacedBy(...)` and `Spacer` sizes (how to choose between them: UI-25) must come from `MaterialTheme.spacing`: the named aliases first (`screenPadding`, `screenVerticalPadding`, `sectionGap`), otherwise the step that fits the table above. Never write a `dp` literal for spacing in feature code or shared components. Pick the nearest step rather than an off-grid value; a new step is added to `Spacing` only with the developer's approval (UI-03).
 
@@ -150,6 +150,8 @@ private fun TodayScreenContentPreview() {
     BareMinimumTheme { TodayScreenContent(state = PreviewState, onIntent = {}) }
 }
 ```
+
+**UI-29** A screen that needs a scaffold must use `AppScaffold` from `core:designsystem` `component`, never Material's `Scaffold`. It takes the screen's `SnackbarController` (UI-28) and hosts its messages in an `AppSnackbarHost`. The shell's `NavigationSuiteScaffold` (UI-05) is not affected.
 
 ## 4. Previews
 

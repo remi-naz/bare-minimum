@@ -215,6 +215,7 @@ Milestone 2 adds:
 - `EntryRow`: start, end or Running, duration, note, edited marker.
 - `KeyedViewModelStoreProvider`: gives the content its own `ViewModelStoreOwner` scoped to a key, so a reusable component (a list item, sheet or dialog) can hold its own ViewModel. Changing the key clears the old store.
 - `SnackbarController` (from `rememberSnackbarController`): shows a message without suspending the caller. The newest message replaces the one showing. A message with an action shows for Long, others for Short.
+- `AppScaffold`: the scaffold for screens (UI-29; screens not on it yet are in BACK-30). It hosts the messages of the screen's `SnackbarController` in an `AppSnackbarHost`, and while `fullScreenLoading` is true it shows a loading indicator in place of the content, with the bottom bar and FAB hidden.
 - `AppSnackbarHost`: shows the controller's messages, styled by `SnackbarType`: `Error` (failures) in the error container colours, `Default` in the standard ones.
 - `VerticalNumberSpinnerContent`: shows a value that slides up when it rises and down when it falls, using the theme's motion. The content must show the value it is given, not the outer one.
 - `AnimatedCounter`: shows an `Int` or `Long` with each digit spinning on its own, in tabular figures, and reads it out as the whole number. `minDigits` pads with zeros. A new leading digit appears without an animation.
