@@ -114,8 +114,8 @@ internal fun TodayRoute(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is TodayEvent.OpenEntry -> currentOnOpenEntry(event.id)
-                TodayEvent.AddEntry -> currentOnAddEntry()
+                is TodayEvent.OpenEntry -> { currentOnOpenEntry(event.id) }
+                TodayEvent.AddEntry -> { currentOnAddEntry() }
             }
         }
     }
