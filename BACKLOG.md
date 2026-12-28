@@ -14,7 +14,7 @@ The single list of everything to change later: code that breaks a rule, code tha
 - Existing code that breaks a rule is changed only when a task asks for it (AGENT-08, AGENT-09). New code follows the rules anyway.
 - Approved exceptions (DEV-76) are not backlog items, because nothing is meant to change. They stay in the commit body, a code comment and the tech spec.
 
-**Next free ID:** BACK-35
+**Next free ID:** BACK-36
 
 ## Open items
 
@@ -54,6 +54,7 @@ The single list of everything to change later: code that breaks a rule, code tha
 | [BACK-32](#back-32) | Some Today calculations have thin tests | Open | DEV-63 |
 | [BACK-33](#back-33) | Today's clock buttons may not fit at 200% font size | Open | A11Y-TODAY-010 |
 | [BACK-34](#back-34) | Today's clock buttons may not match the spec's motion | Open | UI-TODAY-033, UI-TODAY-037 |
+| [BACK-35](#back-35) | Destructuring uses parentheses instead of square brackets | Open | DEV-94 |
 
 ## Details
 
@@ -404,3 +405,18 @@ In `ClockButtons`, Break takes the width its label needs first, and Clock out ge
 - **Added:** 2026-12-28
 
 In `ClockButtons`, Clock out probably keeps the toggle button's own pressed shape, so all four corners change when pressed, not only the inner ones. Material's `ToggleButton` does not animate its container colour, so the change to red is probably instant. Check both on a device, then animate the colour or drop the rule from the spec.
+
+### BACK-35
+
+**Destructuring uses parentheses instead of square brackets**
+
+- **Kind:** Rule gap
+- **Rules:** DEV-94
+- **Added:** 2026-12-28
+
+24 destructurings in 17 files still use parentheses (`val (a, b)`, `{ (a, b) -> }`, `for ((a, b) in ...)`):
+
+- Design system and domain: `DurationText` (3), `WorkedTime` (3) and `NavigationState`.
+- Today: `TodayViewModel` (3) and `TodayScreen` (2).
+- Timesheet: `TimesheetViewModel` and `TimesheetScreen`.
+- Tests: `SpacingTest`, `SchedulesTest`, `ScheduleViewModelTest`, `ScheduleViewModelTotalsTest`, `BreakRulesTest`, `EntryEditorViewModelTest`, `TodayViewModelEntriesTest`, `TodayViewModelNoteTest`, `TodayViewModelLongRunningTest` and `TodayViewModelClockTest`.
