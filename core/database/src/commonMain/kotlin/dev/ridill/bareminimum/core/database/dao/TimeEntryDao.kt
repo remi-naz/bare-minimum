@@ -23,7 +23,7 @@ abstract class TimeEntryDao {
         """
         SELECT * FROM time_entry
         WHERE local_date BETWEEN :fromDate AND :toDate AND deleted_at_epoch_ms IS NULL
-        ORDER BY start_epoch_ms
+        ORDER BY start_epoch_ms, id
         """,
     )
     abstract fun observeBetween(fromDate: String, toDate: String): Flow<List<TimeEntryEntity>>
@@ -78,11 +78,24 @@ abstract class TimeEntryDao {
         return true
     }
 
-    /** Sets the end of the running entry. Returns the updated row, or null if none was running. */
+    /**
+     * Sets the end of the running entry, and its note unless [note] is null, but only when [isValid]
+     * accepts the entry as it would be stored. The check and the write share one transaction, so the
+     * entry cannot change between them (TECH-TODAY-017). Returns the updated row, or null when none
+     * was running or [isValid] refused it.
+     */
     @Transaction
-    open suspend fun stopRunning(endEpochMs: Long): TimeEntryEntity? {
+    open suspend fun stopRunningIfValid(
+        endEpochMs: Long,
+        note: String?,
+        isValid: (TimeEntryEntity) -> Boolean,
+    ): TimeEntryEntity? {
         val running = getRunning() ?: return null
-        val stopped = running.copy(endEpochMs = maxOf(endEpochMs, running.startEpochMs))
+        val stopped = running.copy(
+            endEpochMs = maxOf(endEpochMs, running.startEpochMs),
+            note = note ?: running.note,
+        )
+        if (!isValid(stopped)) return null
         update(stopped)
         return stopped
     }

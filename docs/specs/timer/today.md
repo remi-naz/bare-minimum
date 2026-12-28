@@ -4,13 +4,13 @@ type: feature-flow
 area: timer  
 area_code: TODAY  
 status: approved  
-version: 1.2  
+version: 1.6  
 owner: Remijius  
 related:  
   - schedule/week-schedule.md  
 created: 2026-12-24  
-updated: 2026-12-25  
-approved: 2026-12-25  
+updated: 2026-12-28  
+approved: 2026-12-28  
 
 ---
 
@@ -20,7 +20,7 @@ approved: 2026-12-25
 
 The user clocks in or out with one tap, and sees whether they have worked the hours they are supposed to today and this week. Today is the first screen of the app and the start of the Timer tab.
 
-This spec started from the screen as built and follows the developer's design of 2026-12-24, which adds breaks, extra time and an earlier clock-out time. The app does not have those three yet.
+This spec started from the screen as built and follows the developer's design of 2026-12-24, which adds breaks, extra time and an earlier clock-out time. The app has extra time and the earlier clock-out time. Breaks are on the screen, but their storage is not built yet.
 
 ## Scope
 
@@ -40,7 +40,7 @@ This spec started from the screen as built and follows the developer's design of
 - Setting the schedule and choosing which version applies (`schedule/week-schedule.md`).
 - The per-day breakdown of the week, which is on the Timesheet tab (`docs/04-screens.md` §2).
 - The tab bar and back behaviour between tabs (ARCH-48).
-- How breaks are stored, how other screens count them, and adding or changing a break in the entry editor. These get their own spec, `timer/breaks.md`, not written yet. It must be approved before breaks are built.
+- How breaks are stored, how other screens count them, and adding or changing a break in the entry editor. These get their own spec, `timer/breaks.md`, which is a draft. It must be approved before breaks are built. Until then the Break and Resume buttons cannot store a break; the gap is tracked as BACK-27 in `BACKLOG.md`.
 - Browsing other dates and 12-hour times. The design of 2026-12-24 leaves them out.
 - Adding the Geist and Geist Mono fonts to the app. The design is drawn with them, but the app does not include them yet.
 - Reminders and the home screen widget (Milestone 2).
@@ -90,7 +90,7 @@ This spec started from the screen as built and follows the developer's design of
 - **REQ-TODAY-036** Tapping Resume ends the break at the moment of the tap. The same entry keeps running.
 - **REQ-TODAY-037** Clocking out while on break ends the break and the entry at the same moment.
 - **REQ-TODAY-038** An entry can have any number of breaks. Only one can be open at a time.
-- **REQ-TODAY-061** A Break tap while already on break, or a Resume tap while not on break, stores nothing and shows no message. Example: Break tapped twice quickly starts one break.
+- **REQ-TODAY-061** A tap that no longer applies stores nothing and shows no message, and the screen shows the real state: a Break tap while already on break, a Resume tap while not on break, and a Clock out, Break or Resume tap after the running entry was already ended or deleted. Examples: Break tapped twice quickly starts one break; Clock out tapped twice quickly ends the entry once, and the second tap does nothing.
 - **REQ-TODAY-039** Break time does not count as worked in the worked clock, the meters or the entry's duration. Example: 13:10 to 15:20 with an 8 minute break counts 2h 2m.
 - **REQ-TODAY-040** While on break, the running entry adds no worked time.
 - **REQ-TODAY-041** An open break is worked out from its stored start, so it stays right after the app is closed or the phone restarts.
@@ -129,7 +129,8 @@ Examples for a day scheduled 09:00 to 17:00 with a 30 minute break, which expect
 - **REQ-TODAY-014** While on the clock or on break, the note field shows the running entry's stored note, or the user's newer text that is not saved yet.
 - **REQ-TODAY-054** The latest change to the running entry's note wins, whether it was made on Today or in the entry editor. Clocking out never brings back an older note.
 - **REQ-TODAY-055** The note field also empties when the running entry is ended or deleted outside Today.
-- **REQ-TODAY-060** Opening the running entry in the entry editor while a note save is still waiting saves the note first, so the editor shows the latest text. This applies to tapping its row, Fix end time and Clock out after 24 hours. If that save fails, the error of ERR-TODAY-006 shows, the field keeps the typed text, and the editor still opens.
+- **REQ-TODAY-063** Text typed off the clock that is still in the note field when a running entry appears without a Clock in on Today (an Undo of a clock out, or a Clock in that finds an entry already running, ERR-TODAY-001) is saved to that entry 500 ms after it appears, with leading and trailing spaces removed, and replaces its stored note. An empty field saves nothing, and the field shows the entry's stored note (REQ-TODAY-014).
+- **REQ-TODAY-060** Opening the running entry in the entry editor while a note save is still waiting saves the note first, so the editor shows the latest text. This applies to tapping its row, Fix end time and Clock out after 24 hours. If that save fails, the error of ERR-TODAY-006 shows, the field keeps the typed text, and the editor still opens. The error shows on Today and goes away when Today leaves the screen: where the editor replaces Today, on a phone, it is no longer shown once the editor opens; where the editor is a dialog over Today, in a wide window, it stays for its full time. The typed text stays in the field either way.
 
 ### Totals
 
@@ -317,7 +318,7 @@ flowchart TD
 ### Today's entries
 
 - **UI-TODAY-015** The heading "Today’s entries" has the "Add manually" button beside it.
-- **UI-TODAY-031** Each entry is its own card in one group, with 2 dp gaps instead of divider lines and a chevron at the end.
+- **UI-TODAY-031** Each entry is its own segmented list item (Material 3 `SegmentedListItem`) in one group, with the list item's own gap and segmented shapes instead of divider lines, and a chevron at the end.
 - **UI-TODAY-016** Each row shows the start and end ("09:02 – 12:30"), the note on one line, "Edited by hand" when it applies, and the duration ("3h 28m").
 - **UI-TODAY-017** The running entry shows "Running" in place of its end. An end on a later date shows "+1 day" after it.
 - **UI-TODAY-032** An entry with breaks shows their number and total length after the note, as "Code review · 1 break, 8m" or "2 breaks, 43m" without a note. An open break counts up to now.
@@ -409,7 +410,7 @@ flowchart TD
 - **A11Y-TODAY-007** The break button is read as "Start break" or "Resume".
 - **A11Y-TODAY-008** The extra time pill is read as "17 minutes extra this week".
 - **A11Y-TODAY-009** With the system's reduced motion setting on, every change is instant and the wave stands still.
-- **A11Y-TODAY-010** At 200% font size no text on the screen is cut off: cards, buttons and rows grow taller instead.
+- **A11Y-TODAY-010** At 200% font size no text on the screen is cut off: cards, buttons and rows grow taller instead. The worked clock is the one exception to growing: it stays on one line and its text scales down until it fits the card's width.
 
 ### Security and privacy
 
@@ -449,3 +450,10 @@ None.
 | 1.1 | 2026-12-25 | Gaps found while writing the tech spec, answered and approved by the developer | Added REQ-TODAY-060 to 062, UI-TODAY-040. Changed REQ-TODAY-025 |
 | 1.2 | 2026-12-25 | Gaps found while designing the tests, answered by the developer: every way into the editor saves a waiting note, and the editor opens even if that save fails | Changed REQ-TODAY-056, 060 |
 | 1.2 | 2026-12-25 | Approved by the developer | REQ-TODAY-056, 060 |
+| 1.3 | 2026-12-26 | Entries use Material 3 segmented list items, so the 2 dp gap is the component's own | Changed UI-TODAY-031 |
+| 1.4 | 2026-12-26 | Gaps found by the spec verification, answered by the developer: the note error stays over the editor, typed text is saved when an entry appears another way, stale Clock out, Break and Resume taps do nothing, the worked clock shrinks to fit at large font sizes. UI-TODAY-025, 033, 034 and 037 stay as they are until the custom split button is designed | Added REQ-TODAY-063. Changed REQ-TODAY-060, 061, A11Y-TODAY-010. Out of scope cites BACK-27 for the missing break storage |
+| 1.4 | 2026-12-26 | Approved by the developer, together with the v1.3 change to UI-TODAY-031 | REQ-TODAY-060, 061, 063, A11Y-TODAY-010, UI-TODAY-031 |
+| 1.5 | 2026-12-28 | The note error belongs to Today's own screen, so it goes away when the editor replaces Today. Decided by the developer when Today moved to the app scaffold | Changed REQ-TODAY-060 |
+| 1.5 | 2026-12-28 | Approved by the developer | REQ-TODAY-060 |
+| 1.6 | 2026-12-28 | Two stale statements fixed to match the built app: extra time and the earlier clock-out exist, and a draft breaks spec exists | Purpose, Out of scope |
+| 1.6 | 2026-12-28 | Approved by the developer | None beyond the 1.6 wording fixes |

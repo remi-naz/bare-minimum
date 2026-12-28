@@ -77,7 +77,7 @@ BareMinimum/
 ├── shared/                    App(), MainViewController (iOS), "Shared" framework, Koin start, Navigation 3 shell
 ├── core/
 │   ├── common/                DispatcherProvider, time/ (TimeProvider, ticker), flow/ (toStateFlow, toSharedFlow, combineTuple), savedstate/ (savedStateFlow), result/ (Result, RootError), di/
-│   ├── model/                 Plain domain data classes: TimeEntry, EntrySource, WorkDay, DayTiming, WorkSchedule, DaySummary, PeriodSummary, UserSettings
+│   ├── model/                 Plain domain data classes: TimeEntry, EntryBreak, EntrySource, WorkDay, DayTiming, WorkSchedule, DaySummary, PeriodSummary, UserSettings
 │   ├── domain/                calc/ (pure rules), repository/ (interfaces and their errors), usecase/, di/
 │   ├── data/                  repository/ (Offline* implementations), mapper/ (entity <-> model), di/
 │   ├── database/              Room: BareMinimumDatabase, entity/, dao/, platform databaseBuilder(), di/, schemas/ (exported JSON)
@@ -134,7 +134,7 @@ Composable screen  --Intent--> ViewModel  --suspend call-->  Repository (core:do
        '---- StateFlow<XxxState> --'<----------- Flow<Model> ---- Room DAO / SettingsDataSource
 ```
 
-Repository interfaces are in `core:domain` `repository`: `TimeEntryRepository`, `WorkScheduleRepository`, `SettingsRepository`. Implementations are in `core:data` `repository`: `OfflineTimeEntryRepository`, `OfflineWorkScheduleRepository`, `OfflineSettingsRepository`. Mappers are internal extension functions in `core:data` `mapper` (`TimeEntryEntity.toModel()`, `TimeEntry.toEntity()`, `ScheduleWithDays.toModel()`, `WorkDay.toEntity()`). Errors are typed exceptions declared next to the interface that throws them: `EntryAlreadyRunningException`, `InvalidEntryException(problems)`. The `Result` type in `core:common` replaces them (DEV-86). So far only `WorkScheduleRepository` returns it, with `ScheduleError` (`InvalidSchedule(problems)`, `Storage`).
+Repository interfaces are in `core:domain` `repository`: `TimeEntryRepository`, `WorkScheduleRepository`, `SettingsRepository`. Implementations are in `core:data` `repository`: `OfflineTimeEntryRepository`, `OfflineWorkScheduleRepository`, `OfflineSettingsRepository`. Mappers are internal extension functions in `core:data` `mapper` (`TimeEntryEntity.toModel()`, `TimeEntry.toEntity()`, `ScheduleWithDays.toModel()`, `WorkDay.toEntity()`). Errors are typed exceptions declared next to the interface that throws them: `EntryAlreadyRunningException`, `InvalidEntryException(problems)`. The `Result` type in `core:common` replaces them (DEV-86). So far two repositories return it. `WorkScheduleRepository` returns it with `ScheduleError` (`InvalidSchedule(problems)`, `Storage`). `TimeEntryRepository` returns it from the five writes Today calls (`clockIn`, `clockOut`, `updateRunningNote`, `startBreak`, `endBreak`) with `TimeEntryError` (`AlreadyRunning`, `NotRunning`, `BreakAlreadyOpen`, `NoOpenBreak`, `InvalidEntry(problems)`, `Storage`). Its other writes still throw (BACK-04).
 
 **ARCH-20** A repository must be an interface named `XxxRepository` in `core:domain` `repository`, with one implementation named `OfflineXxxRepository` in `core:data` `repository`, bound in `dataModule` (ARCH-31).
 
@@ -144,9 +144,9 @@ Repository interfaces are in `core:domain` `repository`: `TimeEntryRepository`, 
 
 **ARCH-23** Repositories must reject invalid writes even though the UI validates first: entries run `validateEntry` and throw `InvalidEntryException` with the blocking problems; schedules run `validateWorkDay` for every working day and return `Result.Error` with `ScheduleError.InvalidSchedule`, and a day off whose hours would fail on a working day is stored with the default hours instead; settings reject negative reminder delays with `require`. New failure cases get a `RootError` type next to the repository interface (DEV-86), never a bare `Exception`.
 
-**ARCH-24** A write that must check and change data together must be one `@Transaction suspend fun` on the DAO (`insertKeepingOneRunning`, `updateKeepingOneRunning`, `stopRunning`, `restoreKeepingOneRunning`, `saveVersion`, `insertIfEmpty`), written with a body in the DAO interface (ARCH-87). Never split such a check across repository calls.
+**ARCH-24** A write that must check and change data together must be one `@Transaction suspend fun` on the DAO (`insertKeepingOneRunning`, `updateKeepingOneRunning`, `stopRunningIfValid`, `restoreKeepingOneRunning`, `saveVersion`, `insertIfEmpty`), written with a body in the DAO interface (ARCH-87). Never split such a check across repository calls.
 
-**ARCH-25** At most one entry may be running (`end_epoch_ms IS NULL AND deleted_at_epoch_ms IS NULL`). There is no database index enforcing it (Room's `@Index` cannot express a partial `WHERE` index; adding one with raw SQL is a schema change under ARCH-82), only the DAO transactions in ARCH-24, so every write path that can create or revive a running entry must go through a `...KeepingOneRunning` method and signal a conflict with `EntryAlreadyRunningException`.
+**ARCH-25** At most one entry may be running (`end_epoch_ms IS NULL AND deleted_at_epoch_ms IS NULL`). There is no database index enforcing it (Room's `@Index` cannot express a partial `WHERE` index; adding one with raw SQL is a schema change under ARCH-82), only the DAO transactions in ARCH-24, so every write path that can create or revive a running entry must go through a `...KeepingOneRunning` method and signal a conflict. `clockIn` returns `TimeEntryError.AlreadyRunning`; the other write paths still throw `EntryAlreadyRunningException`.
 
 **ARCH-26** DAO read queries must skip soft-deleted rows (`deleted_at_epoch_ms IS NULL`) unless the method says otherwise in its KDoc (only `getById`). Deletes from the UI are soft (`markDeleted`) and are purged by `purgeDeleted()` at the next launch (ARCH-58).
 
@@ -219,7 +219,7 @@ Routes today: `TimerRoute`, `TimesheetRoute`, `CalendarRoute`, `SettingsRoute`, 
 
 ## Domain layer and time
 
-`core:domain` holds pure functions in `calc/` (`TimeEntries.kt`, `WorkedTime.kt`, `Schedules.kt`, `Summaries.kt`, `Periods.kt`, `Validation.kt`, `EntryRules.kt`, `ScheduleDefaults.kt`), repository interfaces and one use case, `InitializeAppDataUseCase`. Models live in `core:model`.
+`core:domain` holds pure functions in `calc/` (`TimeEntries.kt`, `WorkedTime.kt`, `Schedules.kt`, `Summaries.kt`, `ExtraTime.kt`, `Periods.kt`, `Validation.kt`, `EntryRules.kt`, `ScheduleDefaults.kt`), repository interfaces and one use case, `InitializeAppDataUseCase`. Models live in `core:model`.
 
 **ARCH-50** Every business rule must be a pure function in `core:domain` `calc`, taking `now: Instant` (and zones or dates) as parameters, with no framework, Room, Compose or Koin imports, and covered by `commonTest` (DEV-63).
 
@@ -275,7 +275,7 @@ fun onIntent(intent: TodayIntent) {
 
 **ARCH-64** ViewModels must not hold Compose UI types (modifiers, colours, shapes, painters, composable lambdas), `Context`, platform objects, `Navigator`, string resources, formatted text or anything from another screen. They hold domain models, repository interfaces, `TimeProvider` and a `SavedStateHandle` that holds their local state (drafts, selections, dialog flags), read and written as ARCH-69 says, and a `TextFieldState` for each text field (ARCH-105); only in-flight flags such as a busy flag stay in a private `MutableStateFlow`. Formatting to text happens in composables from string resources. A ViewModel and its screen are both the presentation layer, so a ViewModel may hold a Compose state holder; the one used today is `TextFieldState` for text input (ARCH-105).
 
-**ARCH-65** Writes run in `viewModelScope.launch` with a busy flag guarded by `compareAndSet(expect = false, update = true)`, and must catch failures: rethrow `CancellationException`, catch the typed domain exception or `Exception`, and send an event such as `SaveFailed` (ARCH-104) so the UI shows a snackbar. A failed write must never crash the app. (`TodayViewModel.clockOut`, its note autosave and `SettingsViewModel`'s week start write do not catch yet; see [BACK-01](BACKLOG.md#back-01).)
+**ARCH-65** Writes run in `viewModelScope.launch` with a busy flag guarded by `compareAndSet(expect = false, update = true)`, and must catch failures: rethrow `CancellationException`, catch the typed domain exception or `Exception`, and send an event such as `SaveFailed` (ARCH-104) so the UI shows a snackbar. A failed write must never crash the app. (`TodayViewModel.clockOut` and its note autosave catch failures now; `SettingsViewModel`'s week start write does not catch yet, see [BACK-01](BACKLOG.md#back-01).)
 
 **ARCH-66** *(retired 2026-12-17)* Replaced by ARCH-69.
 
@@ -419,8 +419,10 @@ Reuse these; never write a second version:
 | The outcome of a repository method that can fail | `Result.Success`, `Result.Error`, with a `RootError` type (DEV-86) | `core:common` `result/Result.kt` |
 | Entry length, day of an entry, long-running check | `duration`, `effectiveEnd`, `attributedDate`, `localDateOf`, `isRunningTooLong` | `core:domain` `calc/TimeEntries.kt` |
 | Worked time with overlap merged | `workedTime` | `calc/WorkedTime.kt` |
+| Break time and an entry's worked time without its breaks, and the longest-entry check | `breakTime`, `workedDuration`, `exceedsMaxDuration` | `calc/TimeEntries.kt` |
+| Banked and extra time this week, and the earlier clock-out time | `bankedTime`, `extraTime`, `earlyClockOut` | `calc/ExtraTime.kt` |
 | Expected time and schedule versions | `expected`, `expectedDuration`, `scheduleOn`, `expectedOn`, `scheduleEditEffectiveFrom`, `weeklyExpected` | `calc/Schedules.kt` |
-| Day and period totals | `summarizeDay`, `summarizePeriod` | `calc/Summaries.kt` |
+| Day and period totals, and the difference in whole minutes | `summarizeDay`, `summarizePeriod`, `wholeMinuteDifference` | `calc/Summaries.kt` |
 | Week, month and weekday order | `weekContaining`, `monthContaining`, `daysOfWeekFrom` | `calc/Periods.kt` |
 | Validation | `validateEntry`, `canSave`, `validateWorkDay` | `calc/Validation.kt` |
 | Duration text and its spoken form | `DurationText`, `formatDuration`, `speakDuration`, `TabularFigures` | `core:designsystem` `component/DurationText.kt` |

@@ -14,7 +14,7 @@ The single list of everything to change later: code that breaks a rule, code tha
 - Existing code that breaks a rule is changed only when a task asks for it (AGENT-08, AGENT-09). New code follows the rules anyway.
 - Approved exceptions (DEV-76) are not backlog items, because nothing is meant to change. They stay in the commit body, a code comment and the tech spec.
 
-**Next free ID:** BACK-32
+**Next free ID:** BACK-35
 
 ## Open items
 
@@ -37,8 +37,8 @@ The single list of everything to change later: code that breaks a rule, code tha
 | [BACK-15](#back-15) | Composables check or combine state fields | Open | ARCH-107 |
 | [BACK-16](#back-16) | State is named `XxxUiState` and `uiState` | Open | ARCH-60, ARCH-106 |
 | [BACK-17](#back-17) | Spacing written as `dp` literals | Open | UI-06, UI-07 |
-| [BACK-18](#back-18) | Wrong vertical padding on three screens | Open | UI-06 |
-| [BACK-19](#back-19) | Only Schedule has `XxxScreenContent` and its preview | Open | UI-18, UI-26 |
+| [BACK-18](#back-18) | Wrong vertical padding on two screens | Open | UI-06 |
+| [BACK-19](#back-19) | Only Schedule and Today have `XxxScreenContent` and their previews | Open | UI-18, UI-26 |
 | [BACK-20](#back-20) | Screens have a level between route and content | Open | UI-27 |
 | [BACK-21](#back-21) | Routes get their ViewModel from a default parameter | Open | UI-27 |
 | [BACK-22](#back-22) | `DeletedEntryUndo` gets its own ViewModel | Open | UI-11, DEV-22 |
@@ -46,11 +46,14 @@ The single list of everything to change later: code that breaks a rule, code tha
 | [BACK-24](#back-24) | Entry editor top app bar has no scroll behaviour | Open | UI-17 |
 | [BACK-25](#back-25) | Some private composables have no `modifier` | Open | UI-08 |
 | [BACK-26](#back-26) | Directional padding instead of `spacedBy` | Open | UI-25 |
-| [BACK-27](#back-27) | Today does not match its spec yet | In progress (`feature/today-screen`) | [today.md](docs/specs/timer/today.md) |
+| [BACK-27](#back-27) | Today is missing breaks and reduced motion | Open | [today.md](docs/specs/timer/today.md) |
 | [BACK-28](#back-28) | Geist fonts are not in the theme | Open | [design](docs/design/README.md) |
 | [BACK-29](#back-29) | No UI or screenshot tests | Open | DEV-62 |
 | [BACK-30](#back-30) | Two screens use Material's `Scaffold` | Open | UI-29 |
 | [BACK-31](#back-31) | `when` statements that act have branches without braces | Open | DEV-93 |
+| [BACK-32](#back-32) | Some Today calculations have thin tests | Open | DEV-63 |
+| [BACK-33](#back-33) | Today's clock buttons may not fit at 200% font size | Open | A11Y-TODAY-010 |
+| [BACK-34](#back-34) | Today's clock buttons may not match the spec's motion | Open | UI-TODAY-033, UI-TODAY-037 |
 
 ## Details
 
@@ -62,7 +65,7 @@ The single list of everything to change later: code that breaks a rule, code tha
 - **Rules:** ARCH-65, "Errors and validation" in [docs/02-architecture.md](docs/02-architecture.md)
 - **Added:** 2026-12-25
 
-`TodayViewModel.clockOut()`, its delayed note save, and `SettingsViewModel`'s `SetWeekStart` write do not catch exceptions. A storage failure there crashes the app.
+`SettingsViewModel`'s `SetWeekStart` write does not catch exceptions. A storage failure there crashes the app.
 
 ### BACK-02
 
@@ -72,7 +75,7 @@ The single list of everything to change later: code that breaks a rule, code tha
 - **Rules:** ARCH-69
 - **Added:** 2026-12-25
 
-Today, Timesheet, Settings, Entry editor and Entry undo do not take a `SavedStateHandle`. They lose drafts and selections on process death. Only Schedule follows the rule.
+Timesheet, Settings, Entry editor and Entry undo do not take a `SavedStateHandle`. They lose drafts and selections on process death. Only Schedule and Today follow the rule.
 
 ### BACK-03
 
@@ -82,7 +85,7 @@ Today, Timesheet, Settings, Entry editor and Entry undo do not take a `SavedStat
 - **Rules:** DEV-85
 - **Added:** 2026-12-25
 
-These files assign `MutableStateFlow.value` directly instead of using `update { }`: `TodayViewModel`, `EntryEditorViewModel`, and the tests `FlowSharingTest`, `EntryEditorViewModelTest` and `SettingsViewModelTest`.
+These files assign `MutableStateFlow.value` directly instead of using `update { }`: `EntryEditorViewModel`, and the tests `FlowSharingTest`, `EntryEditorViewModelTest`, `SettingsViewModelTest`, and the Today tests `Fakes.kt` (`holdRunning`) and `TodayViewModelTotalsTest`.
 
 ### BACK-04
 
@@ -152,7 +155,7 @@ The only workflow, `.github/workflows/static.yml`, deploys the privacy page. Not
 - **Rules:** ARCH-102
 - **Added:** 2026-12-25
 
-Every ViewModel, screen, preview and test except Schedule's still uses `onEvent` and `XxxEvent`. Members are named after the action (`ClockIn`, `SetStart`, `Save`) instead of the interaction. [docs/02-architecture.md](docs/02-architecture.md) and [docs/04-screens.md](docs/04-screens.md) describe the code as it is until then. Do this before BACK-11 in each screen.
+Every ViewModel, screen, preview and test except Schedule's and Today's still uses `onEvent` and `XxxEvent`. Members are named after the action (`ClockIn`, `SetStart`, `Save`) instead of the interaction. [docs/02-architecture.md](docs/02-architecture.md) and [docs/04-screens.md](docs/04-screens.md) describe the code as it is until then. Do this before BACK-11 in each screen.
 
 ### BACK-11
 
@@ -162,7 +165,7 @@ Every ViewModel, screen, preview and test except Schedule's still uses `onEvent`
 - **Rules:** ARCH-104
 - **Added:** 2026-12-25
 
-Every ViewModel except Schedule's still names its one-off output `XxxEffect`, `effectChannel` and `effects`. The channels use `Channel.BUFFERED`, and some sends use `trySend`. `XxxEvent` is still the name of the input there, so rename it to `XxxIntent` first (BACK-10).
+Every ViewModel except Schedule's and Today's still names its one-off output `XxxEffect`, `effectChannel` and `effects`. The channels use `Channel.BUFFERED`, and some sends use `trySend`. `XxxEvent` is still the name of the input there, so rename it to `XxxIntent` first (BACK-10).
 
 ### BACK-12
 
@@ -172,7 +175,7 @@ Every ViewModel except Schedule's still names its one-off output `XxxEffect`, `e
 - **Rules:** ARCH-105
 - **Added:** 2026-12-25
 
-These text fields take their text as a `String`, not a `TextFieldState` owned by the ViewModel: the Today note, the entry editor note, and Schedule's break field. The break field keeps it in a `remember` in `BreakTextField`. None of them survives process death through `TextFieldState.Saver`.
+These text fields take their text as a `String`, not a `TextFieldState` owned by the ViewModel: the entry editor note, and Schedule's break field. The break field keeps it in a `remember` in `BreakTextField`. None of them survives process death through `TextFieldState.Saver`.
 
 ### BACK-13
 
@@ -192,7 +195,7 @@ These text fields take their text as a `String`, not a `TextFieldState` owned by
 - **Rules:** ARCH-108
 - **Added:** 2026-12-25
 
-`TodayUiState.running` is a `RunningEntryUi` that holds a `SinceDay`. In `TimesheetUiState`, each `HistoryDayUi` row holds its own list of `HistoryEntryUi`.
+In `TimesheetUiState`, each `HistoryDayUi` row holds its own list of `HistoryEntryUi`.
 
 ### BACK-15
 
@@ -202,7 +205,7 @@ These text fields take their text as a `String`, not a `TextFieldState` owned by
 - **Rules:** ARCH-107
 - **Added:** 2026-12-25
 
-Every screen except the Calendar placeholder works out values from state in composables. Examples: `day in workingDays` and the timeline rows' status (Schedule), `Difference` (Today and Timesheet), `endError` (entry editor), `days.isEmpty()` (Timesheet) and `workingDays.size` (Settings).
+Every screen except the Calendar placeholder works out values from state in composables. Examples: `day in workingDays` and the timeline rows' status (Schedule), `Difference` (Timesheet), `endError` (entry editor), `days.isEmpty()` (Timesheet) and `workingDays.size` (Settings).
 
 ### BACK-16
 
@@ -212,7 +215,7 @@ Every screen except the Calendar placeholder works out values from state in comp
 - **Rules:** ARCH-60, ARCH-106
 - **Added:** 2026-12-25
 
-Every state class except `ScheduleState` is still named `XxxUiState`, in `XxxUiState.kt`. Every other ViewModel, screen, preview and test still uses `uiState`. [docs/02-architecture.md](docs/02-architecture.md) and [docs/04-screens.md](docs/04-screens.md) keep the old names until then.
+Every state class except `ScheduleState` and `TodayState` is still named `XxxUiState`, in `XxxUiState.kt`. Every other ViewModel, screen, preview and test still uses `uiState`. [docs/02-architecture.md](docs/02-architecture.md) and [docs/04-screens.md](docs/04-screens.md) keep the old names until then.
 
 ### BACK-17
 
@@ -226,23 +229,23 @@ Screens and shared components still write spacing as `dp` literals, mostly 4, 8,
 
 ### BACK-18
 
-**Wrong vertical padding on three screens**
+**Wrong vertical padding on two screens**
 
 - **Kind:** Rule gap
 - **Rules:** UI-06
 - **Added:** 2026-12-25
 
-Today, Settings and Timesheet put 16 dp above their content, and Today and Settings also below it. They need `screenVerticalPadding` (8 dp), which Schedule and the entry editor already use.
+Settings and Timesheet put 16 dp above their content, and Settings also below it. They need `screenVerticalPadding` (8 dp), which Schedule and the entry editor already use.
 
 ### BACK-19
 
-**Only Schedule has `XxxScreenContent` and its preview**
+**Only Schedule and Today have `XxxScreenContent` and their previews**
 
 - **Kind:** Rule gap
 - **Rules:** UI-18, UI-26
 - **Added:** 2026-12-25
 
-Only Schedule has an `XxxScreenContent` and an `XxxScreenContentPreview`. `EntryEditorContent` is the closest of the others and still needs the new name and parameters.
+Only Schedule and Today have an `XxxScreenContent` and an `XxxScreenContentPreview`. `EntryEditorContent` is the closest of the others and still needs the new name and parameters.
 
 ### BACK-20
 
@@ -252,7 +255,7 @@ Only Schedule has an `XxxScreenContent` and an `XxxScreenContentPreview`. `Entry
 - **Rules:** UI-27, UI-26
 - **Added:** 2026-12-25
 
-Today, Timesheet, Settings and the entry editor still have a stateless `XxxScreen` between the route composable and the body. It holds the `Scaffold`, top app bar and dialogs where the screen has them. Calendar, a placeholder with no ViewModel, has only a `CalendarScreen` that its navigation entry calls.
+Timesheet, Settings and the entry editor still have a stateless `XxxScreen` between the route composable and the body. It holds the `Scaffold`, top app bar and dialogs where the screen has them. Calendar, a placeholder with no ViewModel, has only a `CalendarScreen` that its navigation entry calls.
 
 ### BACK-21
 
@@ -262,7 +265,7 @@ Today, Timesheet, Settings and the entry editor still have a stateless `XxxScree
 - **Rules:** UI-27
 - **Added:** 2026-12-25
 
-The route composables of Today, Timesheet, Settings and the entry editor get their ViewModel through `= koinViewModel()` instead of from the navigation entry.
+The route composables of Timesheet, Settings and the entry editor get their ViewModel through `= koinViewModel()` instead of from the navigation entry.
 
 ### BACK-22
 
@@ -282,7 +285,7 @@ The route composables of Today, Timesheet, Settings and the entry editor get the
 - **Rules:** UI-16
 - **Added:** 2026-12-25
 
-These private sections take the whole `uiState`, `onEvent` or both: `ClockCard` (Today), `WorkedRow` (entry editor), `PeriodSwitcher`, `SummaryCard` and `DayCard` (Timesheet), and `ScheduleRow` (Settings).
+These private sections take the whole `uiState`, `onEvent` or both: `WorkedRow` (entry editor), `PeriodSwitcher`, `SummaryCard` and `DayCard` (Timesheet), and `ScheduleRow` (Settings).
 
 ### BACK-24
 
@@ -316,18 +319,16 @@ Some children push their siblings away with directional padding instead of `Arra
 
 ### BACK-27
 
-**Today does not match its spec yet**
+**Today is missing breaks and reduced motion**
 
 - **Kind:** Spec gap
 - **Rules:** [docs/specs/timer/today.md](docs/specs/timer/today.md)
 - **Added:** 2026-12-25
 
-The Today screen was built on 2026-12-10, before its spec. Its tech spec, [today.kmp.tech.md](docs/specs/timer/today.kmp.tech.md), closes these:
+The Today screen follows its spec and tech spec, [today.kmp.tech.md](docs/specs/timer/today.kmp.tech.md), except:
 
-- Breaks, extra time and the earlier clock-out time are not built. Breaks first need their own spec, `timer/breaks.md`.
-- The new look and motion are not built: the split button, the wavy meters and the segmented entry rows.
-- An older note on Today can overwrite one changed in the entry editor. Failed saves are BACK-01.
-- An entry that has run more than 24 hours can still be clocked out.
+- Breaks have no storage yet, so Break shows the save error in the real app (T-077 is not written). They need their own spec, `timer/breaks.md`, first.
+- The wave does not stand still when the user asks for reduced motion (A11Y-TODAY-009). It needs a setting for each platform.
 
 ### BACK-28
 
@@ -367,10 +368,39 @@ The Schedule editor and the entry editor still use `Scaffold` with their own `Ap
 - **Rules:** DEV-93
 - **Added:** 2026-12-27
 
-17 `when` statements in 13 files do something but have branches without braces:
+12 `when` statements in 9 files do something but have branches without braces:
 
 - Entry editor: `EntryEditorScreen` (3), `EntryEditorViewModel` and `DeletedEntryUndo`.
 - Settings: `SettingsScreen`, `SettingsViewModel` and `ScheduleScreen`, which is a reference file (ARCH-103).
-- Today: `TodayScreen` (2) and `TodayViewModel`.
 - Timesheet: `TimesheetScreen` (2) and `TimesheetViewModel`.
-- Design system: `DayBar`, `ProgressMeter` and `AnimatedClockDuration`.
+- Design system: `DayBar`.
+
+### BACK-32
+
+**Some Today calculations have thin tests**
+
+- **Kind:** Rule gap
+- **Rules:** DEV-63
+- **Added:** 2026-12-26
+
+In `core:domain` `calc`, `exceedsMaxDuration` and `openBreak` have no tests of their own. `earlyClockOut` is tested in one time zone only. Worked time with breaks inside overlapping entries is not tested, and the breaks spec has to decide that rule first.
+
+### BACK-33
+
+**Today's clock buttons may not fit at 200% font size**
+
+- **Kind:** Spec gap
+- **Rules:** A11Y-TODAY-010 ([today.md](docs/specs/timer/today.md))
+- **Added:** 2026-12-28
+
+In `ClockButtons`, Break takes the width its label needs first, and Clock out gets what is left, which may be very little. On a narrow phone (320 to 360 dp) at 200% font size, "Clock out" may break inside a word or lose its text, both on the clock and on a break. Check it on a device, then decide how the two buttons share the row, for example Break at most half of it.
+
+### BACK-34
+
+**Today's clock buttons may not match the spec's motion**
+
+- **Kind:** Spec gap
+- **Rules:** UI-TODAY-033, UI-TODAY-037 ([today.md](docs/specs/timer/today.md))
+- **Added:** 2026-12-28
+
+In `ClockButtons`, Clock out probably keeps the toggle button's own pressed shape, so all four corners change when pressed, not only the inner ones. Material's `ToggleButton` does not animate its container colour, so the change to red is probably instant. Check both on a device, then animate the colour or drop the rule from the spec.
