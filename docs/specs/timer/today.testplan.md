@@ -1,17 +1,17 @@
 ---
 title: Today test plan  
 spec: timer/today.md  
-spec_version: 1.2  
+spec_version: 1.6  
 tech_specs:  
-  - timer/today.kmp.tech.md 1.1  
+  - timer/today.kmp.tech.md 1.6  
 area: timer  
 area_code: TODAY  
 status: approved  
-version: 1.0  
+version: 1.3  
 coverage_target: 80  
 created: 2026-12-25  
-updated: 2026-12-25  
-approved: 2026-12-25  
+updated: 2026-12-28  
+approved: 2026-12-28  
 
 ---
 
@@ -19,15 +19,15 @@ approved: 2026-12-25
 
 ## Summary
 
-The plan tests `TodayViewModel` with fakes, the new time functions in `core:domain`, the Room repository, the duration formatters and the start destination. The project has no UI test library, so layout, colour, motion and screen reader rules are checked by hand, and the state behind each of them is tested in the ViewModel. The plan is approved against spec v1.2 and tech spec v1.1, with no open questions or spec problems.
+The plan tests `TodayViewModel` with fakes, the new time functions in `core:domain`, the Room repository, the duration formatters and the start destination. The project has no UI test library, so layout, colour, motion and screen reader rules are checked by hand, and the state behind each of them is tested in the ViewModel. The plan is written against spec v1.6 and tech spec v1.6, with no open questions or spec problems.
 
 | Level | must | should | could | Total |
 |---|---|---|---|---|
-| unit | 63 | 12 | 0 | 75 |
-| integration | 5 | 1 | 0 | 6 |
+| unit | 68 | 12 | 0 | 80 |
+| integration | 8 | 1 | 0 | 9 |
 | e2e | 0 | 0 | 0 | 0 |
 
-Spec ID coverage: 141 of 141 (30 only by hand, 16 partly by hand). Line coverage target: 80% of new or changed code. The project has no coverage tool, so coverage is reviewed by reading the tests against the code.
+Spec ID coverage: 142 of 142 (30 only by hand, 16 partly by hand). Line coverage target: 80% of new or changed code. The project has no coverage tool, so coverage is reviewed by reading the tests against the code.
 
 ## Spec problems
 
@@ -42,7 +42,7 @@ None. The two found in spec v1.1 (REQ-TODAY-056 against REQ-TODAY-060, and a fai
 ## Project test setup
 
 - **Libraries:** `kotlin-test`, `kotlinx-coroutines-test`, `koin-test`. No mocking library, Turbine, Robolectric, UI test or screenshot library, and no `room-testing` (docs/06-testing.md, DEV-56, DEV-61).
-- **Where tests go:** time functions in `core/domain/src/commonTest` (DEV-63); the ViewModel in `feature/timer/impl/src/commonTest`, package `...feature.timer.impl.today` (DEV-65); restoring after process death in `feature/timer/impl/src/iosTest`, because saved state is a stub in Android host tests (ARCH-69, docs/06-testing.md); Room in `core/data/src/iosTest` against `Room.inMemoryDatabaseBuilder<BareMinimumDatabase>().build(Dispatchers.IO)` (DEV-64); formatters in `core/designsystem/src/commonTest`; the start destination in `shared/src/commonTest/.../NavigatorTest` (DEV-69).
+- **Where tests go:** time functions in `core/domain/src/commonTest` (DEV-63); the ViewModel in `feature/timer/impl/src/commonTest`, package `...feature.timer.impl.today` (DEV-65); restoring after process death in `feature/timer/impl/src/iosTest`, because saved state is a stub in Android host tests (ARCH-69, docs/06-testing.md); Room in `core/data/src/iosTest` against `Room.inMemoryDatabaseBuilder<BareMinimumDatabase>().build(Dispatchers.IO)` (DEV-64); formatters in `core/designsystem/src/iosTest`; the start destination in `shared/src/commonTest/.../NavigatorTest` (DEV-69).
 - **ViewModel tests** follow DEV-65 and the Schedule tests (ARCH-103): `Dispatchers.setMain(UnconfinedTestDispatcher())`, `state` and `events` collected in `backgroundScope`, `SavedStateHandle()` by default. Typing goes through `noteState.setTextAndPlaceCursorAtEnd(...)`, then `Snapshot.sendApplyNotifications()` and `runCurrent()` (docs/06-testing.md, ARCH-105). Time moves only by setting `FakeTimeProvider.current` and advancing virtual time (DEV-68).
 - **Results:** repository writes return `Result<D, TimeEntryError>` (TECH-TODAY-008, DEV-86). Tests assert on results and on `TodayEvent.SaveFailed(action)`, not on exceptions.
 - **Existing tests:** `TodayViewModelTest` has ten tests on the old state. The test-writing step moves them to the new state, intents and constructor (tech spec, "Changes to existing code") and tags the ones that match a test here, never weakening one (DEV-67). `tSched053...` already covers REQ-TODAY-031. `RoomRepositoriesTest` clock in, clock out and note tests change to `Result`. `NavigatorTest.startsOnTimerWithOnlyItsStackInUse` covers REQ-TODAY-032.
@@ -162,6 +162,17 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Wednesday 2026-12-09 
 - **Fakes:** shared fakes
 - **Data:** none
 - **Notes:** what the stored end becomes is T-TODAY-075
+
+#### T-TODAY-086 A stale Clock out does nothing
+- **Covers:** REQ-TODAY-061
+- **Level:** unit · **Priority:** must
+- **Under test:** `onIntent(OnClockOutClick)`, `events`, `state`
+- **Given** the screen still shows "On the clock", but the entry was ended elsewhere, so `clockOut` returns `NotRunning`
+- **When** Clock out is tapped
+- **Then** no event and no message are sent, and `state` follows the repository: "Off the clock"
+- **Fakes:** shared fakes; `nextError[clockOut] = NotRunning`
+- **Data:** none
+- **Notes:** T-TODAY-013 covers Break and Resume
 
 ### Breaks
 
@@ -369,9 +380,9 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Wednesday 2026-12-09 
 - **Covers:** REQ-TODAY-047
 - **Level:** unit · **Priority:** must
 - **Under test:** state `extraTime`, `earlyClockOut`
-- **Given** a long-running entry with the banner showing and 30m extra this week
+- **Given** the entry started 17 hours ago on today's date, so REQ-TODAY-045 alone would not hide the earlier clock-out time, with the banner showing and 30m extra this week
 - **When** Today loads, then Keep running is tapped
-- **Then** first `extraTime` is null and `earlyClockOut` is `Hidden`; after Keep running `extraTime` is 30m again
+- **Then** first `extraTime` is null and `earlyClockOut` is `Hidden`; after Keep running `extraTime` is 30m again and `earlyClockOut` is not `Hidden`
 - **Fakes:** shared fakes
 - **Data:** none
 - **Notes:** none
@@ -454,6 +465,50 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Wednesday 2026-12-09 
 - **Fakes:** shared fakes
 - **Data:** 119 and 120
 - **Notes:** the counter's text is checked by hand
+
+#### T-TODAY-082 Text typed off the clock is saved when an entry appears
+- **Covers:** REQ-TODAY-063, REQ-TODAY-014
+- **Level:** unit · **Priority:** must
+- **Under test:** `noteState`, `entryRepository.updateRunningNote`
+- **Given** off the clock, "Plan" typed 600 ms ago, and no entry running
+- **When** a running entry 7 with an empty note appears (an Undo of a clock out)
+- **Then** 500 ms later the fake records `UpdateRunningNote("Plan")` once, and the field shows "Plan"
+- **Fakes:** shared fakes; the fake emits the running entry through `observeRunning`
+- **Data:** text with spaces around it, " Plan ", is saved as "Plan"
+- **Notes:** none
+
+#### T-TODAY-083 An empty field saves nothing when an entry appears
+- **Covers:** REQ-TODAY-063
+- **Level:** unit · **Priority:** must
+- **Under test:** `noteState`, `entryRepository.updateRunningNote`
+- **Given** off the clock and an empty note field
+- **When** a running entry 7 with the stored note "Standup" appears
+- **Then** no `UpdateRunningNote` is recorded, and the field shows "Standup"
+- **Fakes:** shared fakes
+- **Data:** none
+- **Notes:** none
+
+#### T-TODAY-084 A failed save does not bring back an older note
+- **Covers:** REQ-TODAY-054
+- **Level:** unit · **Priority:** must
+- **Under test:** saved value `NOTE_FAILED_TEXT`, `onIntent(OnClockOutClick)`
+- **Given** running entry 4 with the note "Old", the user typed "New" and that save failed with `Storage`
+- **When** the stored note is changed elsewhere to "Edited" and Clock out is tapped
+- **Then** the fake records `clockOut` with `null` or the stored "Edited" as the note, never "New", and the stored note ends as "Edited". In a second run, with nothing changed elsewhere, it records `clockOut(end, "New")`
+- **Fakes:** shared fakes; `nextError[updateRunningNote] = Storage` in the first step
+- **Data:** none
+- **Notes:** the failed text is compared with the stored note at the moment of clock out
+
+#### T-TODAY-085 A failed note save still opens the editor for Fix end time and Clock out after 24 hours
+- **Covers:** REQ-TODAY-060, ERR-TODAY-006
+- **Level:** unit · **Priority:** must
+- **Under test:** `onIntent(OnFixEndTimeClick)`, `onIntent(OnClockOutClick)`, `events`
+- **Given** a long-running entry 4 with "Draft" typed 200 ms ago, and that save returns `Storage`
+- **When** Fix end time is tapped, then in a second run Clock out is tapped
+- **Then** in each run `SaveFailed(SaveNote)` is sent, then `OpenEntry(4)`, and the field keeps "Draft"
+- **Fakes:** shared fakes; `nextError[updateRunningNote] = Storage`
+- **Data:** none
+- **Notes:** T-TODAY-034 covers the same for the row tap
 
 ### Totals
 
@@ -597,7 +652,7 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Wednesday 2026-12-09 
 - **Under test:** state `workedClock`
 - **Given** on the clock since 09:00, `state` collected until 09:05, then not collected
 - **When** `current` moves to 09:20 and `state` is collected again
-- **Then** the first state shows `workedClock` 20m, not 5m
+- **Then** the first value received after collecting again shows `workedClock` 20m; no value with 5m arrives
 - **Fakes:** shared fakes
 - **Data:** none
 - **Notes:** none
@@ -896,7 +951,7 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Wednesday 2026-12-09 
 #### T-TODAY-074 Clock out stores the end and the note together
 - **Covers:** REQ-TODAY-002, REQ-TODAY-011
 - **Level:** integration · **Priority:** must
-- **Under test:** `OfflineTimeEntryRepository.clockOut`, `TimeEntryDao.stopRunning` (TECH-TODAY-017)
+- **Under test:** `OfflineTimeEntryRepository.clockOut`, `TimeEntryDao.stopRunningIfValid` (TECH-TODAY-017)
 - **Given** an entry running since 09:00 with note "Planning"
 - **When** `clockOut(14:00, "Wrap up")` runs; separately, `clockOut(14:00, null)`
 - **Then** the first stores end 14:00 and note "Wrap up"; the second keeps "Planning". With nothing running, `clockOut` returns `Error(NotRunning)`
@@ -907,7 +962,7 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Wednesday 2026-12-09 
 #### T-TODAY-075 A clock out before the start stores an end equal to the start
 - **Covers:** REQ-TODAY-008
 - **Level:** integration · **Priority:** should
-- **Under test:** `TimeEntryDao.stopRunning`
+- **Under test:** `TimeEntryDao.stopRunningIfValid`
 - **Given** an entry running since 15:00
 - **When** `clockOut(14:00, null)` runs
 - **Then** the stored end is 15:00
@@ -936,6 +991,39 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Wednesday 2026-12-09 
 - **Fakes:** none
 - **Data:** none
 - **Notes:** can only be written once the breaks tech spec adds the table (tech spec Overview); needs the real database for the one-open-break rule
+
+#### T-TODAY-087 Clock out is refused for an entry over 24 hours, in one step
+- **Covers:** REQ-TODAY-056
+- **Level:** integration · **Priority:** must
+- **Under test:** `OfflineTimeEntryRepository.clockOut`, `TimeEntryDao.stopRunningIfValid`
+- **Given** an in-memory database with an entry running since 25 hours before the end
+- **When** `clockOut(end, null)` runs
+- **Then** it returns `InvalidEntry` with the too-long problem, and the entry is still running with no end. With an entry running 23 hours it returns the ended entry
+- **Fakes:** none
+- **Data:** 25h and 23h
+- **Notes:** the check and the write are one DAO transaction (ARCH-24)
+
+#### T-TODAY-088 Clock in refuses a note over 140 characters
+- **Covers:** VAL-TODAY-001
+- **Level:** integration · **Priority:** must
+- **Under test:** `OfflineTimeEntryRepository.clockIn`
+- **Given** an empty in-memory database
+- **When** `clockIn` runs with a note of 141 characters, then of 140
+- **Then** the first returns `InvalidEntry(NoteTooLong)` and stores nothing; the second stores the entry
+- **Fakes:** none
+- **Data:** 140 and 141 characters
+- **Notes:** none
+
+#### T-TODAY-089 A database failure comes back as a `Storage` error
+- **Covers:** ERR-TODAY-002, ERR-TODAY-003, ERR-TODAY-006
+- **Level:** integration · **Priority:** must
+- **Under test:** `OfflineTimeEntryRepository.clockIn`, `clockOut`, `updateRunningNote`
+- **Given** an in-memory database that is closed
+- **When** each of the three writes runs
+- **Then** each returns `Error(Storage)` and none throws
+- **Fakes:** none
+- **Data:** none
+- **Notes:** the caller's own `CancellationException` is rethrown (`ensureActive`), but the one a closed database throws is turned into `Error(Storage)` (TECH-TODAY-016, an approved exception to DEV-86 and DEV-87)
 
 ### Formats
 
@@ -1036,7 +1124,8 @@ Run on an Android device or emulator, in light and dark theme, phone and wide wi
 | A11Y-TODAY-007 | The break button is read "Start break" or "Resume" | Needs a screen reader |
 | A11Y-TODAY-008 | The pill is read "17 minutes extra this week" | Needs a screen reader |
 | A11Y-TODAY-009 | With reduced motion on, every change is instant and the wave stands still | System setting and animation |
-| A11Y-TODAY-010 | At 200% font size nothing is cut off; cards, buttons and rows grow | Look |
+| A11Y-TODAY-010 | At 200% font size nothing is cut off; cards, buttons and rows grow, and the worked clock stays on one line and scales down to fit | Look |
+| REQ-TODAY-060 (the error's time) | After a failed note save the error shows on Today; in a wide window it stays over the editor dialog, and on a phone it is gone once the editor opens, with the typed text still in the field | Needs the app and a failing save |
 
 ## Coverage
 
@@ -1095,15 +1184,16 @@ Run on an Android device or emulator, in light and dark theme, phone and wide wi
 | REQ-TODAY-051 | T-TODAY-019 |
 | REQ-TODAY-052 | T-TODAY-026 |
 | REQ-TODAY-053 | T-TODAY-037 |
-| REQ-TODAY-054 | T-TODAY-032 |
+| REQ-TODAY-054 | T-TODAY-032, T-TODAY-084 |
 | REQ-TODAY-055 | T-TODAY-033, T-TODAY-071 |
-| REQ-TODAY-056 | T-TODAY-003 |
+| REQ-TODAY-056 | T-TODAY-003, T-TODAY-087 |
 | REQ-TODAY-057 | T-TODAY-025 |
 | REQ-TODAY-058 | T-TODAY-072 |
 | REQ-TODAY-059 | T-TODAY-070 |
-| REQ-TODAY-060 | T-TODAY-003, T-TODAY-034, T-TODAY-057 |
-| REQ-TODAY-061 | T-TODAY-013 |
+| REQ-TODAY-060 | T-TODAY-003, T-TODAY-034, T-TODAY-057, T-TODAY-085 |
+| REQ-TODAY-061 | T-TODAY-013, T-TODAY-086 |
 | REQ-TODAY-062 | T-TODAY-023 |
+| REQ-TODAY-063 | T-TODAY-082, T-TODAY-083 |
 | STATE-TODAY-001 | T-TODAY-060 |
 | STATE-TODAY-002 | T-TODAY-061 |
 | STATE-TODAY-003 | T-TODAY-061 |
@@ -1126,13 +1216,13 @@ Run on an Android device or emulator, in light and dark theme, phone and wide wi
 | STATE-TODAY-020 | T-TODAY-011 |
 | STATE-TODAY-021 | T-TODAY-003 |
 | STATE-TODAY-022 | T-TODAY-064, T-TODAY-065, T-TODAY-066, T-TODAY-067 |
-| VAL-TODAY-001 | by hand |
+| VAL-TODAY-001 | T-TODAY-088, and by hand |
 | ERR-TODAY-001 | T-TODAY-004 |
-| ERR-TODAY-002 | T-TODAY-064 |
-| ERR-TODAY-003 | T-TODAY-065 |
+| ERR-TODAY-002 | T-TODAY-064, T-TODAY-089 |
+| ERR-TODAY-003 | T-TODAY-065, T-TODAY-089 |
 | ERR-TODAY-004 | T-TODAY-066 |
 | ERR-TODAY-005 | T-TODAY-067 |
-| ERR-TODAY-006 | T-TODAY-034, T-TODAY-068 |
+| ERR-TODAY-006 | T-TODAY-034, T-TODAY-068, T-TODAY-085, T-TODAY-089 |
 | UI-TODAY-001 | by hand |
 | UI-TODAY-002 | by hand |
 | UI-TODAY-003 | T-TODAY-010, T-TODAY-061, partly by hand |
@@ -1195,3 +1285,11 @@ None.
 | 0.1 | 2026-12-25 | 1.1 | First draft | T-TODAY-001 to 081 |
 | 0.2 | 2026-12-25 | 1.2 | Spec v1.2 and tech spec v1.1 answer the two open questions | Changed T-TODAY-003, 034, 057 |
 | 1.0 | 2026-12-25 | 1.2 | Approved by the developer | T-TODAY-001 to 081 |
+| 1.0 | 2026-12-25 | 1.2 | Tech spec v1.3 adds recorded exceptions and one saved value; no test changes | None |
+| 1.0 | 2026-12-26 | 1.3 | Spec v1.3 and tech spec v1.4 change how the entry rows look, not what is tested | None |
+| 1.1 | 2026-12-27 | 1.4 | Spec v1.4 and tech spec v1.5, and the gaps of the second verification: new tests for REQ-TODAY-063, the failed-save note, the other two ways into the editor, a stale Clock out, and three repository tests; T-TODAY-048 and 028 made stricter. | Added T-TODAY-082 to 089. Changed T-TODAY-028, 048 |
+| 1.1 | 2026-12-28 | 1.5 | Spec v1.5 changes where the note error is shown, so only its by-hand row changed | None |
+| 1.1 | 2026-12-28 | 1.5 | Approved by the developer | T-TODAY-082 to 089 |
+| 1.2 | 2026-12-28 | 1.5 | Found while writing the tests, approved by the developer: T-TODAY-048 and 028 are stricter and already pass against the current code, because the state flow gives a collector only the recalculated value; T-TODAY-084 accepts a `null` note or the stored note, never the failed text | Changed T-TODAY-084 |
+| 1.3 | 2026-12-28 | 1.6 | Follows spec v1.6 and tech spec v1.6: the frontmatter and summary cite the right versions, the formatter tests are in the design system's `iosTest`, and T-TODAY-089 notes that a closed database's `CancellationException` becomes `Storage` | None |
+| 1.3 | 2026-12-28 | 1.6 | Approved by the developer | T-TODAY-089 |

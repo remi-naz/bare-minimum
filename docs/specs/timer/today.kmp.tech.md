@@ -3,14 +3,14 @@ title: Today on Kotlin Multiplatform
 type: tech-spec  
 platform: kmp  
 spec: timer/today.md  
-spec_version: 1.2  
+spec_version: 1.6  
 area: timer  
 area_code: TODAY  
 status: approved  
-version: 1.1  
+version: 1.6  
 created: 2026-12-25  
-updated: 2026-12-25  
-approved: 2026-12-25  
+updated: 2026-12-28  
+approved: 2026-12-28  
 
 ---
 
@@ -55,7 +55,7 @@ flowchart LR
 | `designsystem/component/EntryRow.kt` | Changed | TECH-TODAY-021 |
 | `designsystem/component/ProgressMeter.kt` | Changed | TECH-TODAY-022 |
 | `designsystem/component/animation/AnimatedClockDuration.kt` | Changed | TECH-TODAY-023 |
-| `shared/.../ui/BareMinimumApp.kt` | Changed | Passes the app's `SnackbarHostState` to `timerEntries` |
+| `shared/.../ui/BareMinimumApp.kt` | Changed | Stops passing the app's `SnackbarHostState` to `timerEntries` |
 
 ## State holders
 
@@ -65,7 +65,7 @@ Turns stored entries, schedules, settings and the clock into the Today screen's 
 
 ```kotlin
 internal class TodayViewModel(
-    private val savedStateHandle: SavedStateHandle,
+    savedStateHandle: SavedStateHandle,
     private val entryRepository: TimeEntryRepository,
     scheduleRepository: WorkScheduleRepository,
     settingsRepository: SettingsRepository,
@@ -85,7 +85,8 @@ internal class TodayViewModel(
 Behaviour the ViewModel owns:
 
 - On `OnEntryClick` for the running entry, `OnFixEndTimeClick`, and `OnClockOutClick` after 24 hours, a note waiting for its 500 ms save is saved before `OpenEntry` is sent (REQ-TODAY-060). If that save fails, `SaveFailed(SaveNote)` is sent and `OpenEntry` still follows.
-- A `BreakAlreadyOpen` or `NoOpenBreak` result is dropped: nothing is shown, as with `AlreadyRunning` (REQ-TODAY-061, ERR-TODAY-001).
+- A `BreakAlreadyOpen`, `NoOpenBreak` or `NotRunning` result is dropped: nothing is shown, as with `AlreadyRunning`. The screen catches up from the repository's flows (REQ-TODAY-061, ERR-TODAY-001).
+- The note autosave is triggered by the running entry's id appearing as well as by typing: when it goes from none to an id and the field holds text the user typed off the clock, the save is scheduled 500 ms later, as after a keystroke. An empty field schedules nothing (REQ-TODAY-063).
 - The earlier clock-out time and the break start are turned into `LocalTime` in `TimeProvider`'s current zone (REQ-TODAY-062, UI-TODAY-040).
 - The note autosave runs without the busy flag, so the clock buttons stay enabled while the user types (see Exceptions to standards).
 
@@ -196,7 +197,7 @@ Implemented by `OfflineTimeEntryRepository`, called by `TodayViewModel`. Tests r
 
 ### TECH-TODAY-016 `OfflineTimeEntryRepository`
 
-Implements TECH-TODAY-008. It turns database failures into `TimeEntryError.Storage` and rethrows `CancellationException` (DEV-86, DEV-87).
+Implements TECH-TODAY-008. It turns database failures into `TimeEntryError.Storage` and turns every failure into `Storage` (DEV-86, DEV-87). Its `storing` helper rethrows only the caller's own cancellation, checked with `ensureActive()`. Any other `CancellationException`, such as one from a closed database, becomes `Error(Storage)`. This is an approved exception (see Exceptions to standards).
 
 ### TECH-TODAY-010 Extra time functions
 
@@ -269,7 +270,7 @@ At most one row may be running: `end_epoch_ms IS NULL` and `deleted_at_epoch_ms 
 | Watch the running entry | `observeRunning()` | `WHERE end_epoch_ms IS NULL AND deleted_at_epoch_ms IS NULL LIMIT 1` | STATE-TODAY-006, 007, 015, 016 |
 | Watch this week's entries | `observeBetween(fromDate, toDate)` | `WHERE local_date BETWEEN :from AND :to AND deleted_at_epoch_ms IS NULL ORDER BY start_epoch_ms, id`, both dates inclusive. Today's change: `, id` is added, so equal starts keep the order they were added | REQ-TODAY-015, 018, 020, 025 |
 | Clock in | `insertKeepingOneRunning(entry)` | Inserts a `PUNCH` row with no end and the note field's trimmed text as `note`, unless one is running | REQ-TODAY-001, 003, 009 |
-| Clock out | `stopRunning(endEpochMs, note)` (TECH-TODAY-017) | Sets `end_epoch_ms`, never before the start, and the note | REQ-TODAY-002, 008, 011 |
+| Clock out | `stopRunningIfValid(endEpochMs, note, isValid)` (TECH-TODAY-017) | Sets `end_epoch_ms`, never before the start, and the note | REQ-TODAY-002, 008, 011 |
 | Save the note | `updateRunningNote(note)` | `UPDATE time_entry SET note = :note` on the running row | REQ-TODAY-010, 012 |
 
 ### TECH-TODAY-030 Tables `work_schedule` and `work_day`
@@ -304,10 +305,14 @@ DataStore Preferences, read through `SettingsRepository`. `week_start` is an `In
 
 ```kotlin
 @Transaction
-open suspend fun stopRunning(endEpochMs: Long, note: String?): TimeEntryEntity?
+open suspend fun stopRunningIfValid(
+    endEpochMs: Long,
+    note: String?,
+    isValid: (TimeEntryEntity) -> Boolean,
+): TimeEntryEntity?
 ```
 
-The existing method gets the `note` parameter. The breaks tech spec makes it also end the open break in the same transaction (REQ-TODAY-037). The DAO stays an `abstract class` for now ([BACK-09](../../../BACKLOG.md#back-09)).
+`stopRunningIfValid` reads the running entry, ends it only if `isValid` accepts it with the new end, and returns the ended entry, or `null` when nothing was ended (nothing running, or `isValid` said no). The check and the write are one transaction (ARCH-24). `OfflineTimeEntryRepository.clockOut` calls it with an `isValid` that turns the entity into a `TimeEntry` and finds no blocking problem in `validateEntry` (an entry running over 24 hours, or a note over 140 characters, ARCH-23, REQ-TODAY-056). When it returns `null`, the repository reads the running entry once more: none means `NotRunning`, and one means `InvalidEntry` with the problems found. The repository no longer reads the entry and validates it before the write. The breaks tech spec makes it also end the open break in the same transaction (REQ-TODAY-037). The DAO stays an `abstract class` for now ([BACK-09](../../../BACKLOG.md#back-09)).
 
 ### Preferences, files and cache
 
@@ -318,17 +323,17 @@ The existing method gets the `note` parameter. The breaks tech spec makes it als
 | `NOTE_STATE` | `TextFieldState` | The note field's text, cursor and selection | The app is closed by the user (REQ-TODAY-059) |
 | `NOTE_ENTRY_ID` | `Long?` | The running entry the field's text belongs to, `null` off the clock | The field empties (REQ-TODAY-013, 055) |
 | `NOTE_BASE` | `String?` | The stored note the field's text started from, to tell which change is the latest | As `NOTE_ENTRY_ID` (REQ-TODAY-054) |
+| `NOTE_FAILED_TEXT` | `String?` | The text whose last save failed, until it is saved or the entry ends | If the stored note changes elsewhere while the field still holds only this text, the stored note wins, so a failed draft can never overwrite a newer note (REQ-TODAY-054) |
 | `KEPT_RUNNING_ENTRY_ID` | `Long?` | The entry Keep running was tapped for | That entry ends (REQ-TODAY-030, 058) |
 
 The saving flag is a plain `MutableStateFlow`, not saved (ARCH-64).
 
 ## Navigation
 
-- **TECH-TODAY-024** `timerEntries` gets the app's snackbar host, as `timesheetEntries` already does. It calls `koinViewModel()` and passes the ViewModel to `TodayRoute` (UI-27). `TimerRoute` is unchanged.
+- **TECH-TODAY-024** `timerEntries` no longer takes the app's snackbar host, because Today hosts its own messages (TECH-TODAY-019). It calls `koinViewModel()` and passes the ViewModel to `TodayRoute` (UI-27). `TimerRoute` is unchanged. `BareMinimumApp` stops passing the host to `timerEntries`; it keeps the controller for the entry editor's Undo.
 
 ```kotlin
 fun EntryProviderScope<NavKey>.timerEntries(
-    snackbarHostState: SnackbarHostState,
     onOpenEntry: (Long) -> Unit,
     onAddEntry: () -> Unit,
 )
@@ -336,21 +341,21 @@ fun EntryProviderScope<NavKey>.timerEntries(
 
 ## Screen
 
-- **TECH-TODAY-019** `TodayRoute(viewModel, snackbarHostState, onOpenEntry, onAddEntry, modifier)`, `internal`. Collects `state` and `events`, and shows `SaveFailed` with its own `SnackbarController` on the app's host (UI-28).
-- **TECH-TODAY-020** `TodayScreenContent(state, onIntent, modifier)`, `private` (UI-26). Its sections are private composables in the same file, below it (UI-16). They take single state fields and make no checks on them (ARCH-107). It replaces the stateless `TodayScreen`. The split button uses Material 3's `SplitButtonLayout`, and amber is the theme's `tertiary` / `tertiaryContainer`.
+- **TECH-TODAY-019** `TodayRoute(viewModel, onOpenEntry, onAddEntry, modifier)`, `internal`. Collects `state` and `events`, creates its own controller with `rememberSnackbarController()` (UI-28), and passes it to `TodayScreenContent`, which gives it to `AppScaffold` (UI-29). The scaffold hosts Today's messages in an `AppSnackbarHost`. It shows `SaveFailed` and every other Today error with that controller, so a message goes away with Today (REQ-TODAY-060). `TodayScreenContent` holds the `AppScaffold` and passes `fullScreenLoading = state.isLoading`. The state starts loading, so the scaffold shows the loading until the first state arrives, and Today has no loading branch of its own.
+- **TECH-TODAY-020** `TodayScreenContent(state, noteState, snackbarController, onIntent, modifier)`, `private` (UI-26). Its sections are private composables in the same file, below it (UI-16). They take single state fields and make no checks on them (ARCH-107). It replaces the stateless `TodayScreen`. The clock and break buttons are one private `ClockButtons` composable: a custom `Layout` holding a Material 3 `ToggleButton` for Clock in and Clock out and a `SplitButtonDefaults.TrailingButton` for Break and Resume. Break slides in from the end of the row while the clock button shrinks to make room. The clock button is read as one plain button with its label, and Break is read by its own spoken label. Amber is the theme's `tertiary`, and Resume uses `primaryContainer`.
 
 ## Shared components
 
 All new parameters are optional.
 
-- **TECH-TODAY-021** `EntryRow` gets `breaks: String = ""` (already formatted, shown after the note) and `showsChevron: Boolean = false`. Today puts each row in its own card.
+- **TECH-TODAY-021** `EntryRow` becomes a Material 3 `SegmentedListItem`: the time range is its content, the note, breaks and "Edited by hand" its supporting content, and the duration and chevron its trailing content. It gets `shapes: ListItemShapes` and `colors: ListItemColors` parameters, `breaks: String = ""` (already formatted, shown after the note), `breaksSpoken: String = breaks` (its spoken form, A11Y-TODAY-002) and `showsChevron: Boolean = false`. Today passes `ListItemDefaults.segmentedShapes(index, count)` for each entry and spaces them by `ListItemDefaults.SegmentedGap`. `EntryRow` defaults `shapes` to a rectangle in every state (rest, pressed, focused, hovered, dragged and selected), because `ListItemDefaults.shapes(shape = ...)` replaces only the resting shape and the library's rounded pressed shape would show the swipe-to-delete background behind Timesheet's rows. Timesheet keeps flat rows with the default shapes and passes its own container colour.
 - **TECH-TODAY-022** `ProgressMeter` gets `isWavy: Boolean = false`. Only Today passes `true`. The gap and minimum width of the red segment change for every caller.
-- **TECH-TODAY-023** `AnimatedClockDuration` gets `unitStyle: TextStyle = style` and `unitColor: Color = color` for the letters. Today uses it in place of `ClockDurationText`.
+- **TECH-TODAY-023** `AnimatedClockDuration` gets `unitStyle: TextStyle = style` and `unitColor: Color = color` for the letters, and `scalesToFit: Boolean = false`. When true, it measures its row at full size and, if that is wider than the space it is given, draws the row scaled down to that width, with its height following, so the clock stays on one line (A11Y-TODAY-010). Only Today passes `true`. Today uses it in place of `ClockDurationText`.
 
 ## Wiring
 
 - **TECH-TODAY-025** `timerModule` keeps `viewModelOf(::TodayViewModel)`. Koin supplies the `SavedStateHandle`, which `KoinModulesVerifyTest` already lists. Time and zone come only from `TimeProvider`, so tests control them with `FakeTimeProvider`. No random values and no new dispatchers are used.
-- **TECH-TODAY-026** The keys marked "(new)" in the spec's Copy table are added to the feature's strings. `today_entry_breaks` is a plural. The spoken texts for A11Y-TODAY-007 and 008 get their own keys, `today_break_spoken` and `today_extra_spoken`.
+- **TECH-TODAY-026** The keys marked "(new)" in the spec's Copy table are added to the feature's strings. `today_entry_breaks` is a plural. The spoken texts for A11Y-TODAY-007 and 008 get their own keys, `today_break_spoken` and `today_extra_spoken`, and the earlier clock-out time's spoken form gets `today_earlier_clock_out_spoken`.
 
 ## New dependencies
 
@@ -363,7 +368,7 @@ None.
 - **`TimeEntryRepository` and `Result`:** only the methods Today calls return `Result` now (TECH-TODAY-008). The others still throw and move with the entry editor and Timesheet; they stay in [BACK-04](../../../BACKLOG.md#back-04).
 - **`observeBetween`:** sorts by `start_epoch_ms, id` (TECH-TODAY-029). Timesheet gets the same order.
 - **`RoomRepositoriesTest`:** its clock in, clock out and note tests expect a `Result` instead of an exception or `null`.
-- **Note field:** `TodayScreenContent` takes `noteState` besides `state` (UI-26). The text field gets `InputTransformation.maxLength(EntryRules.MAX_NOTE_LENGTH)` directly, built in the UI (ARCH-105, VAL-TODAY-001).
+- **Note field:** `TodayScreenContent` takes `noteState` besides `state` (UI-26). The text field is Material 3's filled `TextField` with the Expressive default shape and colours, and gets `InputTransformation.maxLengthTrim(EntryRules.MAX_NOTE_LENGTH)` directly, built in the UI (ARCH-105, VAL-TODAY-001).
 - **`TodayEvent` changes meaning:** today it is the name of the input. The input becomes `TodayIntent` before, or together with, `TodayEffect` becoming `TodayEvent`.
 - **`RunningEntryUi`, `MeterUi` and `SinceDay`:** the first two go away and `SinceDay` becomes an enum (ARCH-108). Timesheet keeps its own types.
 - **`TodayViewModelTest`:** moves to the new state, intents and constructor.
@@ -432,12 +437,13 @@ None.
 | REQ-TODAY-057 | TECH-TODAY-010, 011, 027 |
 | REQ-TODAY-058 | TECH-TODAY-018 |
 | REQ-TODAY-059 | TECH-TODAY-018 |
-| REQ-TODAY-060 | TECH-TODAY-001, 018 |
+| REQ-TODAY-060 | TECH-TODAY-001, 018, 019, 024 |
 | REQ-TODAY-061 | TECH-TODAY-001, 009 |
 | REQ-TODAY-062 | TECH-TODAY-001, 027 |
+| REQ-TODAY-063 | TECH-TODAY-001, 018 |
 | STATE-TODAY-001 to 005, 017 | TECH-TODAY-002, 020 |
 | STATE-TODAY-006 to 016, 018 to 022 | TECH-TODAY-001 |
-| VAL-TODAY-001 | TECH-TODAY-020 (the note field's `maxLength` transformation); the existing `EntryRules.MAX_NOTE_LENGTH` |
+| VAL-TODAY-001 | TECH-TODAY-020 (the note field's `maxLengthTrim` transformation); the existing `EntryRules.MAX_NOTE_LENGTH` |
 | ERR-TODAY-001 | TECH-TODAY-001, 009 |
 | ERR-TODAY-002 to 006 | TECH-TODAY-001, 004, 009, 016, 019 |
 | UI-TODAY-001, 002 | TECH-TODAY-020 |
@@ -472,11 +478,16 @@ None.
 | A11Y-TODAY-003 to 006 | TECH-TODAY-020 |
 | A11Y-TODAY-007, 008 | TECH-TODAY-020, 026 |
 | A11Y-TODAY-009 | TECH-TODAY-020, 022, 023 |
-| A11Y-TODAY-010 | TECH-TODAY-020, 021 |
+| A11Y-TODAY-010 | TECH-TODAY-020, 021, 023 |
 
 ## Exceptions to standards
 
 - **Exception to ARCH-65, approved by the developer on 2026-12-25:** the note autosave (REQ-TODAY-010) does not take the busy flag. It runs by itself while the user types, and the flag would disable the clock buttons each time. It still catches failures and sends `SaveFailed(SaveNote)`.
+- **Exception to DEV-86 and DEV-87, approved by the developer on 2026-12-28:** the repository's `storing` helper catches a `CancellationException` and, once `ensureActive()` shows the caller is still active, returns `Error(Storage)` instead of rethrowing it. A closed database throws a `CancellationException` that is not the caller's own cancellation, and rethrowing it would skip the `SaveFailed` message. The caller's own cancellation still propagates.
+- **Exception to ARCH-61, approved by the developer on 2026-12-25:** the ticker's shared `now` flow stops the moment its last collector leaves (`SharingStarted.WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0)`, set through `toSharedFlow`). With the default 5 s delay on both `state` and `now`, ticking would run up to 10 s after the screen stops collecting, and REQ-TODAY-048 allows 5 s. Ticking is cheap to restart, because coming back recalculates from the stored data first.
+
+- **Exception to ARCH-65, approved by the developer on 2026-12-25:** opening the running entry in the editor (REQ-TODAY-060) saves the waiting note without the busy flag, like the autosave, so the buttons do not flicker as the editor opens.
+- **Exception to ARCH-18, approved by the developer on 2026-12-25:** the break buttons and the break tests are built before `timer/breaks.md` is approved, because Today's spec defines them. Break storage waits for the breaks spec, and until then the repository's break writes return `Storage`.
 
 ## Open questions
 
@@ -495,3 +506,10 @@ None.
 | 1.0 | 2026-12-25 | 1.1 | Approved by the developer. Open questions answered: break storage in its own tech spec, `Result` for Today's methods only, ARCH-65 exception for the note save, spec v1.1 rules | TECH-TODAY-001 to 031 |
 | 1.1 | 2026-12-25 | 1.2 | Every way into the editor for the running entry saves a waiting note first, and the editor opens even if that save fails | Changed TECH-TODAY-001 |
 | 1.1 | 2026-12-25 | 1.2 | Approved by the developer | TECH-TODAY-001 |
+| 1.2 | 2026-12-25 | 1.2 | Records the approved ARCH-61 exception for the ticker, found while implementing | Exceptions to standards |
+| 1.3 | 2026-12-25 | 1.2 | Adds the `NOTE_FAILED_TEXT` saved value found while fixing REQ-TODAY-054, and records three more approved exceptions | TECH-TODAY-018, Exceptions to standards |
+| 1.4 | 2026-12-26 | 1.3 | The note field is the filled Expressive `TextField` (with `maxLengthTrim`). Entries use `SegmentedListItem` through `EntryRow`, whose default shape is a rectangle in every state, so Timesheet's rows stay flat. The UI-06 exception for the entry gap and corner sizes is gone, because the screen takes both from the component's defaults (UI-30). The split button's corner animation is not final | TECH-TODAY-021, Exceptions to standards |
+| 1.5 | 2026-12-28 | 1.5 | For spec v1.5 (REQ-TODAY-060, 061, 063, A11Y-TODAY-010) and the verification: Today uses `AppScaffold` with its own `SnackbarController` and `timerEntries` takes no host; `AnimatedClockDuration` gets `scalesToFit`; clock out checks and ends the entry in one DAO transaction (`stopRunningIfValid`, ARCH-24); a stale `NotRunning` is dropped; the autosave starts when an entry appears; `breaksSpoken`, `today_earlier_clock_out_spoken` and `maxLengthTrim` are listed | TECH-TODAY-001, 016, 017, 019, 021, 023, 024, 026 |
+| 1.5 | 2026-12-28 | 1.5 | Approved by the developer | TECH-TODAY-001, 016, 017, 019, 021, 023, 024, 026 |
+| 1.6 | 2026-12-28 | 1.6 | Matches the built code: the clock and break buttons are a custom `ClockButtons` layout, not `SplitButtonLayout`; `storing` rethrows only the caller's own cancellation and turns any other `CancellationException` into `Storage` (approved exception to DEV-86 and DEV-87); `stopRunning` is gone, only `stopRunningIfValid` remains; `TodayScreenContent` holds `AppScaffold` with `fullScreenLoading = state.isLoading` and takes `noteState` and the controller | TECH-TODAY-016, 017, 019, 020, Exceptions to standards |
+| 1.6 | 2026-12-28 | 1.6 | Approved by the developer | TECH-TODAY-016, 017, 019, 020 |

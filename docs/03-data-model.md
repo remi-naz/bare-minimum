@@ -13,7 +13,10 @@ data class TimeEntry(
     val note: String,
     val source: EntrySource,    // PUNCH or MANUAL
     val editedAt: Instant?,     // set when a punched entry is changed by hand
+    val breaks: List<EntryBreak> = emptyList(),  // not stored yet, see BACK-27
 )
+
+data class EntryBreak(val start: Instant, val end: Instant?)  // end is null while the break is open
 
 enum class EntrySource { PUNCH, MANUAL }
 
@@ -124,10 +127,10 @@ Read and written by `SettingsDataSource` in `core:datastore`. Missing or invalid
 `TimeEntryDao` (reads skip soft-deleted rows):
 
 - `observeRunning(): Flow<TimeEntryEntity?>`
-- `observeBetween(fromDate, toDate): Flow<List<TimeEntryEntity>>` on `local_date`, both inclusive, ordered by start
+- `observeBetween(fromDate, toDate): Flow<List<TimeEntryEntity>>` on `local_date`, both inclusive, ordered by start, then by `id`
 - `observeById(id)`, `observeEarliestDate(): Flow<String?>` (history pages back by date range until this date)
 - `updateRunningNote(note)`: sets the note of the running entry, if any
-- Transactions that keep at most one running entry: `insertKeepingOneRunning`, `updateKeepingOneRunning`, `stopRunning`, `restoreKeepingOneRunning`
+- Transactions that keep at most one running entry: `insertKeepingOneRunning`, `updateKeepingOneRunning`, `stopRunningIfValid(endEpochMs, note, isValid)` (ends the running entry only when `isValid` accepts it with the new end, in one transaction), `restoreKeepingOneRunning`
 - `markDeleted(id, deletedAt)`, `purgeDeleted()`
 
 `WorkScheduleDao`:
@@ -141,7 +144,7 @@ Read and written by `SettingsDataSource` in `core:datastore`. Missing or invalid
 
 Interfaces in `core:domain` (`repository` package), Room and DataStore implementations in `core:data`. Reads are `Flow`s of domain models, writes are `suspend`.
 
-- `TimeEntryRepository`: `observeRunning`, `observeEntriesBetween(from, toInclusive)`, `observeEntry(id)`, `observeEarliestDate`, `clockIn(start, zone, note)`, `clockOut(end)`, `updateRunningNote(note)` (the Today note field; does not set `editedAt`), `addManual(start, end, zone, note, now)`, `update(entry, now)` (sets `editedAt`), `delete(id, now)` (soft), `restore(id)` (Undo), `purgeDeleted()`. Writes run `validateEntry` and throw `InvalidEntryException` with the blocking problems; overlap warnings are for the editor to show. A write that would leave two running entries throws `EntryAlreadyRunningException`. `local_date` is derived from the start in the entry's zone on every write.
+- `TimeEntryRepository`: `observeRunning`, `observeEntriesBetween(from, toInclusive)`, `observeEntry(id)`, `observeEarliestDate`, `clockIn(start, zone, note)`, `clockOut(end, note)`, `updateRunningNote(note)` (the Today note field; does not set `editedAt`), `startBreak(start)`, `endBreak(end)` (these five return `Result<_, TimeEntryError>`; the break writes fail with `Storage` until breaks have storage), `addManual(start, end, zone, note, now)`, `update(entry, now)` (sets `editedAt`), `delete(id, now)` (soft), `restore(id)` (Undo), `purgeDeleted()`. Writes run `validateEntry` and throw `InvalidEntryException` with the blocking problems; overlap warnings are for the editor to show. A clock in while an entry runs returns `TimeEntryError.AlreadyRunning`; the other writes still throw `EntryAlreadyRunningException`. `local_date` is derived from the start in the entry's zone on every write.
 - `WorkScheduleRepository`: `getScheduleOnDate(date)` (the version in force, or null), `observeSchedules`, `saveSchedule(workingDays, timings, effectiveFrom)`, `ensureDefaultSchedule()`. Both writes return `Result<Unit, ScheduleError>` (DEV-86). `saveSchedule` returns `ScheduleError.InvalidSchedule(problems)` and stores nothing when a working day has no hours or fails `validateWorkDay`; a database failure is `ScheduleError.Storage`.
 - `SettingsRepository`: `observeSettings`, `setWeekStart`, `setClockInReminder(minutes?)`, `setClockOutReminder(minutes?)`.
 - `InitializeAppDataUseCase` (`usecase` package): seeds the default schedule and purges soft-deleted entries on launch.
@@ -152,12 +155,16 @@ All are pure functions with `now: Instant` passed in where it matters. Tests are
 
 - **Entry duration** (`TimeEntry.duration(now)`): `(end ?: now) - start`, never negative.
 - **Day attribution** (`TimeEntry.attributedDate()`, `localDateOf(instant, zoneId)`): an entry belongs to the start date in its own zone, the same value stored in `local_date`. An entry crossing midnight is counted whole on its start day.
-- **Worked per day** (`workedTime(entries, now)`): merge the entry intervals so overlapping time is counted once, then sum. A running entry counts up to `now`.
+- **Worked per day** (`workedTime(entries, now)`): take each entry's span without its breaks, merge the intervals so overlapping time is counted once, then sum. A running entry counts up to `now`, and an open break lasts until `now`.
 - **Expected per weekday** (`WorkDay.expected()`): `(end - start) - break` on a working day, zero on a day off, never negative.
 - **Expected per date** (`scheduleOn(date, schedules)`, `expectedOn(date, schedules)`): the schedule version with the latest `effective_from` on or before the date, then that weekday's expected time. Zero when no version applies. `weeklyExpected(days)` sums a week of `WorkDay`s (the schedule editor's total and the Settings summary). `scheduleEditEffectiveFrom(today, weekStart)` is the date a schedule save takes effect: the start of the current week.
 - **Week and month range** (`weekContaining(date, weekStart)`, `monthContaining(date)`): a `LocalDateRange`; the week starts on the most recent `week_start` day on or before the date and has 7 days. `daysOfWeekFrom(weekStart)` lists the seven weekdays starting with `weekStart` (the order of schedule rows).
 - **Summaries** (`summarizeDay(date, entries, schedules, now)`, `summarizePeriod(range, entries, schedules, now)`): `DaySummary` per date, including days with no entries, and the period totals. **Difference** is `worked - expected`: positive is overtime, negative is time remaining.
-- **Long-running entry** (`TimeEntry.isRunningTooLong(now)`): running for more than 16 hours.
+- **Long-running entry** (`TimeEntry.isRunningTooLong(now)`): running for more than 16 hours. `TimeEntry.exceedsMaxDuration(now)` is true when the entry is longer than `EntryRules.MaxDuration` (24 hours), which blocks a clock out.
+- **Breaks** (`TimeEntry.breakTime(now)`, `TimeEntry.workedDuration(now)`): the total of its breaks, and the entry's duration without them. An open break counts up to `now`.
+- **Whole minutes** (`wholeMinuteDifference(worked, expected)`): `worked - expected` with the seconds left out of both, so equal in whole minutes is "Target met".
+- **Banked and extra time** (`bankedTime(week, today)`, `extraTime(week, today)`): `bankedTime` is the worked minus expected time on the days of the week before today. `extraTime` is `bankedTime` plus today's time over its expected time.
+- **Earlier clock-out** (`earlyClockOut(running, week, today, now)`): when the banked time lets the running entry end early, it returns `At(time, early)` for the time that meets today's expected time, `Now` when the banked time already covers the rest of today, and `null` when there is no banked time or the entry is not today's.
 - **Validation** (`validateEntry(start, end, note, now, others, entryId)`) returns typed `EntryProblem`s: `EndBeforeStart`, `TooLong` (> 24 h, a running entry measured to now), `StartsInFuture` (running entries only), `NoteTooLong` (> 140 characters), and `Overlaps(entryId)` as a warning only (`blocksSave = false`, check with `canSave`). `validateWorkDay(day)` returns `WorkDayProblem`s: `EndNotAfterStart`, `NegativeBreak`, and `BreakTooLong` (a working day's break fills its whole span).
 - Limits and defaults live in `EntryRules` and `ScheduleDefaults`.
 

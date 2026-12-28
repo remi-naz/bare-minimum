@@ -78,7 +78,7 @@ Every new rule covers at least: the normal case, an empty input, an entry crossi
 
 ### A ViewModel
 
-The reference is the `ScheduleViewModel` tests (ARCH-103): the shared set-up is in `ScheduleViewModelTestBase`, with one test class per topic (load, save, back, totals). The ticker test below is taken from `TodayViewModelTest`. The ViewModel's `state` uses `WhileSubscribed`, so the test collects it in `backgroundScope` for the whole test; otherwise the state never leaves its initial value.
+The reference is the `ScheduleViewModel` tests (ARCH-103): the shared set-up is in `ScheduleViewModelTestBase`, with one test class per topic (load, save, back, totals). The ticker test below is taken from `TodayViewModelTimeTest`. The ViewModel's `state` uses `WhileSubscribed`, so the test collects it in `backgroundScope` for the whole test; otherwise the state never leaves its initial value.
 
 ```kotlin
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -139,7 +139,7 @@ Rules this shows:
 
 - Time moves only by setting `FakeTimeProvider.current`; the ticker is advanced with `advanceTimeBy` on the test scheduler (DEV-68).
 - Every ViewModel takes a `SavedStateHandle` (ARCH-69). Build it with `SavedStateHandle()` by default, and test restoring after process death by passing a pre-filled handle, for example `SavedStateHandle(mapOf("NOTE" to "Draft"))` with the ViewModel's key (keys are named as ARCH-69 says), then checking that the state shows the saved value. For a value stored with `savedStateFlow`, pre-fill the handle with the encoded value, for example `SavedStateHandle(mapOf("PERIOD_TYPE" to encodeToSavedState(PeriodType.MONTH)))`, because a plain `"MONTH"` does not decode. Put those tests in the feature's `iosTest`, not `commonTest`: on Android the saved state is a `Bundle`, which `testAndroidHostTest` only has as a stub, so `encodeToSavedState` and `decodeFromSavedState` throw "not mocked" there. They run with `iosSimulatorArm64Test`. A ViewModel test that only starts from the initial value and never saves stays in `commonTest`. Writing through a first ViewModel and building a second on the same handle restores nothing, since the value reaches the handle only when it saves its state.
-- A text field's `TextFieldState` (ARCH-105) is typed into with `viewModel.noteState.setTextAndPlaceCursorAtEnd("Draft")`. Outside a composition nothing tells `snapshotFlow` about the change, so call `Snapshot.sendApplyNotifications()` and then `runCurrent()` before asserting. Test restoring it after process death in `iosTest`, like any saved value. No test does this yet; the first one shows how to pre-fill the handle for `saveable`.
+- A text field's `TextFieldState` (ARCH-105) is typed into with `viewModel.noteState.setTextAndPlaceCursorAtEnd("Draft")`. Outside a composition nothing tells `snapshotFlow` about the change, so call `Snapshot.sendApplyNotifications()` and then `runCurrent()` before asserting. Test restoring it after process death in `iosTest`, like any saved value. `TodayViewModelRestoreTest` does this: it pre-fills the handle with `saveable(key = "NOTE_STATE", saver = TextFieldState.Saver)` and checks `noteState.text`.
 - Events (snackbar, navigate back; ARCH-104) are read by collecting `viewModel.events` in `backgroundScope` into a list. `collectEvents` in `ScheduleViewModelTestBase` shows how.
 - Test a failed write by making the fake fail, then checking that the state keeps the input and the error is reported. Copy `tSched034AStorageErrorKeepsTheDraftReportsItAndSaveCanBeTriedAgain` in `ScheduleViewModelSaveTest`, where the fake returns `nextSaveError`. For a repository that still throws, the entry feature's `FakeTimeEntryRepository` has a `failWrites` flag.
 
@@ -160,7 +160,7 @@ internal class FakeSettingsRepository : SettingsRepository {
 
 When a repository interface gains a method, update every fake that implements it: search for `: <Interface>` in all `commonTest` folders.
 
-A fake must keep the rules the real repository enforces when a ViewModel relies on them. For example `FakeTimeEntryRepository.clockIn` throws `EntryAlreadyRunningException` when an entry is running, like the real one.
+A fake must keep the rules the real repository enforces when a ViewModel relies on them. For example `FakeTimeEntryRepository.clockIn` returns `TimeEntryError.AlreadyRunning` when an entry is running, like the real one.
 
 ### A repository against Room (iOS simulator)
 
@@ -183,7 +183,7 @@ class MyRepositoryTest {
     fun onlyOneEntryRuns() = runTest {
         entries.clockIn(at("2026-12-08", 9), zone)
 
-        assertFailsWith<EntryAlreadyRunningException> { entries.clockIn(at("2026-12-08", 10), zone) }
+        assertIs<Result.Error<*, TimeEntryError>>(entries.clockIn(at("2026-12-08", 10), zone))
     }
 }
 ```
@@ -192,7 +192,7 @@ class MyRepositoryTest {
 
 Cover for each repository method: the happy path, each typed rejection (`InvalidEntryException`, `EntryAlreadyRunningException`, `Result.Error` with each `ScheduleError`), and that flows emit the change.
 
-To test a storage error, wrap the real DAO in one whose write throws `SQLiteException`, as `OfflineWorkScheduleRepositoryTest` does. Closing the database does not work: Room then cancels the call, and a cancellation is rethrown, not returned as an error (DEV-86, DEV-87).
+To test a storage error, wrap the real DAO in one whose write throws `SQLiteException`, as `OfflineWorkScheduleRepositoryTest` does. Closing the database does not work there: Room then cancels the call, and that repository rethrows a cancellation instead of returning an error (DEV-86, DEV-87). `OfflineTimeEntryRepository` is the exception (TECH-TODAY-016): its `storing` turns that cancellation into `Error(Storage)`, so T-TODAY-089 in `RoomRepositoriesTest` closes the database to test the `Storage` error.
 
 ### DataStore settings
 

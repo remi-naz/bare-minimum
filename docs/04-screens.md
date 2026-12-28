@@ -27,30 +27,7 @@ Purpose: clock in or out in one tap, and see today and this week at a glance.
 
 The rules, states, texts and edge cases are in the spec, [today.md](specs/timer/today.md). It is the single source of truth for this screen; this section only describes the code.
 
-Built 2026-12-10 (`feature/timer/impl`, package `today`), before the spec. Where the code does not match the spec yet is [BACK-27](../BACKLOG.md#back-27).
-
-How the code works:
-- The note of the running entry is saved with `updateRunningNote`, which does not mark the entry edited.
-- Tapping an entry or Fix end time sends `TodayEffect.OpenEntry(id)`, which opens the entry editor (§3) for that entry. Add manually sends `TodayEffect.AddEntry`, which opens it to add an entry for today.
-
-State:
-```kotlin
-data class TodayUiState(
-    val isLoading: Boolean = true,
-    val running: RunningEntryUi?,          // id, since: LocalTime, sinceDay: Today | Yesterday | Earlier(date)
-    val todayWorked: Duration,
-    val todayExpected: Duration,
-    val weekWorked: Duration,
-    val weekExpected: Duration,
-    val todayEntries: List<TodayEntryUi>,  // id, start, end?, endsNextDay, duration, note, isEdited
-    val note: String,
-    val showLongRunningPrompt: Boolean,
-    val showScheduleHint: Boolean,
-    val isBusy: Boolean,                   // a clock in/out is being saved
-)
-sealed interface TodayEvent { ClockIn, ClockOut, NoteChanged(text), OpenEntry(id), AddEntry, FixLongRunning, DismissLongRunning }
-sealed interface TodayEffect { OpenEntry(id), AddEntry }
-```
+Code: `feature/timer/impl`, package `today`. How it is built (state, intents, events, repository calls, tables, saved values) is in the tech spec, [today.kmp.tech.md](specs/timer/today.kmp.tech.md), and the tests are planned in [today.testplan.md](specs/timer/today.testplan.md). Open parts are in [BACK-27](../BACKLOG.md#back-27).
 
 ## 2. History
 
@@ -210,21 +187,21 @@ Milestone 2 adds:
 ## Shared components (`core:designsystem`)
 
 - `DurationText`: formats `Duration` as `5h 48m`, tabular figures.
-- `ProgressMeter`: worked vs expected bar with overtime segment.
+- `ProgressMeter`: worked vs expected bar with overtime segment. With `isWavy` (Today, while the clock runs) the fill below the expected time is a moving wave that settles flat and rises again instead of switching at once.
 - `DayBar`: scheduled outline plus worked fill, used in History. Built: ink fill below expected, primary once met, overtime in the error colour, drawn against a shared scale; a short stub for a day with nothing.
-- `EntryRow`: start, end or Running, duration, note, edited marker.
+- `EntryRow`: a Material 3 segmented list item with start, end or Running, duration, note, edited marker, the entry's breaks ("1 break, 8m", with a spoken form) and an optional chevron (Today shows it). Today stacks the rows as separate cards; Timesheet keeps them flat.
 - `KeyedViewModelStoreProvider`: gives the content its own `ViewModelStoreOwner` scoped to a key, so a reusable component (a list item, sheet or dialog) can hold its own ViewModel. Changing the key clears the old store.
 - `SnackbarController` (from `rememberSnackbarController`): shows a message without suspending the caller. The newest message replaces the one showing. A message with an action shows for Long, others for Short.
 - `AppScaffold`: the scaffold for screens (UI-29; screens not on it yet are in BACK-30). It hosts the messages of the screen's `SnackbarController` in an `AppSnackbarHost`, and while `fullScreenLoading` is true it shows a loading indicator in place of the content, with the bottom bar and FAB hidden.
 - `AppSnackbarHost`: shows the controller's messages, styled by `SnackbarType`: `Error` (failures) in the error container colours, `Default` in the standard ones.
 - `VerticalNumberSpinnerContent`: shows a value that slides up when it rises and down when it falls, using the theme's motion. The content must show the value it is given, not the outer one.
 - `AnimatedCounter`: shows an `Int` or `Long` with each digit spinning on its own, in tabular figures, and reads it out as the whole number. `minDigits` pads with zeros. A new leading digit appears without an animation.
-- `AnimatedClockDuration`: the text of `ClockDurationText` (`05h:48m:12s`) with each digit spinning. It reads out like `ClockDurationText` and is not a live region.
+- `AnimatedClockDuration`: the text of `ClockDurationText` (`05h:48m:12s`) with each digit spinning. It reads out like `ClockDurationText` and is not a live region. With `scalesToFit`, a clock wider than the space it is given is drawn smaller so it stays on one line (Today, at large font sizes).
 - `CollectFlowEffect`: collects a flow while the screen is started and handles its values one at a time, in order.
 - `EmptyState`: icon, message, optional action. Not built yet: Today and History show their empty messages in a list card.
 
 ## Accessibility
 
 - Touch targets at least 48 dp. All durations have content descriptions in words ("5 hours 48 minutes").
-- The live timer does not announce every second; it announces on clock in and clock out only.
+- The live timer does not announce every second; it announces on clock in, clock out, break and resume only: Today's status text is a polite live region that changes with each of them.
 - Colour is never the only signal: overtime also shows the word "over".
