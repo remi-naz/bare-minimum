@@ -109,7 +109,7 @@ fun speakClockDuration(duration: Duration): String {
 
 /** A duration as `05h:48m:12s` in tabular figures, read out in words ("5 hours 48 minutes 12 seconds"). */
 @Composable
-fun ClockDurationText(
+internal fun ClockDurationText(
     duration: Duration,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,

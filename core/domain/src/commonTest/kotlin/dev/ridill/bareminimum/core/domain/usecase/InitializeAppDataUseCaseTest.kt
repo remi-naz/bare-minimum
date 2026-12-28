@@ -2,6 +2,7 @@ package dev.ridill.bareminimum.core.domain.usecase
 
 import dev.ridill.bareminimum.core.common.result.Result
 import dev.ridill.bareminimum.core.domain.repository.ScheduleError
+import dev.ridill.bareminimum.core.domain.repository.TimeEntryError
 import dev.ridill.bareminimum.core.domain.repository.TimeEntryRepository
 import dev.ridill.bareminimum.core.domain.repository.WorkScheduleRepository
 import dev.ridill.bareminimum.core.model.DayTiming
@@ -76,9 +77,12 @@ private class RecordingEntryRepository : TimeEntryRepository {
     override fun observeEntriesBetween(from: LocalDate, toInclusive: LocalDate): Flow<List<TimeEntry>> = unused()
     override fun observeEntry(id: Long): Flow<TimeEntry?> = unused()
     override fun observeEarliestDate(): Flow<LocalDate?> = unused()
-    override suspend fun clockIn(start: Instant, zone: TimeZone, note: String): Long = unused()
-    override suspend fun clockOut(end: Instant): TimeEntry? = unused()
-    override suspend fun updateRunningNote(note: String) = unused()
+    override suspend fun clockIn(start: Instant, zone: TimeZone, note: String): Result<Long, TimeEntryError> =
+        unused()
+    override suspend fun clockOut(end: Instant, note: String?): Result<TimeEntry, TimeEntryError> = unused()
+    override suspend fun updateRunningNote(note: String): Result<Unit, TimeEntryError> = unused()
+    override suspend fun startBreak(start: Instant): Result<Unit, TimeEntryError> = unused()
+    override suspend fun endBreak(end: Instant): Result<Unit, TimeEntryError> = unused()
     override suspend fun addManual(start: Instant, end: Instant, zone: TimeZone, note: String, now: Instant): Long =
         unused()
 

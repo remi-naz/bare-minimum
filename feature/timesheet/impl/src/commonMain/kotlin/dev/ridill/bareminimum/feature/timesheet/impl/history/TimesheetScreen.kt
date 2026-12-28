@@ -29,6 +29,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -626,7 +627,9 @@ private fun SwipeToDeleteEntry(
             end = entry.end?.format(TimeFormat),
             duration = entry.duration,
             onClick = onOpen,
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLowest),
+            colors = ListItemDefaults.segmentedColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            ),
             note = entry.note,
             endsNextDay = entry.endsNextDay,
             isEdited = entry.isEdited,
