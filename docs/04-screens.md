@@ -163,8 +163,8 @@ data class ScheduleState(
     val isCopyAllowed: Boolean,
     val copyTargetDays: List<DayOfWeek>,
     val isCopyDialogVisible: Boolean,                    // only while the sheet is open
-    val hasChanges: Boolean,                             // shows Save; Back asks before discarding
-    val isSaveEnabled: Boolean,                          // has changes and no day problems
+    val hasChanges: Boolean,
+    val isSaveEnabled: Boolean,
     val isDiscardDialogVisible: Boolean,
 )
 sealed interface ScheduleIntent { OnBackClick, OnDiscardConfirm, OnDiscardDismiss, OnSaveClick, OnWorkingDayToggle(day, checked), OnDayTimingClick(day), OnDayTimingEditDismiss, OnTimeChange(field, time), OnBreakChange(minutes), OnCopyToClick, OnCopyDialogDismiss, OnCopyConfirm(targetDays) }
