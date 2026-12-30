@@ -31,7 +31,7 @@ import kotlin.time.Duration
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ProgressMeter(
+public fun ProgressMeter(
     worked: Duration,
     expected: Duration,
     modifier: Modifier = Modifier,

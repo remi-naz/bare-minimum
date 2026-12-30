@@ -52,5 +52,13 @@ gradlePlugin {
             id = libs.plugins.bareminimum.feature.impl.get().pluginId
             implementationClass = "FeatureImplConventionPlugin"
         }
+        register("standards") {
+            id = libs.plugins.bareminimum.standards.get().pluginId
+            implementationClass = "StandardsConventionPlugin"
+        }
+        register("konsist") {
+            id = libs.plugins.bareminimum.konsist.get().pluginId
+            implementationClass = "KonsistConventionPlugin"
+        }
     }
 }

@@ -12,7 +12,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /** `(end - start) - break` on a working day, zero on a day off. Never negative. */
-fun WorkDay.expected(): Duration {
+public fun WorkDay.expected(): Duration {
     if (!isWorking) return Duration.ZERO
     val span = (end.toSecondOfDay() - start.toSecondOfDay()).seconds
     return (span - breakMinutes.minutes).coerceAtLeast(Duration.ZERO)
@@ -22,14 +22,14 @@ fun WorkDay.expected(): Duration {
  * `(end - start) - break`. Never negative: while a day is being edited its end can be before its
  * start, or its break longer than the shift, and that must not take hours off the rest of the week.
  */
-val DayTiming.expectedDuration: Duration
+public val DayTiming.expectedDuration: Duration
     get() = (end - start - breakDuration.orZeroSeconds()).coerceAtLeast(Duration.ZERO)
 
 /**
  * The schedule version in force on [date]: the one with the latest `effectiveFrom` on or before
  * it. Null if every version starts later (or there are none).
  */
-fun scheduleOn(date: LocalDate, schedules: List<WorkSchedule>): WorkSchedule? =
+public fun scheduleOn(date: LocalDate, schedules: List<WorkSchedule>): WorkSchedule? =
     schedules
         .filter { it.effectiveFrom <= date }
         .maxByOrNull { it.effectiveFrom }
@@ -43,9 +43,9 @@ internal fun expectedOn(date: LocalDate, schedules: List<WorkSchedule>): Duratio
  * [today]. Earlier days of the current week use the new hours too, so the week total matches
  * the schedule; earlier weeks keep the version that was in force then.
  */
-fun scheduleEditEffectiveFrom(today: LocalDate, weekStart: DayOfWeek): LocalDate =
+public fun scheduleEditEffectiveFrom(today: LocalDate, weekStart: DayOfWeek): LocalDate =
     weekContaining(today, weekStart).start
 
 /** Expected time for a whole week of [days]: the sum of each day's [expected]. */
-fun weeklyExpected(days: Map<DayOfWeek, WorkDay>): Duration =
+public fun weeklyExpected(days: Map<DayOfWeek, WorkDay>): Duration =
     days.values.fold(Duration.ZERO) { total, day -> total + day.expected() }

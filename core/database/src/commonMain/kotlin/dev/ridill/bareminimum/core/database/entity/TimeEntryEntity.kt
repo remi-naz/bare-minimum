@@ -16,7 +16,7 @@ import androidx.room.PrimaryKey
         Index("local_date"),
     ],
 )
-data class TimeEntryEntity(
+public data class TimeEntryEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     @ColumnInfo(name = "start_epoch_ms")

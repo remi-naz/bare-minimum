@@ -11,26 +11,26 @@ import kotlinx.coroutines.flow.combine
  */
 
 /** The latest values of 4 flows, emitted by [combineTuple]. */
-data class Tuple4<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
+public data class Tuple4<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
 /** The latest values of 5 flows, emitted by [combineTuple]. */
-data class Tuple5<A, B, C, D, E>(val a: A, val b: B, val c: C, val d: D, val e: E)
+public data class Tuple5<A, B, C, D, E>(val a: A, val b: B, val c: C, val d: D, val e: E)
 
 /** The latest values of 6 flows, emitted by [combineTuple]. */
-data class Tuple6<A, B, C, D, E, F>(val a: A, val b: B, val c: C, val d: D, val e: E, val f: F)
+public data class Tuple6<A, B, C, D, E, F>(val a: A, val b: B, val c: C, val d: D, val e: E, val f: F)
 
 /** The latest values of 7 flows, emitted by [combineTuple]. */
-data class Tuple7<A, B, C, D, E, F, G>(val a: A, val b: B, val c: C, val d: D, val e: E, val f: F, val g: G)
+public data class Tuple7<A, B, C, D, E, F, G>(val a: A, val b: B, val c: C, val d: D, val e: E, val f: F, val g: G)
 
 /** The latest values of 8 flows, emitted by [combineTuple]. */
-data class Tuple8<A, B, C, D, E, F, G, H>(val a: A, val b: B, val c: C, val d: D, val e: E, val f: F, val g: G, val h: H)
+public data class Tuple8<A, B, C, D, E, F, G, H>(val a: A, val b: B, val c: C, val d: D, val e: E, val f: F, val g: G, val h: H)
 
 /** The latest values of 9 flows, emitted by [combineTuple]. */
-data class Tuple9<A, B, C, D, E, F, G, H, I>(val a: A, val b: B, val c: C, val d: D, val e: E, val f: F, val g: G, val h: H, val i: I)
+public data class Tuple9<A, B, C, D, E, F, G, H, I>(val a: A, val b: B, val c: C, val d: D, val e: E, val f: F, val g: G, val h: H, val i: I)
 
 /** Combines 6 flows into a [Tuple6] that emits whenever any of them emits, as `combine` does. */
 @Suppress("UNCHECKED_CAST")
-fun <A, B, C, D, E, F> combineTuple(
+public fun <A, B, C, D, E, F> combineTuple(
     flowA: Flow<A>,
     flowB: Flow<B>,
     flowC: Flow<C>,
@@ -43,7 +43,7 @@ fun <A, B, C, D, E, F> combineTuple(
 
 /** Combines 7 flows into a [Tuple7] that emits whenever any of them emits, as `combine` does. */
 @Suppress("UNCHECKED_CAST")
-fun <A, B, C, D, E, F, G> combineTuple(
+public fun <A, B, C, D, E, F, G> combineTuple(
     flowA: Flow<A>,
     flowB: Flow<B>,
     flowC: Flow<C>,
@@ -57,7 +57,7 @@ fun <A, B, C, D, E, F, G> combineTuple(
 
 /** Combines 8 flows into a [Tuple8] that emits whenever any of them emits, as `combine` does. */
 @Suppress("UNCHECKED_CAST")
-fun <A, B, C, D, E, F, G, H> combineTuple(
+public fun <A, B, C, D, E, F, G, H> combineTuple(
     flowA: Flow<A>,
     flowB: Flow<B>,
     flowC: Flow<C>,
@@ -72,7 +72,7 @@ fun <A, B, C, D, E, F, G, H> combineTuple(
 
 /** Combines 9 flows into a [Tuple9] that emits whenever any of them emits, as `combine` does. */
 @Suppress("UNCHECKED_CAST")
-fun <A, B, C, D, E, F, G, H, I> combineTuple(
+public fun <A, B, C, D, E, F, G, H, I> combineTuple(
     flowA: Flow<A>,
     flowB: Flow<B>,
     flowC: Flow<C>,
@@ -87,20 +87,20 @@ fun <A, B, C, D, E, F, G, H, I> combineTuple(
 }
 
 /** Combines 2 flows into a [Pair] that emits whenever either of them emits, as `combine` does. */
-fun <A, B> combineTuple(
+public fun <A, B> combineTuple(
     flowA: Flow<A>,
     flowB: Flow<B>,
 ): Flow<Pair<A, B>> = combine(flowA, flowB, ::Pair)
 
 /** Combines 3 flows into a [Triple] that emits whenever any of them emits, as `combine` does. */
-fun <A, B, C> combineTuple(
+public fun <A, B, C> combineTuple(
     flowA: Flow<A>,
     flowB: Flow<B>,
     flowC: Flow<C>,
 ): Flow<Triple<A, B, C>> = combine(flowA, flowB, flowC, ::Triple)
 
 /** Combines 4 flows into a [Tuple4] that emits whenever any of them emits, as `combine` does. */
-fun <A, B, C, D> combineTuple(
+public fun <A, B, C, D> combineTuple(
     flowA: Flow<A>,
     flowB: Flow<B>,
     flowC: Flow<C>,
@@ -108,7 +108,7 @@ fun <A, B, C, D> combineTuple(
 ): Flow<Tuple4<A, B, C, D>> = combine(flowA, flowB, flowC, flowD, ::Tuple4)
 
 /** Combines 5 flows into a [Tuple5] that emits whenever any of them emits, as `combine` does. */
-fun <A, B, C, D, E> combineTuple(
+public fun <A, B, C, D, E> combineTuple(
     flowA: Flow<A>,
     flowB: Flow<B>,
     flowC: Flow<C>,

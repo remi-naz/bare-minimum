@@ -5,7 +5,7 @@ import dev.ridill.bareminimum.core.designsystem.theme.BareMinimumTheme
 import dev.ridill.bareminimum.ui.BareMinimumApp
 
 @Composable
-fun App() {
+public fun App() {
     BareMinimumTheme {
         BareMinimumApp()
     }

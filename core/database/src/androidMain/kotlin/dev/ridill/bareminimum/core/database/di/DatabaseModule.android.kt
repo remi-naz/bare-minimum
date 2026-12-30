@@ -6,6 +6,6 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
 // The Context parameter comes from androidContext() in the app's initKoin.
-actual val databasePlatformModule: Module = module {
+public actual val databasePlatformModule: Module = module {
     singleOf(::databaseBuilder)
 }

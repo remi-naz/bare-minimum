@@ -1,5 +1,6 @@
 import dev.ridill.bareminimum.buildlogic.libs
 import dev.ridill.bareminimum.buildlogic.library
+import dev.ridill.bareminimum.buildlogic.standards.registerFeatureDependenciesCheck
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
@@ -22,5 +23,7 @@ class FeatureApiConventionPlugin : Plugin<Project> {
                 }
             }
         }
+
+        registerFeatureDependenciesCheck()
     }
 }

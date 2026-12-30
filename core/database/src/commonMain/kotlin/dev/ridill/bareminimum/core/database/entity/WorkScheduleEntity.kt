@@ -13,7 +13,7 @@ import androidx.room.Relation
     tableName = "work_schedule",
     indices = [Index("effective_from", unique = true)],
 )
-data class WorkScheduleEntity(
+public data class WorkScheduleEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     @ColumnInfo(name = "effective_from")
@@ -33,7 +33,7 @@ data class WorkScheduleEntity(
         ),
     ],
 )
-data class WorkDayEntity(
+public data class WorkDayEntity(
     @ColumnInfo(name = "schedule_id")
     val scheduleId: Long,
     /** ISO day number: 1 = Monday ... 7 = Sunday. */
@@ -50,7 +50,7 @@ data class WorkDayEntity(
 )
 
 /** A schedule version with its 7 weekdays. */
-data class ScheduleWithDays(
+public data class ScheduleWithDays(
     @Embedded
     val schedule: WorkScheduleEntity,
     @Relation(parentColumn = "id", entityColumn = "schedule_id")

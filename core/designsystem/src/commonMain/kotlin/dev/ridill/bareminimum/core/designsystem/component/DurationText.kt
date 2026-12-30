@@ -23,7 +23,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 
 /** Tabular figures, so ticking numbers do not shift sideways. */
-val TabularFigures: TextStyle = TextStyle(fontFeatureSettings = "tnum")
+public val TabularFigures: TextStyle = TextStyle(fontFeatureSettings = "tnum")
 
 /** Whole hours and minutes, rounded down. Negative durations count as zero. */
 private fun Duration.hoursAndMinutes(): Pair<Long, Long> {
@@ -33,7 +33,7 @@ private fun Duration.hoursAndMinutes(): Pair<Long, Long> {
 
 /** `5h 48m`, `8h` or `35m`. */
 @Composable
-fun formatDuration(duration: Duration): String {
+public fun formatDuration(duration: Duration): String {
     val (hours, minutes) = duration.hoursAndMinutes()
     return when {
         hours > 0 && minutes > 0 -> stringResource(Res.string.duration_hours_minutes, hours, minutes)
@@ -44,7 +44,7 @@ fun formatDuration(duration: Duration): String {
 
 /** The spoken form for screen readers: "5 hours 48 minutes", "8 hours", "35 minutes". */
 @Composable
-fun speakDuration(duration: Duration): String {
+public fun speakDuration(duration: Duration): String {
     val [hours, minutes] = duration.hoursAndMinutes()
     val spokenHours = pluralStringResource(Res.plurals.duration_hours_spoken, hours.toInt(), hours)
     val spokenMinutes = pluralStringResource(Res.plurals.duration_minutes_spoken, minutes.toInt(), minutes)
@@ -58,7 +58,7 @@ fun speakDuration(duration: Duration): String {
 
 /** A duration as `5h 48m` in tabular figures, read out in words ("5 hours 48 minutes"). */
 @Composable
-fun DurationText(
+public fun DurationText(
     duration: Duration,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
@@ -90,14 +90,14 @@ private fun Long.twoDigits(): String = toString().padStart(2, '0')
 
 /** `05h:48m:12s`, `00h:35m:00s` or `105h:00m:00s`. */
 @Composable
-fun formatClockDuration(duration: Duration): String {
+public fun formatClockDuration(duration: Duration): String {
     val (hours, minutes, seconds) = duration.toClockParts().padded()
     return stringResource(Res.string.duration_clock, hours, minutes, seconds)
 }
 
 /** The spoken form of [formatClockDuration]: "5 hours 48 minutes 12 seconds", always all three parts. */
 @Composable
-fun speakClockDuration(duration: Duration): String {
+public fun speakClockDuration(duration: Duration): String {
     val (hours, minutes, seconds) = duration.toClockParts()
     return stringResource(
         Res.string.duration_spoken_hours_minutes_seconds,

@@ -12,7 +12,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * Adds the Settings feature's destinations to the app's entry provider. [onOpenSchedule] pushes
  * [ScheduleRoute]; [onBack] pops it.
  */
-fun EntryProviderScope<NavKey>.settingsEntries(
+public fun EntryProviderScope<NavKey>.settingsEntries(
     onOpenSchedule: () -> Unit,
     onBack: () -> Unit,
 ) {

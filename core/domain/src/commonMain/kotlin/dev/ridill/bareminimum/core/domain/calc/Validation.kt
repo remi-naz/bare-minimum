@@ -7,24 +7,24 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /** A problem with an entry the user is saving. Only [Overlaps] still allows saving. */
-sealed interface EntryProblem {
+public sealed interface EntryProblem {
     /** False for warnings that still allow saving. */
-    val blocksSave: Boolean get() = true
+    public val blocksSave: Boolean get() = true
 
     /** The end is at or before the start. */
-    data object EndBeforeStart : EntryProblem
+    public data object EndBeforeStart : EntryProblem
 
     /** Longer than [EntryRules.MaxDuration]. */
-    data object TooLong : EntryProblem
+    public data object TooLong : EntryProblem
 
     /** A running entry (no end) that starts after now. */
-    data object StartsInFuture : EntryProblem
+    public data object StartsInFuture : EntryProblem
 
     /** Note longer than [EntryRules.MAX_NOTE_LENGTH] characters. */
-    data object NoteTooLong : EntryProblem
+    public data object NoteTooLong : EntryProblem
 
     /** Overlaps the entry [entryId]. A warning: totals count overlapping time once. */
-    data class Overlaps(val entryId: Long) : EntryProblem {
+    public data class Overlaps(val entryId: Long) : EntryProblem {
         override val blocksSave: Boolean get() = false
     }
 }
@@ -34,7 +34,7 @@ sealed interface EntryProblem {
  * entries to check for overlaps; the entry itself ([entryId]) is skipped. Running entries in
  * [others] extend to [now].
  */
-fun validateEntry(
+public fun validateEntry(
     start: Instant,
     end: Instant?,
     note: String,
@@ -58,22 +58,22 @@ fun validateEntry(
 }
 
 /** True when nothing in [problems] blocks saving. */
-fun canSave(problems: List<EntryProblem>): Boolean = problems.none { it.blocksSave }
+public fun canSave(problems: List<EntryProblem>): Boolean = problems.none { it.blocksSave }
 
 /** A problem with one weekday of a schedule being saved. */
-sealed interface WorkDayProblem {
+public sealed interface WorkDayProblem {
     /** End is at or before start. */
-    data object EndNotAfterStart : WorkDayProblem
+    public data object EndNotAfterStart : WorkDayProblem
 
     /** Break is below zero. */
-    data object NegativeBreak : WorkDayProblem
+    public data object NegativeBreak : WorkDayProblem
 
     /** On a working day, the break fills the whole span, leaving nothing to work. */
-    data object BreakTooLong : WorkDayProblem
+    public data object BreakTooLong : WorkDayProblem
 }
 
 /** Checks one weekday. Times of a day off are kept, so they must still be in order. */
-fun validateWorkDay(
+public fun validateWorkDay(
     day: DayTiming,
     isWorking: Boolean,
 ): List<WorkDayProblem> = buildList {

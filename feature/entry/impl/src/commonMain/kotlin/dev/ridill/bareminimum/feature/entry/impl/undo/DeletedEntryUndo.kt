@@ -16,7 +16,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * whatever screen the editor returned to. The app shell calls this once, next to its snackbar host.
  */
 @Composable
-fun DeletedEntryUndo(snackbarController: SnackbarController) {
+public fun DeletedEntryUndo(snackbarController: SnackbarController) {
     DeletedEntryUndo(snackbarController = snackbarController, viewModel = koinViewModel())
 }
 

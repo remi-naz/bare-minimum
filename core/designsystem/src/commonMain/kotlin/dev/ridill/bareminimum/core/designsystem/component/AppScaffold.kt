@@ -27,7 +27,7 @@ import dev.ridill.bareminimum.core.designsystem.theme.BareMinimumTheme
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun AppScaffold(
+public fun AppScaffold(
     modifier: Modifier = Modifier,
     fullScreenLoading: Boolean = false,
     snackbarController: SnackbarController = rememberSnackbarController(),

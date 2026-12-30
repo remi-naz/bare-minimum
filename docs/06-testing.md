@@ -9,6 +9,7 @@ How tests are written in BareMinimum, with templates to copy. The rules are DEV-
 | `kotlin-test` (`@Test`, `@BeforeTest`, `@AfterTest`, `assertEquals`, `assertFailsWith`) | `kotlin-test` | each module's `commonTest` |
 | `kotlinx-coroutines-test` (`runTest`, `TestScope`, `UnconfinedTestDispatcher`, `advanceTimeBy`) | `kotlinx-coroutines-test` | each module's `commonTest` |
 | `koin-test` (`verify`) | `koin-test` | the `bareminimum.koin` convention plugin |
+| Konsist (reads the source of every module) | `konsist` | the `bareminimum.konsist` convention plugin, `:tools:konsist` only |
 
 There is no mocking library, no Turbine, no Robolectric, no UI or screenshot test library and no `room-testing`. Do not add one without the developer's approval (AGENT-12, DEV-56, DEV-61).
 
@@ -26,12 +27,14 @@ There is no mocking library, no Turbine, no Robolectric, no UI or screenshot tes
 | Fakes for a feature | `Fakes.kt` in that feature's `commonTest` | `feature/timer/impl/.../today/Fakes.kt` |
 | Navigation | `shared/src/commonTest` | `NavigatorTest` |
 | Koin graph | `shared/src/androidHostTest` | `KoinModulesVerifyTest` |
+| Architecture rules | `tools/konsist/src/test` | `KoinRulesTest`, `DataLayerRulesTest`, `DomainRulesTest`, `ViewModelRulesTest` |
 
 Test classes are named `<ClassUnderTest>Test`. Test functions are `camelCase` sentences that state the behaviour (DEV-20).
 
 ## Running tests
 
 ```bash
+./gradlew verifyStandards                          # the standards checks below
 ./gradlew testAndroidHostTest                      # every module's commonTest and androidHostTest on the JVM
 ./gradlew :core:domain:testAndroidHostTest         # one module
 ./gradlew :core:domain:testAndroidHostTest --tests 'dev.ridill.bareminimum.core.domain.calc.WorkedTimeTest'
@@ -40,6 +43,34 @@ Test classes are named `<ClassUnderTest>Test`. Test functions are `camelCase` se
 ```
 
 `testAndroidHostTest` does not run `iosTest`, so the Room repository tests run only with `iosSimulatorArm64Test`. On a Mac without full Xcode it fails with `MissingXcodeException`; report that as "not run" (DEV-73). Reports are in `<module>/build/reports/tests/`.
+
+## Standards checks
+
+`./gradlew verifyStandards` fails when the code breaks a rule in this table, and names the rule and the files. The root `check` task depends on it, so `./gradlew check` fails too. Only shipped code is checked, not tests.
+
+| Task | What fails | Rule |
+|---|---|---|
+| `:tools:konsist:test` | A Koin definition with a lambda (`single { }`, `factory { }`, `viewModel { }`, `scoped { }`) | ARCH-30 |
+| | `Flow.map` in `core:data` or `core:datastore` with no comment on the line above | ARCH-29 |
+| | A Compose, AndroidX or Android import in `core:domain`; Koin, `TimeProvider` or the device clock in `calc` | ARCH-50, ARCH-53 |
+| | A top-level function in `core:domain` outside `calc` | ARCH-50 |
+| | A type named `XxxRules` or `XxxProblem`, or a function named `validateXxx`, outside `calc` | ARCH-17, ARCH-59 |
+| | A screen's ViewModel without exactly one `StateFlow` of its state, or with another exposed hot flow | ARCH-60, ARCH-61 |
+| | Two ViewModels in one screen package | ARCH-60 |
+| `checkDependencyVersions` | A dependency or plugin version in a build script or in `build-logic` | ARCH-02 |
+| `checkFeatureDependencies` (each feature module) | A feature module that depends on another feature's impl module | ARCH-12 |
+| `checkCalcTests` | A file `Xxx.kt` in `calc` with no `XxxTest.kt` in `commonTest` | DEV-63 |
+
+Explicit API mode is separate: the compiler reports a public declaration that does not say `public` (DEV-16).
+
+Know the limits before you trust a green result:
+
+- A business rule outside `calc` is found only by its name. `checkBreak` in the Schedule screen's `BreakRules.kt` is not found.
+- `checkCalcTests` looks at file names, not at which functions are tested.
+- In a file that uses `Flow.map`, one explained `map` is enough. Konsist has no types, so it cannot tell a second `Flow.map` from a `List.map`.
+- Nothing finds a public declaration that is used only inside its module.
+
+To add a rule, add a test to the matching class in `tools/konsist` and cite the rule ID in its message. Break the rule on purpose once to see the test fail.
 
 ## Templates
 

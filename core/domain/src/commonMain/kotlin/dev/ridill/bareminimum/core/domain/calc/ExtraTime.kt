@@ -8,29 +8,29 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /** When the running entry can end early because of time banked earlier this week. */
-sealed interface EarlyClockOut {
+public sealed interface EarlyClockOut {
     /** Clocking out at [time] meets today's expected time, [early] before it would otherwise. */
-    data class At(val time: Instant, val early: Duration) : EarlyClockOut
+    public data class At(val time: Instant, val early: Duration) : EarlyClockOut
 
     /** The banked time already covers the rest of today. */
-    data object Now : EarlyClockOut
+    public data object Now : EarlyClockOut
 }
 
 /** Worked minus expected time on the days of [week] before [today]. */
-fun bankedTime(week: PeriodSummary, today: LocalDate): Duration =
+public fun bankedTime(week: PeriodSummary, today: LocalDate): Duration =
     week.days
         .filter { it.date < today }
         .fold(Duration.ZERO) { total, day -> total + day.difference }
 
 /** [bankedTime] plus today's time over its expected time. */
-fun extraTime(week: PeriodSummary, today: LocalDate): Duration {
+public fun extraTime(week: PeriodSummary, today: LocalDate): Duration {
     val todaySummary = week.days.firstOrNull { it.date == today }
     val overToday = todaySummary?.difference?.coerceAtLeast(Duration.ZERO) ?: Duration.ZERO
     return bankedTime(week, today) + overToday
 }
 
 /** When [running] can end so today's expected time is met with the banked time, or null when it can't. */
-fun earlyClockOut(running: TimeEntry, week: PeriodSummary, today: LocalDate, now: Instant): EarlyClockOut? {
+public fun earlyClockOut(running: TimeEntry, week: PeriodSummary, today: LocalDate, now: Instant): EarlyClockOut? {
     // An entry from an earlier day adds nothing to today, so there is nothing to clock out early for.
     if (running.attributedDate() != today) return null
     val banked = bankedTime(week, today)

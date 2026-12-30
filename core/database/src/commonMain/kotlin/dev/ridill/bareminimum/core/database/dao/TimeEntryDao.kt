@@ -10,13 +10,13 @@ import kotlinx.coroutines.flow.Flow
 
 /** `time_entry`. Queries skip soft-deleted rows unless they say otherwise. */
 @Dao
-abstract class TimeEntryDao {
+public abstract class TimeEntryDao {
 
     @Query("SELECT * FROM time_entry WHERE end_epoch_ms IS NULL AND deleted_at_epoch_ms IS NULL LIMIT 1")
-    abstract fun observeRunning(): Flow<TimeEntryEntity?>
+    public abstract fun observeRunning(): Flow<TimeEntryEntity?>
 
     @Query("SELECT * FROM time_entry WHERE end_epoch_ms IS NULL AND deleted_at_epoch_ms IS NULL LIMIT 1")
-    abstract suspend fun getRunning(): TimeEntryEntity?
+    public abstract suspend fun getRunning(): TimeEntryEntity?
 
     /** [fromDate] and [toDate] are ISO dates, both inclusive. */
     @Query(
@@ -26,40 +26,40 @@ abstract class TimeEntryDao {
         ORDER BY start_epoch_ms, id
         """,
     )
-    abstract fun observeBetween(fromDate: String, toDate: String): Flow<List<TimeEntryEntity>>
+    public abstract fun observeBetween(fromDate: String, toDate: String): Flow<List<TimeEntryEntity>>
 
     @Query("SELECT * FROM time_entry WHERE id = :id AND deleted_at_epoch_ms IS NULL")
-    abstract fun observeById(id: Long): Flow<TimeEntryEntity?>
+    public abstract fun observeById(id: Long): Flow<TimeEntryEntity?>
 
     /** Includes soft-deleted rows. */
     @Query("SELECT * FROM time_entry WHERE id = :id")
-    abstract suspend fun getById(id: Long): TimeEntryEntity?
+    public abstract suspend fun getById(id: Long): TimeEntryEntity?
 
     @Query("SELECT MIN(local_date) FROM time_entry WHERE deleted_at_epoch_ms IS NULL")
-    abstract fun observeEarliestDate(): Flow<String?>
+    public abstract fun observeEarliestDate(): Flow<String?>
 
     @Insert
-    abstract suspend fun insert(entry: TimeEntryEntity): Long
+    public abstract suspend fun insert(entry: TimeEntryEntity): Long
 
     @Update
-    abstract suspend fun update(entry: TimeEntryEntity)
+    public abstract suspend fun update(entry: TimeEntryEntity)
 
     /** Sets the note of the running entry, if there is one. */
     @Query("UPDATE time_entry SET note = :note WHERE end_epoch_ms IS NULL AND deleted_at_epoch_ms IS NULL")
-    abstract suspend fun updateRunningNote(note: String)
+    public abstract suspend fun updateRunningNote(note: String)
 
     @Query("UPDATE time_entry SET deleted_at_epoch_ms = :deletedAtEpochMs WHERE id = :id")
-    abstract suspend fun markDeleted(id: Long, deletedAtEpochMs: Long?)
+    public abstract suspend fun markDeleted(id: Long, deletedAtEpochMs: Long?)
 
     @Query("DELETE FROM time_entry WHERE deleted_at_epoch_ms IS NOT NULL")
-    abstract suspend fun purgeDeleted()
+    public abstract suspend fun purgeDeleted()
 
     /**
      * Inserts [entry] unless it is running and another entry is already running. Returns the new
      * id, or null when it was not inserted.
      */
     @Transaction
-    open suspend fun insertKeepingOneRunning(entry: TimeEntryEntity): Long? {
+    public open suspend fun insertKeepingOneRunning(entry: TimeEntryEntity): Long? {
         if (entry.endEpochMs == null && getRunning() != null) return null
         return insert(entry)
     }
@@ -69,7 +69,7 @@ abstract class TimeEntryDao {
      * updated.
      */
     @Transaction
-    open suspend fun updateKeepingOneRunning(entry: TimeEntryEntity): Boolean {
+    public open suspend fun updateKeepingOneRunning(entry: TimeEntryEntity): Boolean {
         if (entry.endEpochMs == null && entry.deletedAtEpochMs == null) {
             val running = getRunning()
             if (running != null && running.id != entry.id) return false
@@ -85,7 +85,7 @@ abstract class TimeEntryDao {
      * was running or [isValid] refused it.
      */
     @Transaction
-    open suspend fun stopRunningIfValid(
+    public open suspend fun stopRunningIfValid(
         endEpochMs: Long,
         note: String?,
         isValid: (TimeEntryEntity) -> Boolean,
@@ -102,7 +102,7 @@ abstract class TimeEntryDao {
 
     /** Clears the soft delete of [id] unless that would leave two running entries. */
     @Transaction
-    open suspend fun restoreKeepingOneRunning(id: Long): Boolean {
+    public open suspend fun restoreKeepingOneRunning(id: Long): Boolean {
         val entry = getById(id) ?: return true
         return updateKeepingOneRunning(entry.copy(deletedAtEpochMs = null))
     }

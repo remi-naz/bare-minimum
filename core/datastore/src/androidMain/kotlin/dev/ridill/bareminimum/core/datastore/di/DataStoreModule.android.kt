@@ -6,6 +6,6 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
 // The Context parameter comes from androidContext() in the app's initKoin.
-actual val dataStorePlatformModule: Module = module {
+public actual val dataStorePlatformModule: Module = module {
     singleOf(::createPreferencesDataStore)
 }

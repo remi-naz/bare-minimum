@@ -14,7 +14,7 @@ import org.koin.dsl.KoinAppDeclaration
  * launch, purge of soft-deleted entries). Android calls it from `BareMinimumApplication` (passing
  * `androidContext`), iOS from the `configure` block of `MainViewController`.
  */
-fun initKoin(config: KoinAppDeclaration? = null) {
+public fun initKoin(config: KoinAppDeclaration? = null) {
     val koin = startKoin {
         config?.invoke(this)
         modules(sharedModule, platformModule)

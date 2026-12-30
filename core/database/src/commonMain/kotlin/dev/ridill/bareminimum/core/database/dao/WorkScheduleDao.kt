@@ -13,31 +13,31 @@ import kotlinx.datetime.LocalDate
 
 /** `work_schedule` and its `work_day` rows. There are few versions, so reads load them all. */
 @Dao
-abstract class WorkScheduleDao {
+public abstract class WorkScheduleDao {
 
     @Transaction
     @Query("SELECT * FROM work_schedule ORDER BY effective_from")
-    abstract fun observeAll(): Flow<List<ScheduleWithDays>>
+    public abstract fun observeAll(): Flow<List<ScheduleWithDays>>
 
     @Transaction
     @Query("SELECT * FROM work_schedule WHERE effective_from <= :date ORDER BY effective_from DESC LIMIT 1")
-    abstract fun observeScheduleOnDate(date: LocalDate): Flow<ScheduleWithDays?>
+    public abstract fun observeScheduleOnDate(date: LocalDate): Flow<ScheduleWithDays?>
 
     @Query("SELECT COUNT(*) FROM work_schedule")
-    abstract suspend fun count(): Int
+    public abstract suspend fun count(): Int
 
     @Query("SELECT * FROM work_schedule WHERE effective_from = :effectiveFrom")
-    abstract suspend fun getByEffectiveFrom(effectiveFrom: String): WorkScheduleEntity?
+    public abstract suspend fun getByEffectiveFrom(effectiveFrom: String): WorkScheduleEntity?
 
     /** Deletes versions effective after [effectiveFrom] (ISO date); their days cascade. */
     @Query("DELETE FROM work_schedule WHERE effective_from > :effectiveFrom")
-    abstract suspend fun deleteAfter(effectiveFrom: String)
+    public abstract suspend fun deleteAfter(effectiveFrom: String)
 
     @Insert
-    abstract suspend fun insertSchedule(schedule: WorkScheduleEntity): Long
+    public abstract suspend fun insertSchedule(schedule: WorkScheduleEntity): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    abstract suspend fun upsertDays(days: List<WorkDayEntity>)
+    public abstract suspend fun upsertDays(days: List<WorkDayEntity>)
 
     /**
      * Saves [days] as the version effective [effectiveFrom] (ISO date): replaces that version's
@@ -45,7 +45,7 @@ abstract class WorkScheduleDao {
      * since the saved version replaces them. The `scheduleId` of [days] is ignored.
      */
     @Transaction
-    open suspend fun saveVersion(effectiveFrom: String, days: List<WorkDayEntity>) {
+    public open suspend fun saveVersion(effectiveFrom: String, days: List<WorkDayEntity>) {
         deleteAfter(effectiveFrom)
         val scheduleId = getByEffectiveFrom(effectiveFrom)?.id
             ?: insertSchedule(WorkScheduleEntity(effectiveFrom = effectiveFrom))
@@ -54,7 +54,7 @@ abstract class WorkScheduleDao {
 
     /** Inserts the version only when there are no versions at all. */
     @Transaction
-    open suspend fun insertIfEmpty(effectiveFrom: String, days: List<WorkDayEntity>) {
+    public open suspend fun insertIfEmpty(effectiveFrom: String, days: List<WorkDayEntity>) {
         if (count() == 0) saveVersion(effectiveFrom, days)
     }
 }

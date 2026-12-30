@@ -12,7 +12,7 @@ import kotlinx.datetime.LocalDate
  * entry editor for an entry id; [onAddEntry] opens it to add an entry on a date. Undo after a
  * swipe to delete shows in the app's [snackbarHostState].
  */
-fun EntryProviderScope<NavKey>.timesheetEntries(
+public fun EntryProviderScope<NavKey>.timesheetEntries(
     snackbarHostState: SnackbarHostState,
     onOpenEntry: (Long) -> Unit,
     onAddEntry: (LocalDate) -> Unit,

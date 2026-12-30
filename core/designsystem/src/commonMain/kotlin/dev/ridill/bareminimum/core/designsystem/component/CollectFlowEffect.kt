@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.Flow
  * halfway and lose the value.
  */
 @Composable
-fun <T> CollectFlowEffect(
+public fun <T> CollectFlowEffect(
     flow: Flow<T>,
     lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current,
     onCollect: (T) -> Unit,

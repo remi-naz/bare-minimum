@@ -6,12 +6,12 @@ import kotlinx.serialization.modules.PolymorphicModuleBuilder
 
 /** The Calendar tab's start destination. */
 @Serializable
-data object CalendarRoute : NavKey
+public data object CalendarRoute : NavKey
 
 /**
  * Registers every Calendar route key for saving the back stack. iOS has no reflection, so the
  * app's navigation state needs each key's serializer listed. Add new Calendar keys here.
  */
-fun PolymorphicModuleBuilder<NavKey>.calendarNavKeys() {
+public fun PolymorphicModuleBuilder<NavKey>.calendarNavKeys() {
     subclass(CalendarRoute::class, CalendarRoute.serializer())
 }

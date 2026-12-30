@@ -13,7 +13,7 @@ import androidx.compose.runtime.ReadOnlyComposable
  * motion scheme. Follows the system dark setting.
  */
 @Composable
-fun BareMinimumTheme(
+public fun BareMinimumTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
@@ -38,7 +38,7 @@ internal val MaterialTheme.extendedColors: ExtendedColors
     get() = LocalExtendedColors.current
 
 /** Spacing scale for padding and gaps ([Spacing]). */
-val MaterialTheme.spacing: Spacing
+public val MaterialTheme.spacing: Spacing
     @Composable
     @ReadOnlyComposable
     get() = LocalSpacing.current
