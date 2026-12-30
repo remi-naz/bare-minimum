@@ -10,7 +10,7 @@ import kotlinx.serialization.modules.PolymorphicModuleBuilder
  * [date] is null.
  */
 @Serializable
-data class EntryEditorRoute(
+public data class EntryEditorRoute(
     val entryId: Long? = null,
     val date: String? = null,
 ) : NavKey
@@ -19,6 +19,6 @@ data class EntryEditorRoute(
  * Registers every entry editor route key for saving the back stack. iOS has no reflection, so the
  * app's navigation state needs each key's serializer listed.
  */
-fun PolymorphicModuleBuilder<NavKey>.entryNavKeys() {
+public fun PolymorphicModuleBuilder<NavKey>.entryNavKeys() {
     subclass(EntryEditorRoute::class, EntryEditorRoute.serializer())
 }

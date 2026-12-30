@@ -20,14 +20,14 @@ import org.jetbrains.compose.resources.getString
  * [snackbarHostState]. Main thread only.
  */
 @Stable
-class SnackbarController internal constructor(
-    val snackbarHostState: SnackbarHostState,
+public class SnackbarController internal constructor(
+    public val snackbarHostState: SnackbarHostState,
     private val coroutineScope: CoroutineScope,
 ) {
     private var snackbarJob: Job? = null
 
     /** [onResult] is not called when a newer message replaces this one. */
-    fun showSnackbar(
+    public fun showSnackbar(
         message: StringResource,
         type: SnackbarType = SnackbarType.Default,
         actionLabel: StringResource? = null,
@@ -82,7 +82,7 @@ class SnackbarController internal constructor(
  * [snackbarHostState] that belongs to the app shell.
  */
 @Composable
-fun rememberSnackbarController(
+public fun rememberSnackbarController(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ): SnackbarController {
     val coroutineScope = rememberCoroutineScope()
@@ -92,7 +92,7 @@ fun rememberSnackbarController(
 }
 
 /** Decides the colours of a snackbar message. */
-enum class SnackbarType {
+public enum class SnackbarType {
     Default,
     Error,
 }

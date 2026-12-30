@@ -32,7 +32,7 @@ import kotlin.time.Duration.Companion.seconds
  * longer number still shows every digit. A negative count shows a minus sign and is not padded.
  */
 @Composable
-fun AnimatedCounter(
+public fun AnimatedCounter(
     count: Int,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
@@ -44,7 +44,7 @@ fun AnimatedCounter(
 
 /** [AnimatedCounter] for a `Long` count, such as the hours of a long-running clock. */
 @Composable
-fun AnimatedCounter(
+public fun AnimatedCounter(
     count: Long,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,

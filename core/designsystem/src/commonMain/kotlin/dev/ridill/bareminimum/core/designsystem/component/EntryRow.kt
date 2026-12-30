@@ -39,7 +39,7 @@ import kotlin.time.Duration
  * own (Timesheet, where a swipe background shows behind the row).
  */
 @Composable
-fun EntryRow(
+public fun EntryRow(
     start: String,
     end: String?,
     duration: Duration,

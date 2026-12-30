@@ -11,7 +11,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * entry editor for an entry id; [onAddEntry] opens it to add an entry for today. Today shows its own
  * messages.
  */
-fun EntryProviderScope<NavKey>.timerEntries(
+public fun EntryProviderScope<NavKey>.timerEntries(
     onOpenEntry: (Long) -> Unit,
     onAddEntry: () -> Unit,
 ) {

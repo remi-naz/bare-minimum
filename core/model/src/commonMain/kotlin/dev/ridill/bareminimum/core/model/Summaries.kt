@@ -4,7 +4,7 @@ import kotlinx.datetime.LocalDate
 import kotlin.time.Duration
 
 /** Worked and expected time for one local date. */
-data class DaySummary(
+public data class DaySummary(
     val date: LocalDate,
     val entries: List<TimeEntry>,
     val worked: Duration,
@@ -15,7 +15,7 @@ data class DaySummary(
 }
 
 /** Worked and expected time for a week or a month. */
-data class PeriodSummary(
+public data class PeriodSummary(
     val start: LocalDate,
     val endInclusive: LocalDate,
     val days: List<DaySummary>,

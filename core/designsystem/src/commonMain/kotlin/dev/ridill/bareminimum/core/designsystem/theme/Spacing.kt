@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
  * most, so a screen says what it means rather than which step it picked.
  */
 @Immutable
-data class Spacing(
+public data class Spacing(
     val extraSmall: Dp,
     val small: Dp,
     val smallIncreased: Dp,

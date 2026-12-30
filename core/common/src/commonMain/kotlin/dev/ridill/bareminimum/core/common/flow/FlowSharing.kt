@@ -21,7 +21,7 @@ internal val DefaultSharingStarted: SharingStarted = SharingStarted.WhileSubscri
  * Shares this flow as a [StateFlow] in [scope], starting from [initialValue]. Use it for the
  * `uiState` a ViewModel exposes: `combine(...) { ... }.toStateFlow(viewModelScope, UiState())`.
  */
-fun <T> Flow<T>.toStateFlow(
+public fun <T> Flow<T>.toStateFlow(
     scope: CoroutineScope,
     initialValue: T,
     started: SharingStarted = DefaultSharingStarted,
@@ -33,7 +33,7 @@ fun <T> Flow<T>.toStateFlow(
  * as a clock ticker), and that has no real initial value. Everything else stays a plain `Flow`,
  * and what the UI observes is a [StateFlow] from [toStateFlow].
  */
-fun <T> Flow<T>.toSharedFlow(
+public fun <T> Flow<T>.toSharedFlow(
     scope: CoroutineScope,
     started: SharingStarted = DefaultSharingStarted,
 ): SharedFlow<T> = shareIn(scope, started, replay = 1)

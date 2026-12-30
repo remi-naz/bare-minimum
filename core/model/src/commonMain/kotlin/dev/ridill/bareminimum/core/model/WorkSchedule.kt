@@ -5,7 +5,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
 /** Expected hours for one weekday. Expected time is computed in the domain layer. */
-data class WorkDay(
+public data class WorkDay(
     val dayOfWeek: DayOfWeek,
     val isWorking: Boolean,
     val start: LocalTime,
@@ -14,7 +14,7 @@ data class WorkDay(
 )
 
 /** A schedule version. It applies from [effectiveFrom] until the next version starts. */
-data class WorkSchedule(
+public data class WorkSchedule(
     val id: Long,
     val effectiveFrom: LocalDate,
     val days: Map<DayOfWeek, WorkDay>,

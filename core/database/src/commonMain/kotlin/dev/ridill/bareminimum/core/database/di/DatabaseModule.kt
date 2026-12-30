@@ -14,14 +14,14 @@ import org.koin.dsl.module
  * The one [BareMinimumDatabase] and its DAOs. Needs [DispatcherProvider] from `commonModule` and
  * the builder from [databasePlatformModule].
  */
-val databaseModule = module {
+public val databaseModule: Module = module {
     singleOf(::provideDatabase)
     singleOf(::provideTimeEntryDao)
     singleOf(::provideWorkScheduleDao)
 }
 
 /** Provides the platform's `RoomDatabase.Builder<BareMinimumDatabase>`. */
-expect val databasePlatformModule: Module
+public expect val databasePlatformModule: Module
 
 internal fun provideDatabase(
     builder: RoomDatabase.Builder<BareMinimumDatabase>,

@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 
 /** Use instead of Material's [SnackbarHost], which ignores a message's [SnackbarType]. */
 @Composable
-fun AppSnackbarHost(
+public fun AppSnackbarHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {

@@ -35,7 +35,7 @@ import org.jetbrains.compose.resources.stringResource
  * [onConfirm] gets the time in whole minutes; the caller closes the dialog.
  */
 @Composable
-fun AppTimePicker(
+public fun AppTimePicker(
     initialTime: LocalTime,
     onConfirm: (LocalTime) -> Unit,
     onDismiss: () -> Unit,

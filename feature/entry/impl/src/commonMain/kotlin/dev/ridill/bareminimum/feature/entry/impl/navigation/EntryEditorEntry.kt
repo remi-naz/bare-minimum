@@ -12,7 +12,7 @@ import dev.ridill.bareminimum.feature.entry.impl.editor.EntryEditorDestination
  * wide windows ([showAsDialog]; the shell's `NavDisplay` needs a `DialogSceneStrategy`).
  * [onClose] pops it.
  */
-fun EntryProviderScope<NavKey>.entryEditorEntries(
+public fun EntryProviderScope<NavKey>.entryEditorEntries(
     showAsDialog: Boolean,
     onClose: () -> Unit,
 ) {

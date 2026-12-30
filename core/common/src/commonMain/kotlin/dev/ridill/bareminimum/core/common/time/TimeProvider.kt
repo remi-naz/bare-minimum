@@ -10,11 +10,11 @@ import kotlin.time.Instant
  * The only source of "now" and the device time zone. Inject it instead of calling [Clock.System]
  * directly, so tests can use a fixed clock.
  */
-interface TimeProvider {
-    fun now(): Instant
-    fun timeZone(): TimeZone
+public interface TimeProvider {
+    public fun now(): Instant
+    public fun timeZone(): TimeZone
 
-    fun dateTimeNow(
+    public fun dateTimeNow(
         timeZone: TimeZone = timeZone()
     ): LocalDateTime = now().toLocalDateTime(timeZone)
 }

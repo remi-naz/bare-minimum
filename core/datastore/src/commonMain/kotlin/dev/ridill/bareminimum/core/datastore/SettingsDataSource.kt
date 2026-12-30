@@ -18,21 +18,21 @@ import kotlinx.datetime.isoDayNumber
  * back to the defaults in [UserSettings]. See docs/03-data-model.md for the keys.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class SettingsDataSource(private val dataStore: DataStore<Preferences>) {
+public class SettingsDataSource(private val dataStore: DataStore<Preferences>) {
 
-    val settings: Flow<UserSettings> = dataStore.data
+    public val settings: Flow<UserSettings> = dataStore.data
         .mapLatest { preferences -> preferences.toUserSettings() }
         .distinctUntilChanged()
 
-    suspend fun setWeekStart(day: DayOfWeek) {
+    public suspend fun setWeekStart(day: DayOfWeek) {
         dataStore.edit { it[Keys.WeekStart] = day.isoDayNumber }
     }
 
-    suspend fun setClockInReminder(afterMinutes: Int?) {
+    public suspend fun setClockInReminder(afterMinutes: Int?) {
         dataStore.edit { it.setOrRemove(Keys.RemindClockInAfterMin, afterMinutes) }
     }
 
-    suspend fun setClockOutReminder(afterMinutes: Int?) {
+    public suspend fun setClockOutReminder(afterMinutes: Int?) {
         dataStore.edit { it.setOrRemove(Keys.RemindClockOutAfterMin, afterMinutes) }
     }
 

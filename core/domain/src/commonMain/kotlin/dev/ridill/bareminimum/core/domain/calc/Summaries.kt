@@ -14,7 +14,7 @@ import kotlin.time.Instant
  * Worked and expected time on [date]. Only entries attributed to [date] count, so callers can
  * pass a wider list. Entries are sorted by start.
  */
-fun summarizeDay(
+public fun summarizeDay(
     date: LocalDate,
     entries: List<TimeEntry>,
     schedules: List<WorkSchedule>,
@@ -33,7 +33,7 @@ fun summarizeDay(
  * One [DaySummary] per date in [range] (days without entries included, so gaps show), plus the
  * totals. Entries outside [range] are ignored.
  */
-fun summarizePeriod(
+public fun summarizePeriod(
     range: LocalDateRange,
     entries: List<TimeEntry>,
     schedules: List<WorkSchedule>,
@@ -56,5 +56,5 @@ fun summarizePeriod(
  * [worked] minus [expected] in whole minutes: negative is the time still to go, positive the time
  * over. Seconds are left out of both before comparing.
  */
-fun wholeMinuteDifference(worked: Duration, expected: Duration): Duration =
+public fun wholeMinuteDifference(worked: Duration, expected: Duration): Duration =
     worked.inWholeMinutes.minutes - expected.inWholeMinutes.minutes

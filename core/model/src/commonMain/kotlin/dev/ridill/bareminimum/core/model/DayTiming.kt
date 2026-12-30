@@ -9,13 +9,13 @@ import kotlin.time.Duration
  * edited schedule survives process death.
  */
 @Serializable
-data class DayTiming(
+public data class DayTiming(
     val start: LocalTime,
     val end: LocalTime,
     val breakDuration: Duration?,
 ) {
-    companion object {
-        val Zero: DayTiming
+    public companion object {
+        public val Zero: DayTiming
             get() = DayTiming(
                 start = LocalTime(0, 0),
                 end = LocalTime(0, 0),

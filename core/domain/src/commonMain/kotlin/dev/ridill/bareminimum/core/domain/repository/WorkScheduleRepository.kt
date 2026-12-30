@@ -10,12 +10,12 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
 /** Versioned work schedules. Past versions are never changed. */
-interface WorkScheduleRepository {
+public interface WorkScheduleRepository {
 
-    fun getScheduleOnDate(date: LocalDate): Flow<WorkSchedule?>
+    public fun getScheduleOnDate(date: LocalDate): Flow<WorkSchedule?>
 
     /** Every version, oldest first. Resolve a date with `scheduleOn` / `expectedOn`. */
-    fun observeSchedules(): Flow<List<WorkSchedule>>
+    public fun observeSchedules(): Flow<List<WorkSchedule>>
 
     /**
      * Saves [timings] as the schedule from [effectiveFrom] on (see `scheduleEditEffectiveFrom`):
@@ -26,21 +26,21 @@ interface WorkScheduleRepository {
      * its hours are kept when they would be valid on a working day, otherwise the default hours are
      * stored.
      */
-    suspend fun saveSchedule(
+    public suspend fun saveSchedule(
         workingDays: Set<DayOfWeek>,
         timings: Map<DayOfWeek, DayTiming>,
         effectiveFrom: LocalDate
     ): Result<Unit, ScheduleError>
 
     /** Inserts the default schedule if there is no version yet. Run on launch. */
-    suspend fun ensureDefaultSchedule(): Result<Unit, ScheduleError>
+    public suspend fun ensureDefaultSchedule(): Result<Unit, ScheduleError>
 }
 
 /** The ways saving or storing a schedule can fail (DEV-86). */
-sealed interface ScheduleError : RootError {
+public sealed interface ScheduleError : RootError {
     /** A working day failed `validateWorkDay` or had no timing. A day with no timing is listed with no problems. */
-    data class InvalidSchedule(val problems: Map<DayOfWeek, List<WorkDayProblem>>) : ScheduleError
+    public data class InvalidSchedule(val problems: Map<DayOfWeek, List<WorkDayProblem>>) : ScheduleError
 
     /** The database failed. */
-    data object Storage : ScheduleError
+    public data object Storage : ScheduleError
 }

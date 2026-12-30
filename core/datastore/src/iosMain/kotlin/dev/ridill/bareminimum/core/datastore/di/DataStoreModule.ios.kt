@@ -5,6 +5,6 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
-actual val dataStorePlatformModule: Module = module {
+public actual val dataStorePlatformModule: Module = module {
     singleOf(::createPreferencesDataStore)
 }

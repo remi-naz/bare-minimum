@@ -32,6 +32,8 @@ internal fun Project.configureKotlinMultiplatform(
     iosSimulatorArm64()
 
     applyDefaultHierarchyTemplate()
+    // Every public declaration says so, which makes leaving out `internal` a compile error (DEV-16).
+    explicitApi()
 
     compilerOptions {
         // Room's generated database constructor is an expect/actual object.

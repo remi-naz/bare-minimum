@@ -3,7 +3,7 @@ package dev.ridill.bareminimum.core.model
 import kotlin.time.Instant
 
 /** One stretch of work. [end] is null while the entry is running. */
-data class TimeEntry(
+public data class TimeEntry(
     val id: Long,
     val start: Instant,
     val end: Instant?,
@@ -18,9 +18,9 @@ data class TimeEntry(
 )
 
 /** One recorded break of an entry. [end] is null while the break is open. */
-data class EntryBreak(
+public data class EntryBreak(
     val start: Instant,
     val end: Instant?,
 )
 
-enum class EntrySource { PUNCH, MANUAL }
+public enum class EntrySource { PUNCH, MANUAL }

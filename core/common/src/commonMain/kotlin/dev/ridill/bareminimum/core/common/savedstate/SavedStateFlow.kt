@@ -21,7 +21,7 @@ import kotlinx.serialization.serializer
  * `getStateFlow` or `set`: the provider registered here owns the key, and a second call would
  * replace the first flow's provider.
  */
-inline fun <reified T> SavedStateHandle.savedStateFlow(
+public inline fun <reified T> SavedStateHandle.savedStateFlow(
     key: String,
     configuration: SavedStateConfiguration = AppSavedStateConfiguration,
     initialValue: () -> T,

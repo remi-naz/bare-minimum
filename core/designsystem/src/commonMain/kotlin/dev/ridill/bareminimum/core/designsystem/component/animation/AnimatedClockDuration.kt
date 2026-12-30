@@ -42,7 +42,7 @@ import kotlin.time.Duration.Companion.seconds
  * on one line.
  */
 @Composable
-fun AnimatedClockDuration(
+public fun AnimatedClockDuration(
     duration: Duration,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,

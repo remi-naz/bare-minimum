@@ -6,12 +6,12 @@ import kotlinx.serialization.modules.PolymorphicModuleBuilder
 
 /** The Timer tab's start destination. */
 @Serializable
-data object TimerRoute : NavKey
+public data object TimerRoute : NavKey
 
 /**
  * Registers every Timer route key for saving the back stack. iOS has no reflection, so the
  * app's navigation state needs each key's serializer listed. Add new Timer keys here.
  */
-fun PolymorphicModuleBuilder<NavKey>.timerNavKeys() {
+public fun PolymorphicModuleBuilder<NavKey>.timerNavKeys() {
     subclass(TimerRoute::class, TimerRoute.serializer())
 }

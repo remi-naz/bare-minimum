@@ -10,7 +10,7 @@ import kotlin.time.Instant
  * Emits "now" at once, then on every whole [period] of the clock (for example on each second).
  * Screens recompute live totals from stored instants on each tick; nothing counts in memory.
  */
-fun TimeProvider.ticker(period: Duration): Flow<Instant> = flow {
+public fun TimeProvider.ticker(period: Duration): Flow<Instant> = flow {
     val periodMs = period.inWholeMilliseconds
     require(periodMs > 0) { "period must be positive" }
     while (true) {

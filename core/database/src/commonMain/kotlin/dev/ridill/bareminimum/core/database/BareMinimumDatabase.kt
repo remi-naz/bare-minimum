@@ -25,12 +25,12 @@ import kotlin.coroutines.CoroutineContext
 )
 @ConstructedBy(BareMinimumDatabaseConstructor::class)
 @TypeConverters(DateTimeConverters::class)
-abstract class BareMinimumDatabase : RoomDatabase() {
-    abstract fun timeEntryDao(): TimeEntryDao
-    abstract fun workScheduleDao(): WorkScheduleDao
+public abstract class BareMinimumDatabase : RoomDatabase() {
+    public abstract fun timeEntryDao(): TimeEntryDao
+    public abstract fun workScheduleDao(): WorkScheduleDao
 
-    companion object {
-        const val NAME = "bareminimum.db"
+    public companion object {
+        public const val NAME: String = "bareminimum.db"
     }
 }
 
@@ -44,7 +44,7 @@ internal expect object BareMinimumDatabaseConstructor : RoomDatabaseConstructor<
  * Finishes a platform builder (see `databaseBuilder` in androidMain and iosMain) with the bundled
  * SQLite driver, so both platforms run the same SQLite version.
  */
-fun RoomDatabase.Builder<BareMinimumDatabase>.build(
+public fun RoomDatabase.Builder<BareMinimumDatabase>.build(
     queryContext: CoroutineContext,
 ): BareMinimumDatabase = setDriver(BundledSQLiteDriver())
     .setQueryCoroutineContext(queryContext)

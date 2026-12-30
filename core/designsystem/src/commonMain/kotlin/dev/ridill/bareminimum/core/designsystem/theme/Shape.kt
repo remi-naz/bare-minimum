@@ -30,5 +30,5 @@ internal val BareMinimumShapes = Shapes(
 
 /** Fully round ends: status pills, dots and the progress meter. Read it as `MaterialTheme.shapes.pill`. */
 @Suppress("UnusedReceiverParameter")
-val Shapes.pill: CornerBasedShape
+public val Shapes.pill: CornerBasedShape
     get() = CircleShape

@@ -38,7 +38,7 @@ import kotlin.time.Duration.Companion.seconds
  * speed up or slow down one spinner, such as a counter that ticks every second.
  */
 @Composable
-fun <T : Comparable<T>> VerticalNumberSpinnerContent(
+public fun <T : Comparable<T>> VerticalNumberSpinnerContent(
     number: T,
     modifier: Modifier = Modifier,
     contentAlignment: Alignment = Alignment.TopStart,

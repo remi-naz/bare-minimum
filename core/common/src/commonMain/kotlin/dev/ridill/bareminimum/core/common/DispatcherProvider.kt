@@ -5,10 +5,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
 /** Dispatchers behind an interface so tests can swap in a test dispatcher. */
-interface DispatcherProvider {
-    val main: CoroutineDispatcher
-    val io: CoroutineDispatcher
-    val default: CoroutineDispatcher
+public interface DispatcherProvider {
+    public val main: CoroutineDispatcher
+    public val io: CoroutineDispatcher
+    public val default: CoroutineDispatcher
 }
 
 internal class DefaultDispatcherProvider : DispatcherProvider {

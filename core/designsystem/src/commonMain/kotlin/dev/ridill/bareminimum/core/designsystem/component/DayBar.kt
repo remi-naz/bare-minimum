@@ -24,7 +24,7 @@ import kotlin.time.Duration
  * extraSmall shape.
  */
 @Composable
-fun DayBar(
+public fun DayBar(
     worked: Duration,
     expected: Duration,
     scale: Duration,
