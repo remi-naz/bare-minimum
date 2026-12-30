@@ -42,6 +42,7 @@ BareMinimum is a personal work-hours tracker for Android and iOS. All UI and log
 | Dates and times | `kotlin.time` (`Instant`, `Clock`, `Duration`), `kotlinx-datetime` | 0.9.0 |
 | Async | `kotlinx-coroutines` | 1.11.0 |
 | Tests | `kotlin-test`, `kotlinx-coroutines-test`, `koin-test` (`verify`) | as above |
+| Architecture tests | Konsist, in `:tools:konsist` only | 0.18.1 |
 | Build | Gradle wrapper, Android Gradle Plugin, `build-logic` convention plugins | Gradle 9.9.3, AGP 9.5.3 |
 | Android SDK | compile SDK 37 (minor 1), target SDK 37, min SDK 24 | |
 | JVM | Gradle daemon toolchain Azul JDK 21; `build-logic` compiles for JVM 17; app and modules for JVM 11 | |
@@ -57,7 +58,7 @@ Compiler flags: every KMP module gets `-Xexpect-actual-classes` (Room's generate
 
 **ARCH-02** Versions must live only in `gradle/libs.versions.toml`, referenced through the `libs` catalog (`libs.library("...")` inside `build-logic`). Never write a version in a build script. When adding or updating a library, pick the latest stable release compatible with the current Kotlin version.
 
-**ARCH-03** Every module must apply a convention plugin from `build-logic` (`bareminimum.kmp.library`, `bareminimum.kmp.compose`, `bareminimum.room`, `bareminimum.koin`, `bareminimum.feature.api`, `bareminimum.feature.impl`). Never copy targets, SDK levels, JVM targets, namespaces or test dependencies into a module script; change the convention plugin instead.
+**ARCH-03** Every module must apply a convention plugin from `build-logic` (`bareminimum.kmp.library`, `bareminimum.kmp.compose`, `bareminimum.room`, `bareminimum.koin`, `bareminimum.feature.api`, `bareminimum.feature.impl`, and `bareminimum.konsist` for `:tools:konsist`). The root project applies `bareminimum.standards`. Never copy targets, SDK levels, JVM targets, namespaces or test dependencies into a module script; change the convention plugin instead.
 
 **ARCH-04** There is no network stack. Never add one (HTTP client, `INTERNET` permission, analytics, remote config) unless the developer asks for it; it also changes the privacy policy (DEV-51).
 
@@ -89,6 +90,7 @@ BareMinimum/
 │   ├── calendar/{api,impl}    Calendar tab: placeholder screen only
 │   ├── settings/{api,impl}    Settings tab (home) and the work schedule editor
 │   └── entry/{api,impl}       Entry editor (add, edit, delete) pushed on any tab, and the app-wide Undo snackbar
+├── tools/konsist/             Konsist tests of the architecture rules, JVM only, not part of the app (`verifyStandards`)
 ├── docs/                      Product spec, one spec per screen (`specs/`), architecture notes, data model, screens, release, design reference, privacy policy page
 └── .github/workflows/         static.yml: deploys docs/privacy to GitHub Pages
 ```

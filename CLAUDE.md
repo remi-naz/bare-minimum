@@ -42,6 +42,7 @@ A one-off instruction applies to that task only; it does not change a rule. If t
 ```bash
 ./gradlew :androidApp:assembleDebug          # Android debug build
 ./gradlew :androidApp:installDebug           # install on a connected device or emulator
+./gradlew verifyStandards                    # the rules a tool can check; part of check (docs/06-testing.md)
 ./gradlew testAndroidHostTest                # all common and Android host tests
 ./gradlew compileKotlinIosSimulatorArm64     # iOS compile for every module
 ./gradlew iosSimulatorArm64Test              # iOS simulator tests, including Room repository tests (needs full Xcode)
@@ -68,7 +69,7 @@ Not in the repository (never commit them, DEV-12, DEV-55):
 8. All user-visible text comes from `composeResources` strings (DEV-32).
 9. Feature code uses theme roles only, never raw colours, radii or spacing `dp` values (UI-02, UI-06).
 10. Features never depend on each other's impl, or on `core:database` / `core:datastore` (ARCH-11, ARCH-12).
-11. Every declaration, including top-level functions, composables and properties, starts out `internal`; it is public only when used outside its module (DEV-16).
+11. Every declaration, including top-level functions, composables and properties, starts out `internal`; it is public only when used outside its module, and then says `public` (DEV-16).
 12. Every ViewModel survives process death: the primitive values its state is built from are read from and written to its `SavedStateHandle`, user input above all; `XxxState` is never saved but derived by combining the handle's flows with repository flows (ARCH-69).
 13. Comments explain why, never what: write self-documenting code, and comment every edge case or quirk the code has to handle (DEV-83).
 

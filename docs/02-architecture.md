@@ -32,7 +32,8 @@ Not used on purpose: a network stack. Add one only when a real need appears.
 ## Modules
 
 ```
-build-logic/convention   Convention plugins (Gradle included build)
+build-logic/convention   Convention plugins (Gradle included build) and the tasks behind verifyStandards
+tools/konsist            Konsist tests of the architecture rules, JVM only, not part of the app
 shared                   App(), MainViewController, iOS "Shared" framework, Navigation 3 shell; depends on every core and feature module
 core/
   common                 DispatcherProvider; time/TimeProvider (the only place that reads Clock.System)
@@ -58,12 +59,16 @@ Every module's code lives in `src/commonMain/kotlin/dev/ridill/bareminimum/<path
 
 | Plugin id | Applies | Adds |
 |---|---|---|
-| `bareminimum.kmp.library` | Kotlin Multiplatform, Android KMP library | Android, `iosArm64`, `iosSimulatorArm64`; namespace from the module path; compile/min SDK from the catalog; JVM 11; Android host tests; coroutines; `kotlin-test` and `kotlinx-coroutines-test` in `commonTest` |
+| `bareminimum.kmp.library` | Kotlin Multiplatform, Android KMP library | Android, `iosArm64`, `iosSimulatorArm64`; namespace from the module path; compile/min SDK from the catalog; JVM 11; explicit API mode; Android host tests; coroutines; `kotlin-test` and `kotlinx-coroutines-test` in `commonTest` |
 | `bareminimum.kmp.compose` | `bareminimum.kmp.library`, Compose Multiplatform, Compose compiler | Compose runtime, foundation, Material 3, UI, resources, previews; Android resources on |
 | `bareminimum.room` | `bareminimum.kmp.library`, KSP, Room | Room runtime (`api`), bundled SQLite driver, Room compiler for every target, schemas exported to `schemas/` |
 | `bareminimum.koin` | `bareminimum.kmp.library` | Koin core through the BOM, `koin-test` in `commonTest` |
 | `bareminimum.feature.api` | `bareminimum.kmp.library`, Kotlin serialization | `navigation3-runtime` and `kotlinx-serialization-core` as `api` |
 | `bareminimum.feature.impl` | `bareminimum.kmp.compose`, `bareminimum.koin`, `org.jetbrains.kotlin.plugin.serialization` | The sibling `:api` module (`api`), `core:designsystem`, `core:domain`, `navigation3-runtime`, lifecycle ViewModel and runtime Compose, `lifecycle-viewmodel-savedstate`, `kotlinx-serialization-core`, `koin-compose-viewmodel` (`koinViewModel()`); Compose resources in `<namespace>.generated.resources` (every impl module is named `impl`) |
+| `bareminimum.konsist` | Kotlin JVM | Konsist and `kotlin-test` for `:tools:konsist`, with every module's Kotlin files as inputs of its `test` task |
+| `bareminimum.standards` | `base`, on the root project only | `verifyStandards` and its checks; see [06-testing.md](06-testing.md#standards-checks) |
+
+The two feature plugins also add `checkFeatureDependencies` to their module.
 
 A new module needs a `build.gradle.kts` with one plugin alias (`alias(libs.plugins.bareminimum.kmp.library)`) and an `include(":core:xyz")` line in `settings.gradle.kts`. Module dependencies use type-safe accessors (`projects.core.model`).
 
