@@ -27,7 +27,6 @@ The single list of everything to change later: code that breaks a rule, code tha
 | [BACK-05](#back-05) | No database constraint for one running entry | Open | ARCH-25 |
 | [BACK-06](#back-06) | Launch housekeeping failures are ignored | Open | ARCH-58, ARCH-94, DEV-87 |
 | [BACK-07](#back-07) | Test fakes are copied into each feature | Open | DEV-61 |
-| [BACK-08](#back-08) | No CI for builds or tests | Open | DEV-70 |
 | [BACK-09](#back-09) | The DAOs are abstract classes | Open | ARCH-87 |
 | [BACK-10](#back-10) | Inputs are `XxxEvent` with action names, not `XxxIntent` | Open | ARCH-102 |
 | [BACK-11](#back-11) | One-off outputs are buffered `XxxEffect` channels | Open | ARCH-104 |
@@ -127,16 +126,6 @@ Only the DAO transactions keep at most one entry running. Room's `@Index` cannot
 - **Added:** 2026-12-25
 
 Each feature has its own copy of the fakes in its `commonTest`, because features cannot share test code yet. The formatters in ARCH-101 follow the same pattern.
-
-### BACK-08
-
-**No CI for builds or tests**
-
-- **Kind:** Tooling
-- **Rules:** DEV-70
-- **Added:** 2026-12-25
-
-The only workflow, `.github/workflows/static.yml`, deploys the privacy page. Nothing builds the app or runs the tests on a push.
 
 ### BACK-09
 

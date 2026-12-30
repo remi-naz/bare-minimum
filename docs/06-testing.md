@@ -44,6 +44,21 @@ Test classes are named `<ClassUnderTest>Test`. Test functions are `camelCase` se
 
 `testAndroidHostTest` does not run `iosTest`, so the Room repository tests run only with `iosSimulatorArm64Test`. On a Mac without full Xcode it fails with `MissingXcodeException`; report that as "not run" (DEV-73). Reports are in `<module>/build/reports/tests/`.
 
+## Pull request checks
+
+GitHub Actions runs `.github/workflows/checks.yml` on every pull request, on every push to `main`, and by hand from the Actions tab. It has two jobs:
+
+| Job | Runs on | Command |
+|---|---|---|
+| Standards, unit tests and Android build | Linux | `./gradlew verifyStandards testAndroidHostTest :androidApp:assembleDebug --continue` |
+| iOS simulator tests | macOS with Xcode | `./gradlew iosSimulatorArm64Test --continue` |
+
+- The jobs build only debug code, so they need no signing values or other secrets.
+- A new push to a pull request cancels its older run.
+- When a job fails, its test reports are attached to the run for 7 days as `android-reports` or `ios-reports`.
+- The JDK in the workflow matches `gradle/gradle-daemon-jvm.properties`. Change both together.
+- The checks do not replace running the commands in DEV-70 before handing over.
+
 ## Standards checks
 
 `./gradlew verifyStandards` fails when the code breaks a rule in this table, and names the rule and the files. The root `check` task depends on it, so `./gradlew check` fails too. Only shipped code is checked, not tests.
