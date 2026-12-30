@@ -1,6 +1,7 @@
 import dev.ridill.bareminimum.buildlogic.defaultNamespace
 import dev.ridill.bareminimum.buildlogic.libs
 import dev.ridill.bareminimum.buildlogic.library
+import dev.ridill.bareminimum.buildlogic.standards.registerFeatureDependenciesCheck
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.ExtensionAware
@@ -47,5 +48,7 @@ class FeatureImplConventionPlugin : Plugin<Project> {
                 }
             }
         }
+
+        registerFeatureDependenciesCheck()
     }
 }

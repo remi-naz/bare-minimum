@@ -51,3 +51,5 @@ include(":feature:settings:api")
 include(":feature:settings:impl")
 include(":feature:entry:api")
 include(":feature:entry:impl")
+
+include(":tools:konsist")

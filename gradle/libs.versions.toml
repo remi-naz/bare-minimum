@@ -21,6 +21,7 @@ navigation3 = "1.2.2"
 navigation3-ui = "1.2.0"
 navigationevent = "1.1.0"
 kotlinx-serialization = "1.13.0"
+konsist = "0.18.1"
 
 [libraries]
 androidx-lifecycle-viewmodelCompose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidx-lifecycle" }
@@ -55,6 +56,7 @@ room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
 datastore-preferences-core = { module = "androidx.datastore:datastore-preferences-core", version.ref = "datastore" }
+konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 
 # Plugins used by build-logic
 android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
@@ -69,6 +71,7 @@ androidApplication = { id = "com.android.application", version.ref = "agp" }
 androidMultiplatformLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 room = { id = "androidx.room", version.ref = "room" }
@@ -81,3 +84,5 @@ bareminimum-room = { id = "bareminimum.room" }
 bareminimum-koin = { id = "bareminimum.koin" }
 bareminimum-feature-api = { id = "bareminimum.feature.api" }
 bareminimum-feature-impl = { id = "bareminimum.feature.impl" }
+bareminimum-standards = { id = "bareminimum.standards" }
+bareminimum-konsist = { id = "bareminimum.konsist" }
