@@ -45,7 +45,9 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 
 **DEV-10** A pull request description lists: what changed and why; behaviour changes the user will notice; stored-data changes and their migration (DEV-38 to DEV-50); tests added or updated; the commands run and their results; device checks done; the rule IDs it relies on and any approved exceptions (DEV-76); doc changes.
 
-**DEV-11** Never change version numbers (`versionCode`, `versionName` in `androidApp/build.gradle.kts`; `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION` in `iosApp/Configuration/Config.xcconfig`) or create tags by hand. The Version bump workflow does both, and only the developer runs it. An agent changes them only when the developer asks for it. Releases follow [docs/05-release.md](docs/05-release.md): bare version tags such as `1.0.0-alpha01` on a commit on `main`.
+**DEV-11** Never change version numbers (`versionCode`, `versionName` in `androidApp/build.gradle.kts`; `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION` in `iosApp/Configuration/Config.xcconfig`) or create tags by hand. The Version bump workflow does both, and only the developer runs it. An agent changes them only when the developer asks for it. Releases follow [docs/05-release.md](docs/05-release.md): a tag on a commit on `main`, named `v` plus the `versionName`, such as `v1.0.0-alpha04`. `versionName` itself has no `v`. The tags `1.0.0-alpha01` to `1.0.0-alpha03` came before this and stay as they are.
+
+**DEV-96** Every release tag must be an annotated tag with a signature that GitHub shows as "Verified". The Version bump workflow signs the tags it makes. A tag made by hand uses `git tag -s`, never `git tag -a`, because signing commits does not sign tags. Never build or release from a `v` tag that is not verified; Build release stops on one.
 
 **DEV-12** Never commit secrets or machine files: `local.properties`, `*.jks`, `*.keystore`, `keystore/`, `keystore.properties`, `google-services.json`, `fastlane/play-service-account.json`, build outputs, `.idea/`, `.DS_Store`. They are in `.gitignore`; keep it that way.
 
