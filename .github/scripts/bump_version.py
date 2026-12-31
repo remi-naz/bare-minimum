@@ -7,6 +7,7 @@ Usage, from the repository root: bump_version.py <major|minor|patch|build> [prer
   existing tag for that core and label: 1.0.0-alpha03 becomes 1.0.0-alpha04.
 - Without a label the version is the core alone, which finalizes a prerelease.
 - versionCode always goes up by one, and the iOS build number is set to the same value.
+- The tag is the version with a v in front, such as v1.0.0-alpha04. The version itself has no v.
 """
 import os
 import re
@@ -69,7 +70,8 @@ def next_version(version_name: str, bump_type: str, label: str, tags: list[str])
     if not label:
         return core, core
 
-    released = (re.fullmatch(rf"{re.escape(core)}-{label}(\d+)", tag) for tag in tags)
+    # The first releases, up to 1.0.0-alpha03, were tagged without the v, and their numbers count too.
+    released = (re.fullmatch(rf"v?{re.escape(core)}-{label}(\d+)", tag) for tag in tags)
     number = max((int(found[1]) for found in released if found), default=0) + 1
     return core, f"{core}-{label}{number:02d}"
 
@@ -92,8 +94,9 @@ def main() -> None:
     tags = git_tags()
     core, new_name = next_version(old_name, bump_type, label, tags)
     new_code = str(int(old_code) + 1)
-    if new_name in tags:
-        fail(f"Tag {new_name} already exists. Pick another bump type, or add a prerelease label.")
+    new_tag = f"v{new_name}"
+    if new_tag in tags or new_name in tags:
+        fail(f"Version {new_name} is already tagged. Pick another bump type, or add a prerelease label.")
 
     write(GRADLE_FILE, replace(VERSION_CODE, replace(VERSION_NAME, gradle, new_name), new_code))
     # The App Store rejects a suffix, so iOS gets only the x.y.z core.
@@ -103,7 +106,7 @@ def main() -> None:
     github_output = os.environ.get("GITHUB_OUTPUT")
     if github_output:
         with open(github_output, "a", encoding="utf-8") as file:
-            file.write(f"new_version={new_name}\nnew_code={new_code}\n")
+            file.write(f"new_version={new_name}\nnew_tag={new_tag}\nnew_code={new_code}\n")
 
 
 if __name__ == "__main__":
