@@ -1,0 +1,74 @@
+# Runs the DEV-70 checks on every pull request, and on main after a merge.
+# Needs no secrets: only debug code is built.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its running checks. A run that has started on main always finishes.
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  android:
+    name: Standards, unit tests and Android build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up JDK
+        # Same vendor and version as gradle/gradle-daemon-jvm.properties, or Gradle downloads its own JDK.
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: "21"
+          cache: gradle
+      - name: Check standards, run tests and build
+        run: ./gradlew verifyStandards testAndroidHostTest :androidApp:assembleDebug --continue
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-reports
+          path: "**/build/reports/"
+          if-no-files-found: ignore
+          retention-days: 7
+
+  ios:
+    name: iOS simulator tests
+    # Room repository and saved state tests run only here, not in testAndroidHostTest.
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up JDK
+        # Same vendor and version as gradle/gradle-daemon-jvm.properties, or Gradle downloads its own JDK.
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: "21"
+          cache: gradle
+      - name: Cache Kotlin/Native
+        uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - name: Run iOS simulator tests
+        run: ./gradlew iosSimulatorArm64Test --continue
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-reports
+          path: "**/build/reports/"
+          if-no-files-found: ignore
+          retention-days: 7
