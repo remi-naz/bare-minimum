@@ -204,7 +204,7 @@ Users have real data on their devices from release `1.0.0-alpha01` on. Everythin
 
 **DEV-54** User data stays on the device. Never send entries, notes or settings anywhere, and never add analytics, crash reporting or remote config without approval (ARCH-04).
 
-**DEV-55** Signing values live only in `local.properties` (`release.storeFile`, `release.storePassword`, `release.keyAlias`, `release.keyPassword`) or the `BAREMINIMUM_STORE_FILE`, `BAREMINIMUM_STORE_PASSWORD`, `BAREMINIMUM_KEY_ALIAS`, `BAREMINIMUM_KEY_PASSWORD` environment variables. Never print, copy, commit or move them, and never touch the upload keystore.
+**DEV-55** Signing values live only in `local.properties` (`release.storeFile`, `release.storePassword`, `release.keyAlias`, `release.keyPassword`) or the `BAREMINIMUM_STORE_FILE`, `BAREMINIMUM_STORE_PASSWORD`, `BAREMINIMUM_KEY_ALIAS`, `BAREMINIMUM_KEY_PASSWORD` environment variables. The release workflow reads them from the repository's GitHub Actions secrets ([docs/05-release.md](docs/05-release.md)). Never print, copy, commit or move them, and never touch the upload keystore.
 
 ## 10. Dependencies and build
 
