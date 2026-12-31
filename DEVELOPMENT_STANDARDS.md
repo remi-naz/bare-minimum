@@ -47,7 +47,7 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 
 **DEV-11** Never change version numbers (`versionCode`, `versionName` in `androidApp/build.gradle.kts`; `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION` in `iosApp/Configuration/Config.xcconfig`) or create tags by hand. The Version bump workflow does both, and only the developer runs it. An agent changes them only when the developer asks for it. Releases follow [docs/05-release.md](docs/05-release.md): bare version tags such as `1.0.0-alpha01` on a commit on `main`.
 
-**DEV-12** Never commit secrets or machine files: `local.properties`, `*.jks`, `*.keystore`, `keystore/`, `keystore.properties`, `google-services.json`, build outputs, `.idea/`, `.DS_Store`. They are in `.gitignore`; keep it that way.
+**DEV-12** Never commit secrets or machine files: `local.properties`, `*.jks`, `*.keystore`, `keystore/`, `keystore.properties`, `google-services.json`, `fastlane/play-service-account.json`, build outputs, `.idea/`, `.DS_Store`. They are in `.gitignore`; keep it that way.
 
 ## 3. Language and code style
 
@@ -208,7 +208,7 @@ Users have real data on their devices from release `1.0.0-alpha01` on. Everythin
 
 ## 10. Dependencies and build
 
-**DEV-56** Ask the developer before adding, removing or upgrading any library, plugin or Gradle, AGP, Kotlin or SDK version (AGENT-12). When approved, add it to `gradle/libs.versions.toml` only (ARCH-02), pick its version as ARCH-02 says, check it supports Android and both iOS targets, and say in the handover why it was needed.
+**DEV-56** Ask the developer before adding, removing or upgrading any library, plugin or Gradle, AGP, Kotlin or SDK version (AGENT-12). A Ruby tool such as fastlane goes in the `Gemfile`; anything else that is approved goes in `gradle/libs.versions.toml` only (ARCH-02). Pick its version as ARCH-02 says, check it supports Android and both iOS targets, and say in the handover why it was needed.
 
 **DEV-57** Build logic changes go in `build-logic/convention` (ARCH-03). Keep the configuration cache working: no `project` access at execution time and no reading files outside providers in build scripts.
 

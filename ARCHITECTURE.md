@@ -44,6 +44,7 @@ BareMinimum is a personal work-hours tracker for Android and iOS. All UI and log
 | Tests | `kotlin-test`, `kotlinx-coroutines-test`, `koin-test` (`verify`) | as above |
 | Architecture tests | Konsist, in `:tools:konsist` only | 0.18.1 |
 | Build | Gradle wrapper, Android Gradle Plugin, `build-logic` convention plugins | Gradle 9.9.3, AGP 9.5.3 |
+| Google Play deploy | fastlane, run by Ruby in GitHub Actions only (`Gemfile`, `Gemfile.lock`, `.ruby-version`) | fastlane 2.238.0, Ruby 3.4.10 |
 | Android SDK | compile SDK 37 (minor 1), target SDK 37, min SDK 24 | |
 | JVM | Gradle daemon toolchain Azul JDK 21; `build-logic` compiles for JVM 17; app and modules for JVM 11 | |
 | iOS | targets `iosArm64` and `iosSimulatorArm64`; Xcode project in `iosApp/`, deployment target 18.2; static framework `Shared` | |
@@ -92,7 +93,8 @@ BareMinimum/
 │   └── entry/{api,impl}       Entry editor (add, edit, delete) pushed on any tab, and the app-wide Undo snackbar
 ├── tools/konsist/             Konsist tests of the architecture rules, JVM only, not part of the app (`verifyStandards`)
 ├── docs/                      Product spec, one spec per screen (`specs/`), architecture notes, data model, screens, release, design reference, privacy policy page
-└── .github/workflows/         checks.yml: runs the tests and builds on pull requests; version-bump.yml: raises the version and tags it; build-release.yml: builds the signed Android bundle for a release tag; static.yml: deploys docs/privacy to GitHub Pages
+├── fastlane/                  The lane that uploads a bundle to Google Play, and its app settings
+└── .github/workflows/         checks.yml: runs the tests and builds on pull requests; version-bump.yml: raises the version and tags it; build-release.yml: builds the signed Android bundle for a release tag; deploy.yml: uploads that bundle to Google Play; static.yml: deploys docs/privacy to GitHub Pages
 ```
 
 Inside a feature impl module (`feature/<name>/impl/src/commonMain/kotlin/dev/ridill/bareminimum/feature/<name>/impl/`):
