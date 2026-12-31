@@ -22,7 +22,7 @@ This document describes how BareMinimum is built today and sets the rules that e
 | `ARCH-7x` | UI foundation (moved to [UI_STANDARDS.md](UI_STANDARDS.md)) |
 | `ARCH-8x` | Database and settings storage |
 | `ARCH-9x` | Platform code, background work, notifications, backup and security |
-| `ARCH-10x` | Shared services and helpers (except ARCH-102 to ARCH-109, presentation layer rules that sit under "Presentation layer" because the `ARCH-6x` block was full) |
+| `ARCH-10x`, `ARCH-11x` | Shared services and helpers (except ARCH-102 to ARCH-109, presentation layer rules that sit under "Presentation layer" because the `ARCH-6x` block was full) |
 
 ## Stack and build
 
@@ -438,4 +438,6 @@ Reuse these; never write a second version:
 
 **ARCH-100** Use the helpers in the table above instead of writing new ones. If one does not fit, extend it in place (with tests) rather than adding a near copy.
 
-**ARCH-101** Feature-local formatting helpers (time format `HH:mm`, short day and month names from string resources) live in the feature's `ui/` package. They are duplicated today in `entry`, `settings` and `timesheet`; prefer moving one to `core:designsystem` when a fourth feature needs it, and ask first.
+**ARCH-101** *(retired 2026-12-31)* Replaced by ARCH-110.
+
+**ARCH-110** Feature-local formatting helpers (time format `HH:mm`, short day and month names from string resources) live in the feature's `ui/` package. When a third feature needs one, move it to `core:designsystem` and use it in all of them (DEV-95); ask first. BACK-36 lists the copies that exist today.
