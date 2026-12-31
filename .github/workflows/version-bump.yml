@@ -21,6 +21,17 @@ on:
         type: string
         # Not empty, so that a run with the defaults never finalizes a version by accident.
         default: alpha
+      track:
+        description: "Google Play track for this version: alpha is closed testing, beta is open testing, skip uploads nothing"
+        required: true
+        type: choice
+        default: skip
+        options:
+          - skip
+          - internal
+          - alpha
+          - beta
+          - production
 
 permissions:
   contents: write
@@ -43,6 +54,16 @@ jobs:
         run: |
           if [ "$REF" != "refs/heads/main" ]; then
             echo "::error::Run this workflow from main, not from $REF."
+            exit 1
+          fi
+
+      - name: Check the track
+        env:
+          PRERELEASE: ${{ inputs.prerelease }}
+          TRACK: ${{ inputs.track }}
+        run: |
+          if [ "$TRACK" = "production" ] && [ -n "$PRERELEASE" ]; then
+            echo "::error::A prerelease cannot go to the production track. Clear the prerelease label or pick another track."
             exit 1
           fi
 
@@ -103,7 +124,9 @@ jobs:
         env:
           VERSION: ${{ steps.bump.outputs.new_version }}
           COMMIT: ${{ steps.merge.outputs.commit }}
+          TRACK: ${{ inputs.track }}
         run: |
+          # deploy.yml reads the track from the tag's message once the release is published.
           git fetch origin main
-          git tag -a "$VERSION" -m "$VERSION" "$COMMIT"
+          git tag -a "$VERSION" -m "release-track:$TRACK" "$COMMIT"
           git push origin "refs/tags/$VERSION"

@@ -1,0 +1,163 @@
+# Uploads the bundle that build-release.yml made for a tag to Google Play.
+# Setup and use: docs/05-release.md.
+name: Deploy to Google Play
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to deploy (for example 1.0.0-alpha04). Its Build release artifact must not have expired."
+        required: true
+        type: string
+      track:
+        description: "Google Play track: alpha is closed testing, beta is open testing"
+        required: true
+        type: choice
+        default: internal
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+      validate-only:
+        description: "Only let Google Play check the upload. Clear this to release for real."
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+
+jobs:
+  resolve:
+    name: Find the track
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      track: ${{ steps.track.outputs.track }}
+      version-code: ${{ steps.version.outputs.code }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Fetch the tag
+        # Fetched by name because checkout can replace an annotated tag with a plain one, which loses its message.
+        run: git fetch --force --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG"
+
+      - name: Resolve the track
+        id: track
+        env:
+          INPUT_TRACK: ${{ inputs.track }}
+        run: |
+          track="$INPUT_TRACK"
+          # A release event has no inputs. version-bump.yml writes the track into the tag's message.
+          # A plain tag has no message of its own: git would show the commit's message instead.
+          if [ -z "$track" ] && [ "$(git cat-file -t "refs/tags/$TAG")" = "tag" ]; then
+            track=$(git for-each-ref "refs/tags/$TAG" --format='%(contents)' | sed -nE 's/^release-track:(.*)$/\1/p' | head -n 1)
+          fi
+          # No track means no deploy, so a tag made by hand never reaches Google Play by accident.
+          track="${track:-skip}"
+          case "$track" in
+            skip) echo "::notice::$TAG names no Google Play track, so nothing is deployed." ;;
+            internal | alpha | beta) ;;
+            production)
+              if [[ "$TAG" == *-* ]]; then
+                echo "::error::$TAG is a prerelease, so it cannot go to the production track."
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::Unknown track '$track'. Use internal, alpha, beta, production or skip."
+              exit 1
+              ;;
+          esac
+          echo "track=$track" >> "$GITHUB_OUTPUT"
+
+      - name: Read the version code
+        id: version
+        run: |
+          code=$(git show "refs/tags/$TAG:androidApp/build.gradle.kts" | sed -nE 's/^[[:space:]]*versionCode = ([0-9]+).*/\1/p')
+          if ! [[ "$code" =~ ^[0-9]+$ ]]; then
+            echo "::error::Cannot read versionCode in androidApp/build.gradle.kts at $TAG."
+            exit 1
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Upload to Google Play
+    needs: resolve
+    if: needs.resolve.outputs.track != 'skip'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Google Play allows one open edit at a time, so a second upload would cancel the first.
+    concurrency:
+      group: play-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Check the Google Play secret
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if ! jq -e '.client_email and .private_key' <<< "$PLAY_SERVICE_ACCOUNT_JSON" > /dev/null 2>&1; then
+            echo "::error::Repository secret PLAY_SERVICE_ACCOUNT_JSON is missing or is not a service account key. See docs/05-release.md."
+            exit 1
+          fi
+
+      # A manual run uses fastlane and the release notes from its own branch, not from the tag.
+      # Notes can then still be written after the version is tagged.
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download the release bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # The repository check matters because a pull request from a fork can upload an artifact with any name.
+          run_id=$(gh api --method GET "repos/$GH_REPO/actions/artifacts" -f name="$TAG" -F per_page=100 --jq '
+            [.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)]
+            | sort_by(.created_at) | last | .workflow_run.id // empty')
+          if [ -z "$run_id" ]; then
+            echo "::error::No bundle found for $TAG, or it has expired. Run Build release for this tag first."
+            exit 1
+          fi
+          gh run download "$run_id" --name "$TAG" --dir "$RUNNER_TEMP/release"
+
+      - name: Write the release notes
+        env:
+          VERSION_CODE: ${{ needs.resolve.outputs.version-code }}
+        run: |
+          notes="fastlane/metadata/android/en-US/changelogs/$VERSION_CODE.txt"
+          if [ -f "$notes" ]; then
+            echo "Using the committed release notes in $notes."
+          else
+            mkdir -p "$(dirname "$notes")"
+            echo "Bug fixes and general improvements" > "$notes"
+          fi
+          cat "$notes"
+
+      - name: Set up Ruby
+        # Takes the Ruby version from .ruby-version.
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Upload to Google Play
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          TRACK: ${{ needs.resolve.outputs.track }}
+          # Empty for a release event, which always deploys for real.
+          VALIDATE_ONLY: ${{ inputs.validate-only }}
+        run: |
+          key=fastlane/play-service-account.json
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$key")
+          bundle exec fastlane deploy track:"$TRACK" aab_dir:"$RUNNER_TEMP/release" validate_only:"${VALIDATE_ONLY:-false}"

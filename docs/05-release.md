@@ -1,6 +1,6 @@
 # Release and signing
 
-How to version, sign, tag and build a release of BareMinimum.
+How to version, sign, tag, build and deploy a release of BareMinimum.
 
 ## Versioning
 
@@ -76,7 +76,7 @@ The workflow tests these values before it builds. If one is wrong, the run stops
 
 ## Release bot
 
-The workflow `.github/workflows/version-bump.yml` acts as a GitHub App, the release bot. GitHub starts no workflow for a tag pushed with the default token, so the release build would not run. Set the bot up once:
+The workflow `.github/workflows/version-bump.yml` acts as a GitHub App, the release bot. GitHub starts no workflow for a tag pushed with the default token, so the release build would not run. **Build release** creates the GitHub release as the bot for the same reason: the deploy would not start. Set the bot up once:
 
 1. Install the app on this repository. It needs read and write access to **Contents** and **Pull requests**.
 2. Add two repository secrets, in the same place as the signing secrets:
@@ -90,10 +90,24 @@ The workflow `.github/workflows/version-bump.yml` acts as a GitHub App, the rele
 
 The bypass lets the bot merge without approvals or finished checks, so keep its private key only in the secrets.
 
+## Google Play access
+
+The workflow `.github/workflows/deploy.yml` uploads to Google Play with [fastlane](https://docs.fastlane.tools). It signs in as a service account, a Google account for programs. Set this up once.
+
+All our apps share one Google Cloud project for deployments, and each app has its own service account in it. A leaked key can then release only one app. Another app's service account, such as Oar's, also works until this app has its own: start at step 3 and use its key.
+
+1. In [Google Cloud Console](https://console.cloud.google.com), open the deployment project and turn on the **Google Play Android Developer API** if it is off.
+2. Under **IAM & Admin > Service Accounts**, create a service account for this app, such as `bareminimum-deploy`. It needs no Google Cloud role. Open it, choose **Keys > Add key > Create new key**, and download the JSON file.
+3. In Play Console, open **Users and permissions** and invite the service account's email address. For an existing service account, open its entry instead.
+4. Under **App permissions**, add only BareMinimum, and leave **Account permissions** empty. Allow viewing the app, releasing to testing tracks, and releasing to production if the workflow should do that too.
+5. Add the whole content of the JSON file as the repository secret `PLAY_SERVICE_ACCOUNT_JSON`, in the same place as the signing secrets.
+
+Keep the JSON file in a password manager and never in the repository. Anyone who has it can release the app.
+
 ## Cutting a release
 
 1. Check that the latest **Checks** run on `main` passed.
-2. Open **Actions > Version bump > Run workflow**, keep the branch on `main`, and fill in the two inputs:
+2. Open **Actions > Version bump > Run workflow**, keep the branch on `main`, and fill in `bump-type` and `prerelease`:
 
    | From | bump-type | prerelease | Result |
    |---|---|---|---|
@@ -105,14 +119,39 @@ The bypass lets the bot merge without approvals or finished checks, so keep its 
 
    The workflow raises `versionCode` and the iOS build number by one, merges the change into `main` and pushes the tag. The tag starts **Build release**.
 
+   Choose the `track` too. It decides where the finished build goes on Google Play:
+
+   | track | Google Play |
+   |---|---|
+   | skip (default) | Nothing is uploaded |
+   | internal | Internal testing |
+   | alpha | Closed testing, the default closed track |
+   | beta | Open testing |
+   | production | Everyone. Refused for a prerelease |
+
 3. Wait for **Build release** in the Actions tab. It builds and signs the Android App Bundle, then creates the GitHub release with generated notes. A tag with a hyphen, such as `1.0.0-alpha02`, becomes a prerelease.
 4. Open the finished run and download the artifact named after the tag. GitHub keeps it for 30 days. It holds:
    - `androidApp-release.aab`: the signed bundle to upload to Play Console.
    - `mapping.txt`: the R8 mapping, to decode stack traces.
    - `native-libs.zip`: the native libraries, to decode native crashes.
-5. Smoke test the release build on a device, as described in [Shrinking](#shrinking).
+5. If you chose a track, wait for **Deploy to Google Play**, which starts when the GitHub release is published. It releases the build to everyone on that track, once Google has finished any review.
+6. Smoke test the release build on a device, as described in [Shrinking](#shrinking). Do this before a production release: choose `skip` or a testing track first, then deploy by hand.
 
-To build an existing tag again, choose **Build release > Run workflow** and enter the tag. A GitHub release that already exists is left as it is.
+To build an existing tag again, choose **Build release > Run workflow** and enter the tag. A GitHub release that already exists is left as it is, and nothing is deployed.
+
+### Deploying by hand
+
+Use this to deploy a tag made with `skip`, to try a failed deploy again, or to test the setup:
+
+1. Open **Actions > Deploy to Google Play > Run workflow** and keep the branch on `main`.
+2. Enter the tag and choose the track. The artifact from **Build release** must not have expired; if it has, run **Build release** for the tag again.
+3. Leave **validate-only** ticked for a test: Google Play checks the upload and releases nothing. Clear it to release for real.
+
+Google Play accepts each `versionCode` once. A test with a version that is already on Google Play therefore fails, even when the setup is right.
+
+### Release notes
+
+The deploy sends "Bug fixes and general improvements" as the release notes. To write your own, add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` with at most 500 characters. For a deploy that starts by itself, the file must be on `main` before the version bump. For a deploy by hand, it only has to be on `main`.
 
 ### If the version bump fails
 
@@ -128,6 +167,8 @@ git checkout main && git pull
 git tag -a 1.0.0-alpha04 -m "1.0.0-alpha04"
 git push origin 1.0.0-alpha04
 ```
+
+A tag with this message is not deployed. To deploy it, use the message `release-track:` followed by the track, such as `release-track:alpha`, or deploy by hand.
 
 The tag must equal `versionName` in `androidApp/build.gradle.kts`, or **Build release** stops before it builds.
 

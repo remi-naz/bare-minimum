@@ -35,3 +35,4 @@ Each file records one decision: what was decided, when, why, and what it means f
 | [0020](0020-flat-state-without-logic.md) | UI state is flat and holds no logic; the ViewModel works out every derived value | 2026-12-25 | Accepted |
 | [0021](0021-standards-checks-in-gradle.md) | Development rules checked by Gradle with Konsist, small tasks and explicit API mode | 2026-12-30 | Accepted |
 | [0022](0022-version-bump-workflow.md) | Versions raised and tagged by a GitHub Actions workflow with a release bot | 2026-12-31 | Accepted |
+| [0023](0023-play-deploy-with-fastlane.md) | Google Play deploys by a GitHub Actions workflow with fastlane | 2026-12-31 | Accepted |

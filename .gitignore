@@ -36,3 +36,9 @@ keystore.properties
 
 # Release bundle and R8 mapping.txt written to androidApp/release/
 androidApp/release/
+
+# fastlane and Bundler
+fastlane/play-service-account.json
+fastlane/report.xml
+.bundle/
+vendor/bundle/

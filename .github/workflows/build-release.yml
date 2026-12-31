@@ -170,9 +170,18 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Get a token for the release bot
+        # GitHub starts no workflow for a release made with the default token, so deploy.yml would not run.
+        id: bot
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.PR_COMBI_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.PR_COMBI_BOT_PRIVATE_KEY }}
+          permission-contents: write
+
       - name: Create the GitHub release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           # A second run for the same tag rebuilds the bundle and keeps the release it already has.

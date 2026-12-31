@@ -1,0 +1,39 @@
+# Uploads a release bundle to Google Play. Run by .github/workflows/deploy.yml.
+# Setup and use: docs/05-release.md.
+
+opt_out_usage
+# Without this, every run writes a generated fastlane/README.md.
+skip_docs
+
+default_platform(:android)
+
+# Google Play's API names: alpha is closed testing and beta is open testing.
+PLAY_TRACKS = %w[internal alpha beta production].freeze
+
+platform :android do
+  desc "Upload a signed bundle to a Google Play track: fastlane deploy track:internal aab_dir:<folder> [validate_only:true]"
+  lane :deploy do |options|
+    track = options[:track].to_s
+    unless PLAY_TRACKS.include?(track)
+      UI.user_error!("Unknown track '#{track}'. Use one of: #{PLAY_TRACKS.join(', ')}.")
+    end
+
+    # A lane runs inside fastlane/, so a relative folder is read from the repository root instead.
+    UI.user_error!("Pass aab_dir, the folder that holds the bundle.") if options[:aab_dir].to_s.empty?
+    aab_dir = File.expand_path(options[:aab_dir], File.expand_path("..", __dir__))
+    bundles = Dir.glob(File.join(aab_dir, "**", "*.aab"))
+    UI.user_error!("Expected one .aab file in #{aab_dir}, found #{bundles.size}.") unless bundles.size == 1
+
+    # The R8 mapping is not passed: the Android Gradle plugin already puts it inside the bundle.
+    upload_to_play_store(
+      track: track,
+      aab: bundles.first,
+      release_status: "completed",
+      validate_only: options[:validate_only] == true,
+      # Only the release notes come from this repository. The store listing is edited in Play Console.
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end
