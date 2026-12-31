@@ -92,7 +92,7 @@ BareMinimum/
 │   └── entry/{api,impl}       Entry editor (add, edit, delete) pushed on any tab, and the app-wide Undo snackbar
 ├── tools/konsist/             Konsist tests of the architecture rules, JVM only, not part of the app (`verifyStandards`)
 ├── docs/                      Product spec, one spec per screen (`specs/`), architecture notes, data model, screens, release, design reference, privacy policy page
-└── .github/workflows/         checks.yml: runs the tests and builds on pull requests; build-release.yml: builds the signed Android bundle for a release tag; static.yml: deploys docs/privacy to GitHub Pages
+└── .github/workflows/         checks.yml: runs the tests and builds on pull requests; version-bump.yml: raises the version and tags it; build-release.yml: builds the signed Android bundle for a release tag; static.yml: deploys docs/privacy to GitHub Pages
 ```
 
 Inside a feature impl module (`feature/<name>/impl/src/commonMain/kotlin/dev/ridill/bareminimum/feature/<name>/impl/`):
