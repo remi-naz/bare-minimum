@@ -92,17 +92,17 @@ The bypass lets the bot merge without approvals or finished checks, so keep its 
 
 ## Tag signing key
 
-GitHub shows a tag as verified only when it carries a signature that matches a signing key on the account of the tagger. A GitHub App such as the release bot cannot hold a signing key, so the tags name you as tagger and use a key made only for this. Set it up once:
+GitHub shows a tag as verified only when it carries a signature that matches a signing key on the account of the tagger. A GitHub App such as the release bot cannot hold a signing key, so the tags name you as tagger and use a key that only signs tags. One such key can serve all the developer's projects: each repository gets its own copy of the secret and variables. Make it once, then repeat steps 3 and 4 for each repository:
 
 1. Create a key with no passphrase, outside the repository:
 
    ```bash
-   ssh-keygen -t ed25519 -N "" -C "bareminimum release tags" -f ~/.ssh/bareminimum_tag_signing
+   ssh-keygen -t ed25519 -N "" -C "release tags" -f ~/.ssh/release_tag_signing
    ```
 
-2. In GitHub, open **Settings > SSH and GPG keys > New SSH key**, choose the key type **Signing Key**, and paste `~/.ssh/bareminimum_tag_signing.pub`. Do not add it as an authentication key.
-3. In the repository, open **Settings > Secrets and variables > Actions**. Add the secret `TAG_SIGNING_KEY` with the whole content of `~/.ssh/bareminimum_tag_signing`, and the two variables `TAG_SIGNER_NAME` and `TAG_SIGNER_EMAIL`: your GitHub name and an email address that is verified on your account, such as your `...@users.noreply.github.com` address.
-4. Keep the private key file in a password manager and delete it from the disk, or keep it only for tagging by hand. If it leaks, remove the public key from your GitHub account and make a new one.
+2. In GitHub, open **Settings > SSH and GPG keys > New SSH key**, choose the key type **Signing Key**, and paste `~/.ssh/release_tag_signing.pub`. Do not add it as an authentication key.
+3. In the repository, open **Settings > Secrets and variables > Actions**. Add the secret `TAG_SIGNING_KEY` with the whole content of `~/.ssh/release_tag_signing`, and the two variables `TAG_SIGNER_NAME` and `TAG_SIGNER_EMAIL`: your GitHub name and an email address that is verified on your account, such as your `...@users.noreply.github.com` address.
+4. Keep the private key file in a password manager and delete it from the disk, or keep it only for tagging by hand. If it leaks, remove the public key from your GitHub account, make a new one, and replace the secret in every repository that uses it.
 
 The key can only sign. It cannot push code or log in to anything.
 
