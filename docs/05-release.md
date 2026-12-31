@@ -7,7 +7,7 @@ How to version, sign, tag, build and deploy a release of BareMinimum.
 - Version names follow semantic versioning with pre-release suffixes: `1.0.0-alpha01`, `1.0.0-alpha02`, `1.0.0-beta01`, `1.0.0`.
 - Android: `versionName` and `versionCode` in `androidApp/build.gradle.kts`. Bump `versionCode` by 1 for every build uploaded to Google Play.
 - iOS: `MARKETING_VERSION` (numbers only, for example `1.0.0`, since the App Store rejects suffixes) and `CURRENT_PROJECT_VERSION` (the build number) in `iosApp/Configuration/Config.xcconfig`.
-- Every release is a git tag named exactly like the Android `versionName`, without a `v` prefix, on a commit on `main`.
+- Every release is a signed, annotated git tag on a commit on `main`, named `v` plus the Android `versionName`, such as `v1.0.0-alpha04`. GitHub must show it as verified (DEV-96). `versionName` itself has no `v`.
 
 | Tag | Android versionName / versionCode | iOS version / build |
 |---|---|---|
@@ -15,7 +15,7 @@ How to version, sign, tag, build and deploy a release of BareMinimum.
 | 1.0.0-alpha02 | 1.0.0-alpha02 / 2 | 1.0.0 / 2 |
 | 1.0.0-alpha03 | 1.0.0-alpha03 / 3 | 1.0.0 / 3 |
 
-The table covers the releases made by hand. For later ones, see the tags and the GitHub releases.
+The table covers the releases made by hand. These three tags have no `v` and no signature, and they stay as they are. For later ones, see the tags and the GitHub releases.
 
 ## Shrinking
 
@@ -90,6 +90,22 @@ The workflow `.github/workflows/version-bump.yml` acts as a GitHub App, the rele
 
 The bypass lets the bot merge without approvals or finished checks, so keep its private key only in the secrets.
 
+## Tag signing key
+
+GitHub shows a tag as verified only when it carries a signature that matches a signing key on the account of the tagger. A GitHub App such as the release bot cannot hold a signing key, so the tags name you as tagger and use a key made only for this. Set it up once:
+
+1. Create a key with no passphrase, outside the repository:
+
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C "bareminimum release tags" -f ~/.ssh/bareminimum_tag_signing
+   ```
+
+2. In GitHub, open **Settings > SSH and GPG keys > New SSH key**, choose the key type **Signing Key**, and paste `~/.ssh/bareminimum_tag_signing.pub`. Do not add it as an authentication key.
+3. In the repository, open **Settings > Secrets and variables > Actions**. Add the secret `TAG_SIGNING_KEY` with the whole content of `~/.ssh/bareminimum_tag_signing`, and the two variables `TAG_SIGNER_NAME` and `TAG_SIGNER_EMAIL`: your GitHub name and an email address that is verified on your account, such as your `...@users.noreply.github.com` address.
+4. Keep the private key file in a password manager and delete it from the disk, or keep it only for tagging by hand. If it leaks, remove the public key from your GitHub account and make a new one.
+
+The key can only sign. It cannot push code or log in to anything.
+
 ## Google Play access
 
 The workflow `.github/workflows/deploy.yml` uploads to Google Play with [fastlane](https://docs.fastlane.tools). It signs in as a service account, a Google account for programs. Set this up once.
@@ -111,13 +127,13 @@ Keep the JSON file in a password manager and never in the repository. Anyone who
 
    | From | bump-type | prerelease | Result |
    |---|---|---|---|
-   | 1.0.0-alpha03 | build | alpha | 1.0.0-alpha04 |
+   | 1.0.0-alpha03 | build | alpha | 1.0.0-alpha04 (tag `v1.0.0-alpha04`) |
    | 1.0.0-alpha04 | build | beta | 1.0.0-beta01 |
    | 1.0.0-beta01 | build | *(empty)* | 1.0.0 |
    | 1.0.0 | patch | *(empty)* | 1.0.1 |
    | 1.0.1 | minor | alpha | 1.1.0-alpha01 |
 
-   The workflow raises `versionCode` and the iOS build number by one, merges the change into `main` and pushes the tag. The tag starts **Build release**.
+   The workflow raises `versionCode` and the iOS build number by one, merges the change into `main` and pushes the tag. The tag is signed with the key above and starts **Build release**.
 
    Choose the `track` too. It decides where the finished build goes on Google Play:
 
@@ -129,7 +145,7 @@ Keep the JSON file in a password manager and never in the repository. Anyone who
    | beta | Open testing |
    | production | Everyone. Refused for a prerelease |
 
-3. Wait for **Build release** in the Actions tab. It builds and signs the Android App Bundle, then creates the GitHub release with generated notes. A tag with a hyphen, such as `1.0.0-alpha02`, becomes a prerelease.
+3. Wait for **Build release** in the Actions tab. It builds and signs the Android App Bundle, then creates the GitHub release with generated notes. A tag with a hyphen, such as `v1.0.0-alpha02`, becomes a prerelease. It first stops unless GitHub shows the tag as verified (DEV-96).
 4. Open the finished run and download the artifact named after the tag. GitHub keeps it for 30 days. It holds:
    - `androidApp-release.aab`: the signed bundle to upload to Play Console.
    - `mapping.txt`: the R8 mapping, to decode stack traces.
@@ -164,13 +180,15 @@ Use this only when the workflow cannot run. Change the versions listed under [Ve
 
 ```bash
 git checkout main && git pull
-git tag -a 1.0.0-alpha04 -m "1.0.0-alpha04"
-git push origin 1.0.0-alpha04
+git tag -s v1.0.0-alpha04 -m "release-track:skip"
+git push origin v1.0.0-alpha04
 ```
 
-A tag with this message is not deployed. To deploy it, use the message `release-track:` followed by the track, such as `release-track:alpha`, or deploy by hand.
+`-s` signs the tag with the key Git is set up to use, which must be a signing key on your GitHub account (`git config gpg.format ssh` and `git config user.signingkey <public key file>`). Never use `-a`: it makes an unsigned tag, which **Build release** refuses. A signed commit does not make the tag signed: `commit.gpgsign` does not cover tags.
 
-The tag must equal `versionName` in `androidApp/build.gradle.kts`, or **Build release** stops before it builds.
+The message `release-track:skip` means the tag is not deployed. To deploy it, use `release-track:` followed by the track, such as `release-track:alpha`, or deploy by hand.
+
+The tag minus its `v` must equal `versionName` in `androidApp/build.gradle.kts`, or **Build release** stops before it builds.
 
 ### Building on your own machine
 

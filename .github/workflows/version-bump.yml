@@ -57,6 +57,16 @@ jobs:
             exit 1
           fi
 
+      - name: Check the tag signing key
+        env:
+          TAG_SIGNING_KEY: ${{ secrets.TAG_SIGNING_KEY }}
+        run: |
+          # Without the key the tag would be unsigned, and Build release refuses an unverified tag (DEV-96).
+          if ! grep -q 'BEGIN OPENSSH PRIVATE KEY' <<< "$TAG_SIGNING_KEY"; then
+            echo "::error::Repository secret TAG_SIGNING_KEY is missing or is not an OpenSSH private key. See docs/05-release.md."
+            exit 1
+          fi
+
       - name: Check the track
         env:
           PRERELEASE: ${{ inputs.prerelease }}
@@ -122,11 +132,21 @@ jobs:
 
       - name: Tag the merged commit
         env:
-          VERSION: ${{ steps.bump.outputs.new_version }}
+          TAG: ${{ steps.bump.outputs.new_tag }}
           COMMIT: ${{ steps.merge.outputs.commit }}
           TRACK: ${{ inputs.track }}
+          TAG_SIGNING_KEY: ${{ secrets.TAG_SIGNING_KEY }}
+          TAG_SIGNER_NAME: ${{ vars.TAG_SIGNER_NAME }}
+          TAG_SIGNER_EMAIL: ${{ vars.TAG_SIGNER_EMAIL }}
         run: |
           # deploy.yml reads the track from the tag's message once the release is published.
           git fetch origin main
-          git tag -a "$VERSION" -m "release-track:$TRACK" "$COMMIT"
-          git push origin "refs/tags/$VERSION"
+          key="$RUNNER_TEMP/tag-signing-key"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$TAG_SIGNING_KEY" > "$key")
+          # GitHub matches the signature to the account that owns the tagger's email, and a GitHub App cannot
+          # hold a signing key. The tagger is therefore the person whose account holds the public half.
+          git -c user.name="$TAG_SIGNER_NAME" -c user.email="$TAG_SIGNER_EMAIL" \
+            -c gpg.format=ssh -c user.signingkey="$key" \
+            tag -s "$TAG" -m "release-track:$TRACK" "$COMMIT"
+          git push origin "refs/tags/$TAG"

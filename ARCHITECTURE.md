@@ -94,7 +94,7 @@ BareMinimum/
 ├── tools/konsist/             Konsist tests of the architecture rules, JVM only, not part of the app (`verifyStandards`)
 ├── docs/                      Product spec, one spec per screen (`specs/`), architecture notes, data model, screens, release, design reference, privacy policy page
 ├── fastlane/                  The lane that uploads a bundle to Google Play, and its app settings
-└── .github/workflows/         checks.yml: runs the tests and builds on pull requests; version-bump.yml: raises the version and tags it; build-release.yml: builds the signed Android bundle for a release tag; deploy.yml: uploads that bundle to Google Play; static.yml: deploys docs/privacy to GitHub Pages
+└── .github/workflows/         checks.yml: runs the tests and builds on pull requests; version-bump.yml: raises the version and makes the signed `v` tag; build-release.yml: builds the signed Android bundle for a release tag; deploy.yml: uploads that bundle to Google Play; static.yml: deploys docs/privacy to GitHub Pages
 ```
 
 Inside a feature impl module (`feature/<name>/impl/src/commonMain/kotlin/dev/ridill/bareminimum/feature/<name>/impl/`):

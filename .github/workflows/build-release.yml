@@ -5,11 +5,11 @@ name: Build release
 on:
   push:
     tags:
-      - "[0-9]+.[0-9]+.[0-9]+*"
+      - "v[0-9]+.[0-9]+.[0-9]+*"
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to build and release (for example 1.0.0-alpha03)"
+        description: "Existing tag to build and release (for example v1.0.0-alpha04)"
         required: true
         type: string
 
@@ -36,8 +36,28 @@ jobs:
       - name: Check the tag against versionName
         run: |
           version_name=$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)".*/\1/p' androidApp/build.gradle.kts)
-          if [ "$TAG" != "$version_name" ]; then
+          # versionName has no v. Tags up to 1.0.0-alpha03 have none either, and can still be built again by hand.
+          if [ "${TAG#v}" != "$version_name" ]; then
             echo "::error::Tag '$TAG' does not match versionName '$version_name' in androidApp/build.gradle.kts."
+            exit 1
+          fi
+
+      - name: Check the tag is verified
+        # Tags up to 1.0.0-alpha03 were never signed and have no v, so they can still be built again by hand.
+        if: startsWith(env.TAG, 'v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # A lightweight tag points at the commit and has no signature of its own.
+          read -r type sha < <(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq '.object | "\(.type) \(.sha)"')
+          if [ "$type" != "tag" ]; then
+            echo "::error::Tag '$TAG' is not an annotated tag, so it cannot be signed (DEV-96)."
+            exit 1
+          fi
+          read -r verified reason < <(gh api "repos/$GH_REPO/git/tags/$sha" --jq '.verification | "\(.verified) \(.reason)"')
+          if [ "$verified" != "true" ]; then
+            echo "::error::GitHub does not show tag '$TAG' as verified (reason: $reason). See docs/05-release.md."
             exit 1
           fi
 
