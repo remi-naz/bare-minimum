@@ -14,7 +14,7 @@ The single list of everything to change later: code that breaks a rule, code tha
 - Existing code that breaks a rule is changed only when a task asks for it (AGENT-08, AGENT-09). New code follows the rules anyway.
 - Approved exceptions (DEV-76) are not backlog items, because nothing is meant to change. They stay in the commit body, a code comment and the tech spec.
 
-**Next free ID:** BACK-36
+**Next free ID:** BACK-37
 
 ## Open items
 
@@ -54,6 +54,7 @@ The single list of everything to change later: code that breaks a rule, code tha
 | [BACK-33](#back-33) | Today's clock buttons may not fit at 200% font size | Open | A11Y-TODAY-010 |
 | [BACK-34](#back-34) | Today's clock buttons may not match the spec's motion | Open | UI-TODAY-033, UI-TODAY-037 |
 | [BACK-35](#back-35) | Destructuring uses parentheses instead of square brackets | Open | DEV-94 |
+| [BACK-36](#back-36) | Schedule and Today have helpers used once or twice | Open | DEV-95, ARCH-110 |
 
 ## Details
 
@@ -125,7 +126,7 @@ Only the DAO transactions keep at most one entry running. Room's `@Index` cannot
 - **Rules:** DEV-61
 - **Added:** 2026-12-25
 
-Each feature has its own copy of the fakes in its `commonTest`, because features cannot share test code yet. The formatters in ARCH-101 follow the same pattern.
+Each feature has its own copy of the fakes in its `commonTest`, because features cannot share test code yet. The formatters in ARCH-110 follow the same pattern.
 
 ### BACK-09
 
@@ -409,3 +410,24 @@ In `ClockButtons`, Clock out probably keeps the toggle button's own pressed shap
 - Today: `TodayViewModel` (3) and `TodayScreen` (2).
 - Timesheet: `TimesheetViewModel` and `TimesheetScreen`.
 - Tests: `SpacingTest`, `SchedulesTest`, `ScheduleViewModelTest`, `ScheduleViewModelTotalsTest`, `BreakRulesTest`, `EntryEditorViewModelTest`, `TodayViewModelEntriesTest`, `TodayViewModelNoteTest`, `TodayViewModelLongRunningTest` and `TodayViewModelClockTest`.
+
+### BACK-36
+
+**Schedule and Today have helpers used once or twice**
+
+- **Kind:** Rule gap
+- **Rules:** DEV-95, ARCH-110
+- **Added:** 2026-12-31
+
+34 functions have only one or two call sites and should be inlined:
+
+| File | Used once | Used twice |
+|---|---|---|
+| `ScheduleViewModel` | `initState`, `onWorkingDayToggle`, `mostSharedTiming`, `onCopyConfirm`, `onBackClick`, `onSaveClick`, `toDayTiming` | `daysOrDefault`, `toTimings` |
+| `ScheduleScreen` | `animateTrackBarAsState`, `breakFractionOf`, `dashedPill`, `fadeVerticalEdges`, `copySummary`, `problemText` | `connectedShapes`, `grownBy`, `collapsed` |
+| `TodayViewModel` | `onClockInClick`, `onClockOutClick`, `onBreakClick`, `onResumeClick`, `autosaveNote`, `syncNote`, `buildState`, `toTodayEntryUi` | `finishSave`, `openEntry`, `saveWaitingNote`, `storeNote`, `meterOf`, `sinceDay` |
+| `TodayScreen` | `failureMessage` | `rememberLastWhile` |
+
+Inlining `finishSave` and `storeNote` repeats their error handling in two places each. Ask the developer whether they stay as exceptions (DEV-76). ARCH-103 points to `initState()` and `onSaveClick()`, so update its table in the same change.
+
+`TimeFormat` is copied in `entry`, `settings`, `timesheet` and `timer`, and the short month names in the first three. They belong in `core:designsystem` (ARCH-110). The other features have not been checked for helpers used once or twice.
