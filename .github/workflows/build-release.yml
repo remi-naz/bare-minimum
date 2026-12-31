@@ -70,6 +70,66 @@ jobs:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
         run: printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
 
+      - name: Check the signing values open the key
+        # Gradle signs last, so a wrong value would otherwise fail only after the whole build, about 4 minutes in.
+        # The program is written here, not kept in a file, because the checked out tag may be older than it.
+        # It reads the key the way the Android plugin does. keytool cannot: it ignores the key password of a PKCS12 keystore.
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_ALIAS_PASSWORD: ${{ secrets.SIGNING_KEY_ALIAS_PASSWORD }}
+        run: |
+          cat > "$RUNNER_TEMP/CheckSigningKey.java" <<'JAVA'
+          import java.io.File;
+          import java.io.IOException;
+          import java.security.KeyStore;
+          import java.security.KeyStoreException;
+          import java.security.UnrecoverableKeyException;
+
+          class CheckSigningKey {
+              public static void main(String[] args) throws Exception {
+                  String storePassword = System.getenv("SIGNING_STORE_PASSWORD");
+                  String alias = System.getenv("SIGNING_KEY_ALIAS");
+                  String keyPassword = System.getenv("SIGNING_KEY_ALIAS_PASSWORD");
+
+                  KeyStore store = null;
+                  try {
+                      store = KeyStore.getInstance(new File(args[0]), storePassword.toCharArray());
+                  } catch (KeyStoreException e) {
+                      fail("SIGNING_KEYSTORE_BASE64 is not a keystore file.");
+                  } catch (IOException e) {
+                      if (!(e.getCause() instanceof UnrecoverableKeyException)) {
+                          fail("SIGNING_KEYSTORE_BASE64 is a damaged or incomplete keystore file.");
+                      }
+                      fail("SIGNING_STORE_PASSWORD does not open the keystore." + edgeHint(storePassword));
+                  }
+                  if (!store.isKeyEntry(alias)) {
+                      fail("SIGNING_KEY_ALIAS is not a key in the keystore." + edgeHint(alias)
+                              + " List the names with: keytool -list -keystore <file>");
+                  }
+                  try {
+                      store.getKey(alias, keyPassword.toCharArray());
+                  } catch (UnrecoverableKeyException e) {
+                      String typeHint = store.getType().equalsIgnoreCase("PKCS12")
+                              ? " This is a PKCS12 keystore, where it is normally the same as SIGNING_STORE_PASSWORD."
+                              : "";
+                      fail("SIGNING_KEY_ALIAS_PASSWORD does not unlock the key." + edgeHint(keyPassword) + typeHint);
+                  }
+                  System.out.println("The signing values open the key.");
+              }
+
+              static String edgeHint(String value) {
+                  return value.equals(value.strip()) ? "" : " It starts or ends with a space or line break.";
+              }
+
+              static void fail(String message) {
+                  System.out.println("::error::" + message);
+                  System.exit(1);
+              }
+          }
+          JAVA
+          java "$RUNNER_TEMP/CheckSigningKey.java" "$RUNNER_TEMP/upload.jks"
+
       - name: Build the release bundle
         env:
           BAREMINIMUM_STORE_FILE: ${{ runner.temp }}/upload.jks
