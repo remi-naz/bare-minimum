@@ -92,7 +92,7 @@ BareMinimum/
 │   └── entry/{api,impl}       Entry editor (add, edit, delete) pushed on any tab, and the app-wide Undo snackbar
 ├── tools/konsist/             Konsist tests of the architecture rules, JVM only, not part of the app (`verifyStandards`)
 ├── docs/                      Product spec, one spec per screen (`specs/`), architecture notes, data model, screens, release, design reference, privacy policy page
-└── .github/workflows/         checks.yml: runs the tests and builds on pull requests; static.yml: deploys docs/privacy to GitHub Pages
+└── .github/workflows/         checks.yml: runs the tests and builds on pull requests; build-release.yml: builds the signed Android bundle for a release tag; static.yml: deploys docs/privacy to GitHub Pages
 ```
 
 Inside a feature impl module (`feature/<name>/impl/src/commonMain/kotlin/dev/ridill/bareminimum/feature/<name>/impl/`):
@@ -401,7 +401,7 @@ Settings: one Preferences DataStore file `bareminimum.preferences_pb` (`PREFEREN
 
 **ARCH-92** Backup: `android:allowBackup="true"` with no backup rules, so Android Auto Backup includes `bareminimum.db` and `bareminimum.preferences_pb`; on iOS both files are in Documents and go into device backups. The privacy policy says so. Never add backup exclusions, cloud backup or an export format without approval.
 
-**ARCH-93** There is no authentication, encryption or secret in the app. Never add API keys, tokens or credentials to the code or resources. Signing secrets live only in `local.properties` or `BAREMINIMUM_*` environment variables (DEV-55).
+**ARCH-93** There is no authentication, encryption or secret in the app. Never add API keys, tokens or credentials to the code or resources. Signing secrets live only in `local.properties` or `BAREMINIMUM_*` environment variables (DEV-55). The release workflow reads them from the repository's GitHub Actions secrets ([docs/05-release.md](docs/05-release.md)).
 
 **ARCH-94** The app must not log user data. There is no logging library; Koin's `androidLogger()` is the only logger. Ask before adding logging or crash reporting (DEV-58).
 

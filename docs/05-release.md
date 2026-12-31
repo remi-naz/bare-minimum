@@ -40,11 +40,33 @@ Google Play App Signing holds the real app signing key. We sign uploads with an 
 
    `release.storeFile` can be absolute or relative to the project root.
 
-4. For CI, set the same values as environment variables instead: `BAREMINIMUM_STORE_FILE`, `BAREMINIMUM_STORE_PASSWORD`, `BAREMINIMUM_KEY_ALIAS`, `BAREMINIMUM_KEY_PASSWORD`. Values in `local.properties` win over environment variables.
+4. For GitHub Actions, add the four repository secrets in [Signing secrets for GitHub Actions](#signing-secrets-for-github-actions).
+
+The build also reads these environment variables, which the release workflow sets: `BAREMINIMUM_STORE_FILE`, `BAREMINIMUM_STORE_PASSWORD`, `BAREMINIMUM_KEY_ALIAS`, `BAREMINIMUM_KEY_PASSWORD`. Values in `local.properties` win over them.
 
 If any of the four values is missing, the release build type has no signing config and Gradle produces an unsigned artifact. Debug builds are not affected.
 
 Never commit: `*.jks`, `*.keystore`, `keystore/`, `keystore.properties`, `local.properties` (all in `.gitignore`).
+
+## Signing secrets for GitHub Actions
+
+The workflow `.github/workflows/build-release.yml` signs the bundle with four repository secrets. Add them once, and again if the upload key changes.
+
+| Secret | Value |
+|---|---|
+| `SIGNING_KEYSTORE_BASE64` | The keystore file as base64 text |
+| `SIGNING_STORE_PASSWORD` | Same as `release.storePassword` |
+| `SIGNING_KEY_ALIAS` | Same as `release.keyAlias` |
+| `SIGNING_KEY_ALIAS_PASSWORD` | Same as `release.keyPassword`, the password of the key that `release.keyAlias` names |
+
+1. Copy the keystore as base64 text to the clipboard:
+
+   ```bash
+   base64 -i ~/keystores/bareminimum-upload.jks | pbcopy
+   ```
+
+2. In the repository, open **Settings > Secrets and variables > Actions** and choose **New repository secret**. Paste the text as `SIGNING_KEYSTORE_BASE64`.
+3. Add the other three secrets the same way.
 
 ## Cutting a release
 
@@ -57,22 +79,35 @@ Never commit: `*.jks`, `*.keystore`, `keystore/`, `keystore.properties`, `local.
    git push origin 1.0.0-alpha02
    ```
 
-3. Build the signed Android App Bundle (for Play) or APK (for sideloading):
+   The tag must equal `versionName` in `androidApp/build.gradle.kts`, or the workflow stops before it builds.
 
-   ```bash
-   ./gradlew :androidApp:bundleRelease
-   ./gradlew :androidApp:assembleRelease
-   ```
+3. Wait for **Build release** in the Actions tab. It builds and signs the Android App Bundle, then creates the GitHub release with generated notes. A tag with a hyphen, such as `1.0.0-alpha02`, becomes a prerelease.
+4. Open the finished run and download the artifact named after the tag. GitHub keeps it for 30 days. It holds:
+   - `androidApp-release.aab`: the signed bundle to upload to Play Console.
+   - `mapping.txt`: the R8 mapping, to decode stack traces.
+   - `native-libs.zip`: the native libraries, to decode native crashes.
+5. Smoke test the release build on a device, as described in [Shrinking](#shrinking).
 
-   Output: `androidApp/build/outputs/bundle/release/androidApp-release.aab` and `androidApp/build/outputs/apk/release/androidApp-release.apk`.
+To build an existing tag again, choose **Build release > Run workflow** and enter the tag. A GitHub release that already exists is left as it is.
 
-4. Check the APK signature if needed:
+### Building on your own machine
 
-   ```bash
-   $ANDROID_HOME/build-tools/<version>/apksigner verify --print-certs androidApp/build/outputs/apk/release/androidApp-release.apk
-   ```
+With the signing values in `local.properties`, build the bundle (for Play) or the APK (for sideloading):
 
-5. Optionally create a GitHub release from the tag and attach the APK (`gh release create 1.0.0-alpha02 --prerelease <apk>`).
+```bash
+./gradlew :androidApp:bundleRelease
+./gradlew :androidApp:assembleRelease
+```
+
+Output: `androidApp/build/outputs/bundle/release/androidApp-release.aab` and `androidApp/build/outputs/apk/release/androidApp-release.apk`.
+
+Check the APK signature if needed:
+
+```bash
+$ANDROID_HOME/build-tools/<version>/apksigner verify --print-certs androidApp/build/outputs/apk/release/androidApp-release.apk
+```
+
+### iOS
 
 iOS builds are archived in Xcode (Product > Archive) from `iosApp/`; signing uses the team set in `TEAM_ID` in `Config.xcconfig`.
 
