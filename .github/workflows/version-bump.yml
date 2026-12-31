@@ -1,0 +1,109 @@
+# Raises the version on main and pushes its tag, which starts build-release.yml.
+# Setup and use: docs/05-release.md.
+name: Version bump
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump-type:
+        description: "Part to raise. 'build' keeps x.y.z: use it for the next prerelease, or to finalize one."
+        required: true
+        type: choice
+        default: build
+        options:
+          - build
+          - patch
+          - minor
+          - major
+      prerelease:
+        description: "Prerelease label: alpha, beta or rc. The number is added for you. Clear it for a final version."
+        required: false
+        type: string
+        # Not empty, so that a run with the defaults never finalizes a version by accident.
+        default: alpha
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# Two runs at once would pick the same version.
+concurrency:
+  group: version-bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Bump, merge and tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check the branch
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::Run this workflow from main, not from $REF."
+            exit 1
+          fi
+
+      # GitHub starts no workflow for a tag pushed with the default token, so build-release.yml would not run.
+      # The bot must also be on the bypass list of main's ruleset. The merge below cannot meet its rules:
+      # two approvals, and both checks passed.
+      - name: Get a token for the release bot
+        id: bot
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.PR_COMBI_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.PR_COMBI_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          # The script numbers a prerelease from the existing tags.
+          fetch-depth: 0
+          token: ${{ steps.bot.outputs.token }}
+
+      - name: Bump the version
+        id: bump
+        env:
+          BUMP_TYPE: ${{ inputs.bump-type }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: python3 .github/scripts/bump_version.py "$BUMP_TYPE" "$PRERELEASE"
+
+      - name: Push the bump branch
+        env:
+          VERSION: ${{ steps.bump.outputs.new_version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "chore/bump-$VERSION"
+          git commit -m "Release: version $VERSION" androidApp/build.gradle.kts iosApp/Configuration/Config.xcconfig
+          git push origin "chore/bump-$VERSION"
+
+      - name: Merge it through a pull request
+        id: merge
+        # main accepts only signed commits. GitHub signs a squash merge itself, so the bot needs no signing key.
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          VERSION: ${{ steps.bump.outputs.new_version }}
+          CODE: ${{ steps.bump.outputs.new_code }}
+        run: |
+          pr=$(gh pr create --base main --head "chore/bump-$VERSION" \
+            --title "Release: version $VERSION" \
+            --body "Version bump to $VERSION (versionCode $CODE), made by the Version bump workflow.")
+          # Without --admin, gh stops at the unmet rules and never tries the bypass.
+          gh pr merge "$pr" --squash --admin --delete-branch
+          commit=$(gh pr view "$pr" --json mergeCommit --jq .mergeCommit.oid)
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      - name: Tag the merged commit
+        env:
+          VERSION: ${{ steps.bump.outputs.new_version }}
+          COMMIT: ${{ steps.merge.outputs.commit }}
+        run: |
+          git fetch origin main
+          git tag -a "$VERSION" -m "$VERSION" "$COMMIT"
+          git push origin "refs/tags/$VERSION"

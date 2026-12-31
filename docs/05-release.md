@@ -12,6 +12,10 @@ How to version, sign, tag and build a release of BareMinimum.
 | Tag | Android versionName / versionCode | iOS version / build |
 |---|---|---|
 | 1.0.0-alpha01 | 1.0.0-alpha01 / 1 | 1.0.0 / 1 |
+| 1.0.0-alpha02 | 1.0.0-alpha02 / 2 | 1.0.0 / 2 |
+| 1.0.0-alpha03 | 1.0.0-alpha03 / 3 | 1.0.0 / 3 |
+
+The table covers the releases made by hand. For later ones, see the tags and the GitHub releases.
 
 ## Shrinking
 
@@ -68,18 +72,36 @@ The workflow `.github/workflows/build-release.yml` signs the bundle with four re
 2. In the repository, open **Settings > Secrets and variables > Actions** and choose **New repository secret**. Paste the text as `SIGNING_KEYSTORE_BASE64`.
 3. Add the other three secrets the same way.
 
+## Release bot
+
+The workflow `.github/workflows/version-bump.yml` acts as a GitHub App, the release bot. GitHub starts no workflow for a tag pushed with the default token, so the release build would not run. Set the bot up once:
+
+1. Install the app on this repository. It needs read and write access to **Contents** and **Pull requests**.
+2. Add two repository secrets, in the same place as the signing secrets:
+
+   | Secret | Value |
+   |---|---|
+   | `PR_COMBI_BOT_CLIENT_ID` | The app's client ID |
+   | `PR_COMBI_BOT_PRIVATE_KEY` | The whole private key file (`.pem`) of the app |
+
+3. In **Settings > Rules > Rulesets**, open the ruleset for `main` and add the app to the **Bypass list**. Without this the workflow cannot merge the version bump.
+
+The bypass lets the bot merge without approvals or finished checks, so keep its private key only in the secrets.
+
 ## Cutting a release
 
-1. On a branch, bump the versions above and add a row to the table. Merge it into `main`.
-2. Tag the merge commit on `main` and push the tag:
+1. Check that the latest **Checks** run on `main` passed.
+2. Open **Actions > Version bump > Run workflow**, keep the branch on `main`, and fill in the two inputs:
 
-   ```bash
-   git checkout main && git pull
-   git tag -a 1.0.0-alpha02 -m "1.0.0-alpha02"
-   git push origin 1.0.0-alpha02
-   ```
+   | From | bump-type | prerelease | Result |
+   |---|---|---|---|
+   | 1.0.0-alpha03 | build | alpha | 1.0.0-alpha04 |
+   | 1.0.0-alpha04 | build | beta | 1.0.0-beta01 |
+   | 1.0.0-beta01 | build | *(empty)* | 1.0.0 |
+   | 1.0.0 | patch | *(empty)* | 1.0.1 |
+   | 1.0.1 | minor | alpha | 1.1.0-alpha01 |
 
-   The tag must equal `versionName` in `androidApp/build.gradle.kts`, or the workflow stops before it builds.
+   The workflow raises `versionCode` and the iOS build number by one, merges the change into `main` and pushes the tag. The tag starts **Build release**.
 
 3. Wait for **Build release** in the Actions tab. It builds and signs the Android App Bundle, then creates the GitHub release with generated notes. A tag with a hyphen, such as `1.0.0-alpha02`, becomes a prerelease.
 4. Open the finished run and download the artifact named after the tag. GitHub keeps it for 30 days. It holds:
@@ -89,6 +111,23 @@ The workflow `.github/workflows/build-release.yml` signs the bundle with four re
 5. Smoke test the release build on a device, as described in [Shrinking](#shrinking).
 
 To build an existing tag again, choose **Build release > Run workflow** and enter the tag. A GitHub release that already exists is left as it is.
+
+### If the version bump fails
+
+- **Before the merge:** delete the branch `chore/bump-<version>` and its pull request if they exist, then run the workflow again.
+- **After the merge, with no tag:** do not run it again, because that would raise the version twice. Push the tag by hand, as below.
+
+### Tagging by hand
+
+Use this only when the workflow cannot run. Change the versions listed under [Versioning](#versioning) on a branch and merge it into `main`. Then tag the merge commit:
+
+```bash
+git checkout main && git pull
+git tag -a 1.0.0-alpha04 -m "1.0.0-alpha04"
+git push origin 1.0.0-alpha04
+```
+
+The tag must equal `versionName` in `androidApp/build.gradle.kts`, or **Build release** stops before it builds.
 
 ### Building on your own machine
 
