@@ -72,6 +72,8 @@ The workflow `.github/workflows/build-release.yml` signs the bundle with four re
 2. In the repository, open **Settings > Secrets and variables > Actions** and choose **New repository secret**. Paste the text as `SIGNING_KEYSTORE_BASE64`.
 3. Add the other three secrets the same way.
 
+The workflow tests these values before it builds. If one is wrong, the run stops within seconds and the error names the secret to fix.
+
 ## Release bot
 
 The workflow `.github/workflows/version-bump.yml` acts as a GitHub App, the release bot. GitHub starts no workflow for a tag pushed with the default token, so the release build would not run. Set the bot up once:
