@@ -34,7 +34,7 @@ private fun Duration.hoursAndMinutes(): Pair<Long, Long> {
 /** `5h 48m`, `8h` or `35m`. */
 @Composable
 public fun formatDuration(duration: Duration): String {
-    val (hours, minutes) = duration.hoursAndMinutes()
+    val [hours, minutes] = duration.hoursAndMinutes()
     return when {
         hours > 0 && minutes > 0 -> stringResource(Res.string.duration_hours_minutes, hours, minutes)
         hours > 0 -> stringResource(Res.string.duration_hours, hours)
@@ -91,14 +91,14 @@ private fun Long.twoDigits(): String = toString().padStart(2, '0')
 /** `05h:48m:12s`, `00h:35m:00s` or `105h:00m:00s`. */
 @Composable
 public fun formatClockDuration(duration: Duration): String {
-    val (hours, minutes, seconds) = duration.toClockParts().padded()
+    val [hours, minutes, seconds] = duration.toClockParts().padded()
     return stringResource(Res.string.duration_clock, hours, minutes, seconds)
 }
 
 /** The spoken form of [formatClockDuration]: "5 hours 48 minutes 12 seconds", always all three parts. */
 @Composable
 public fun speakClockDuration(duration: Duration): String {
-    val (hours, minutes, seconds) = duration.toClockParts()
+    val [hours, minutes, seconds] = duration.toClockParts()
     return stringResource(
         Res.string.duration_spoken_hours_minutes_seconds,
         pluralStringResource(Res.plurals.duration_hours_spoken, hours.toInt(), hours),

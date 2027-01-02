@@ -68,7 +68,7 @@ internal class TodayViewModelLongRunningTest : TodayViewModelTestBase() {
 
         send(second, TodayIntent.OnFixEndTimeClick)
 
-        val (event, callsBefore) = secondEvents.single()
+        val [event, callsBefore] = secondEvents.single()
         assertEquals(TodayEvent.OpenEntry(typedId), event)
         assertTrue(EntryCall.UpdateRunningNote("Draft") in callsBefore)
     }

@@ -22,8 +22,10 @@
     <!-- Spoken version of the chip: full weekday, day of month, full month. -->
     <string name="schedule_effective_from_description">Changes apply from %1$s %2$d %3$s. Earlier weeks keep the hours that applied then.</string>
     <string name="schedule_week_total_description">Expected every week, %1$s</string>
-    <!-- The weekly total when no day is a working day. -->
-    <string name="schedule_week_total_none">0h</string>
+    <!-- The units after the rolling weekly total's hours and minutes ("37h 30m"). They match the units in core:designsystem's duration strings. -->
+    <string name="schedule_week_total_unit_hours">h</string>
+    <string name="schedule_week_total_unit_minutes">m</string>
+    <!-- Read out for the weekly total when no day is a working day. -->
     <string name="schedule_week_total_none_spoken">0 hours</string>
     <plurals name="schedule_working_days">
         <item quantity="one">%1$d working day</item>
@@ -119,16 +121,4 @@
     <string name="month_10">October</string>
     <string name="month_11">November</string>
     <string name="month_12">December</string>
-    <string name="month_short_1">Jan</string>
-    <string name="month_short_2">Feb</string>
-    <string name="month_short_3">Mar</string>
-    <string name="month_short_4">Apr</string>
-    <string name="month_short_5">May</string>
-    <string name="month_short_6">Jun</string>
-    <string name="month_short_7">Jul</string>
-    <string name="month_short_8">Aug</string>
-    <string name="month_short_9">Sep</string>
-    <string name="month_short_10">Oct</string>
-    <string name="month_short_11">Nov</string>
-    <string name="month_short_12">Dec</string>
 </resources>

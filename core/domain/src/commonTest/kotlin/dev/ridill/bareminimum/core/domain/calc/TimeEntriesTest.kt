@@ -1,9 +1,11 @@
 package dev.ridill.bareminimum.core.domain.calc
 
+import dev.ridill.bareminimum.core.model.EntryBreak
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -66,5 +68,32 @@ internal class TimeEntriesTest {
         assertFalse(entry(1, start, null).isRunningTooLong(now = at("2026-12-09", "00:00")))
         assertTrue(entry(1, start, null).isRunningTooLong(now = at("2026-12-09", "00:01")))
         assertFalse(entry(1, start, at("2026-12-09", "02:00")).isRunningTooLong(now = at("2026-12-09", "03:00")))
+    }
+
+    @Test
+    fun exceedsMaxDurationOnlyPastTwentyFourHours() {
+        val start = at("2026-12-08", "09:00")
+
+        assertFalse(entry(1, start, at("2026-12-09", "09:00")).exceedsMaxDuration(now = at("2026-12-10", "00:00")))
+        assertTrue(entry(1, start, at("2026-12-09", "09:01")).exceedsMaxDuration(now = at("2026-12-10", "00:00")))
+    }
+
+    @Test
+    fun aRunningEntryExceedsMaxDurationAgainstNow() {
+        val running = entry(1, at("2026-12-08", "09:00"), end = null)
+
+        assertFalse(running.exceedsMaxDuration(now = at("2026-12-09", "09:00")))
+        assertTrue(running.exceedsMaxDuration(now = at("2026-12-09", "09:01")))
+    }
+
+    @Test
+    fun openBreakIsTheBreakWithoutAnEnd() {
+        val closed = EntryBreak(at("2026-12-08", "12:00"), at("2026-12-08", "12:30"))
+        val open = EntryBreak(at("2026-12-08", "15:00"), end = null)
+        val running = entry(1, at("2026-12-08", "09:00"), end = null)
+
+        assertNull(running.openBreak)
+        assertNull(running.copy(breaks = listOf(closed)).openBreak)
+        assertEquals(open, running.copy(breaks = listOf(closed, open)).openBreak)
     }
 }

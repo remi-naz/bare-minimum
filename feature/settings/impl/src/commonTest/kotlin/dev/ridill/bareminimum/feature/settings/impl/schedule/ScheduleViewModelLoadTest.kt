@@ -31,7 +31,7 @@ internal class ScheduleViewModelLoadTest : ScheduleViewModelTestBase() {
 
         val state = viewModel.state.value
         assertFalse(state.isLoading)
-        assertEquals(DayOfWeek.entries.take(4).toSet(), state.workingDaySelection)
+        assertEquals(DayOfWeek.entries.take(4).toSet(), state.workingDays)
         assertEquals(ShortHours, state.dayTiming[DayOfWeek.MONDAY])
 
         toggle(viewModel, DayOfWeek.FRIDAY, on = true)
@@ -49,7 +49,7 @@ internal class ScheduleViewModelLoadTest : ScheduleViewModelTestBase() {
 
         val state = viewModel().state.value
 
-        assertEquals(Weekdays.toSet(), state.workingDaySelection)
+        assertEquals(Weekdays.toSet(), state.workingDays)
         Weekdays.forEach { assertEquals(DefaultHours, state.dayTiming[it], "$it") }
         assertEquals(37.hours + 30.minutes, state.weekTotal)
     }
@@ -64,7 +64,7 @@ internal class ScheduleViewModelLoadTest : ScheduleViewModelTestBase() {
         runCurrent()
 
         val state = viewModel.state.value
-        assertEquals(DayOfWeek.entries.subList(1, 5).toSet(), state.workingDaySelection)
+        assertEquals(DayOfWeek.entries.subList(1, 5).toSet(), state.workingDays)
         assertEquals(DefaultHours, state.dayTiming[DayOfWeek.TUESDAY])
         assertEquals(DefaultHours, state.dayTiming[DayOfWeek.FRIDAY])
     }
@@ -94,7 +94,8 @@ internal class ScheduleViewModelLoadTest : ScheduleViewModelTestBase() {
             viewModel,
             ScheduleIntent.OnDayTimingClick(DayOfWeek.MONDAY),
             ScheduleIntent.OnCopyToClick,
-            ScheduleIntent.OnCopyConfirm(setOf(DayOfWeek.SUNDAY)),
+            ScheduleIntent.OnCopyDayToggle(DayOfWeek.SUNDAY, checked = true),
+            ScheduleIntent.OnCopyConfirm,
             ScheduleIntent.OnBackClick,
             ScheduleIntent.OnDiscardDismiss,
         )

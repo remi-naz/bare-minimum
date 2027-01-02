@@ -147,9 +147,11 @@ internal class TodayViewModelTotalsTest : TodayViewModelTestBase() {
         val saturday = FakeTimeEntryRepository().apply { add(at("2026-12-12", "10:00"), at("2026-12-12", "11:00"), zone) }
         assertEquals(MeterStatus.NotScheduled, state(viewModel(entryRepository = saturday)).todayMeterStatus)
 
-        schedules.schedules.value = listOf(
-            version(1, ScheduleDefaults.EffectiveFrom, DayOfWeek.entries.associateWith { workDay(it, "09:00", "17:00", isWorking = false) }),
-        )
+        schedules.schedules.update {
+            listOf(
+                version(1, ScheduleDefaults.EffectiveFrom, DayOfWeek.entries.associateWith { workDay(it, "09:00", "17:00", isWorking = false) }),
+            )
+        }
         val noHours = FakeTimeEntryRepository().apply { add(at("2026-12-12", "10:00"), at("2026-12-12", "11:00"), zone) }
         assertEquals(MeterStatus.NotScheduled, state(viewModel(entryRepository = noHours)).weekMeterStatus)
     }

@@ -81,7 +81,7 @@ internal class TodayViewModelClockTest : TodayViewModelTestBase() {
         type(third, "Draft")
         advance(200.milliseconds)
         send(third, TodayIntent.OnClockOutClick)
-        val (event, callsBefore) = thirdEvents.single()
+        val [event, callsBefore] = thirdEvents.single()
         assertEquals(TodayEvent.OpenEntry(typedId), event)
         assertTrue(EntryCall.UpdateRunningNote("Draft") in callsBefore)
     }

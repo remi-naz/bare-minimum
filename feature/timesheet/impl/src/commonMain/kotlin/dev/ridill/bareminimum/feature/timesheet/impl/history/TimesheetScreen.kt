@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.ridill.bareminimum.core.designsystem.format.HourMinuteColonFormat
 import dev.ridill.bareminimum.core.designsystem.component.DayBar
 import dev.ridill.bareminimum.core.designsystem.component.DurationText
 import dev.ridill.bareminimum.core.designsystem.component.EntryRow
@@ -102,7 +103,6 @@ import dev.ridill.bareminimum.feature.timesheet.impl.generated.resources.timeshe
 import dev.ridill.bareminimum.feature.timesheet.impl.generated.resources.timesheet_to_go
 import dev.ridill.bareminimum.feature.timesheet.impl.generated.resources.timesheet_undo
 import dev.ridill.bareminimum.feature.timesheet.impl.generated.resources.timesheet_worked
-import dev.ridill.bareminimum.feature.timesheet.impl.ui.TimeFormat
 import dev.ridill.bareminimum.feature.timesheet.impl.ui.formatDayHeader
 import dev.ridill.bareminimum.feature.timesheet.impl.ui.formatMonthYear
 import dev.ridill.bareminimum.feature.timesheet.impl.ui.formatWeekRange
@@ -623,8 +623,8 @@ private fun SwipeToDeleteEntry(
         },
     ) {
         EntryRow(
-            start = entry.start.format(TimeFormat),
-            end = entry.end?.format(TimeFormat),
+            start = entry.start.format(HourMinuteColonFormat),
+            end = entry.end?.format(HourMinuteColonFormat),
             duration = entry.duration,
             onClick = onOpen,
             colors = ListItemDefaults.segmentedColors(

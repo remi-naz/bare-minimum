@@ -54,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.ridill.bareminimum.core.designsystem.format.HourMinuteColonFormat
 import dev.ridill.bareminimum.core.designsystem.component.AppSnackbarHost
 import dev.ridill.bareminimum.core.designsystem.component.SnackbarType
 import dev.ridill.bareminimum.core.designsystem.component.TabularFigures
@@ -96,7 +97,6 @@ import dev.ridill.bareminimum.feature.entry.impl.generated.resources.entry_title
 import dev.ridill.bareminimum.feature.entry.impl.generated.resources.entry_title_edit
 import dev.ridill.bareminimum.feature.entry.impl.generated.resources.entry_warning_overlaps
 import dev.ridill.bareminimum.feature.entry.impl.generated.resources.entry_worked
-import dev.ridill.bareminimum.feature.entry.impl.ui.TimeFormat
 import dev.ridill.bareminimum.feature.entry.impl.ui.formatDate
 import dev.ridill.bareminimum.feature.entry.impl.ui.formatShortDate
 import kotlinx.datetime.LocalDate
@@ -283,14 +283,14 @@ private fun EntryEditorContent(
                 RowDivider()
                 ValueRow(
                     label = stringResource(Res.string.entry_start),
-                    value = uiState.start.format(TimeFormat),
+                    value = uiState.start.format(HourMinuteColonFormat),
                     isError = startError,
                     onClick = { picker = Picker.Start },
                 )
                 RowDivider()
                 ValueRow(
                     label = stringResource(Res.string.entry_end),
-                    value = uiState.end?.format(TimeFormat) ?: stringResource(Res.string.entry_end_running),
+                    value = uiState.end?.format(HourMinuteColonFormat) ?: stringResource(Res.string.entry_end_running),
                     isError = endError,
                     valueIsAccent = uiState.end == null,
                     onClick = { picker = Picker.End },
@@ -530,10 +530,10 @@ private fun EntryProblem.message() = when (this) {
 /** "Overlaps the entry 09:00 – 12:30. …", with the date when that entry is on another day. */
 @Composable
 private fun overlapMessage(overlap: OverlapUi): String {
-    val startTime = overlap.start.format(TimeFormat)
+    val startTime = overlap.start.format(HourMinuteColonFormat)
     val start = overlap.date?.let { stringResource(Res.string.entry_overlap_day_time, formatShortDate(it), startTime) }
         ?: startTime
-    val end = overlap.end?.format(TimeFormat) ?: stringResource(Res.string.entry_overlap_running)
+    val end = overlap.end?.format(HourMinuteColonFormat) ?: stringResource(Res.string.entry_overlap_running)
     return stringResource(Res.string.entry_warning_overlaps, start, end)
 }
 

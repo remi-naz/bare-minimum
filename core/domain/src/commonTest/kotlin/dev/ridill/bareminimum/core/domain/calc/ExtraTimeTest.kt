@@ -60,6 +60,24 @@ internal class ExtraTimeTest {
         )
     }
 
+    @Test
+    fun theEarlierClockOutTimeInAHalfHourZoneStillRoundsUpToAWholeMinute() {
+        val now = at("2026-12-09", "15:30", KOLKATA)
+        val running = entry(3, at("2026-12-09", "09:42", KOLKATA), null, KOLKATA) // 1h 42m left
+
+        val whole = week(wednesday, bankedWeek(mondayEnd = "16:47", zoneId = KOLKATA) + running, now)
+        assertEquals(
+            EarlyClockOut.At(at("2026-12-09", "16:55", KOLKATA), 17.minutes),
+            earlyClockOut(running, whole, wednesday, now),
+        )
+
+        val withSeconds = week(wednesday, bankedWeek(mondayEnd = "16:46:40", zoneId = KOLKATA) + running, now)
+        assertEquals(
+            EarlyClockOut.At(at("2026-12-09", "16:56", KOLKATA), 16.minutes + 40.seconds),
+            earlyClockOut(running, withSeconds, wednesday, now),
+        )
+    }
+
     /** T-TODAY-025 · REQ-TODAY-057 */
     @Test
     fun tToday025YouCanClockOutNowWhenTheBankedTimeCoversTheRest() {

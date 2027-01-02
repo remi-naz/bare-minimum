@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastFirst
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.ridill.bareminimum.core.designsystem.format.HourMinuteColonFormat
 import dev.ridill.bareminimum.core.designsystem.component.AppScaffold
 import dev.ridill.bareminimum.core.designsystem.component.DurationText
 import dev.ridill.bareminimum.core.designsystem.component.EntryRow
@@ -145,7 +146,6 @@ import dev.ridill.bareminimum.feature.timer.impl.generated.resources.today_to_go
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.format
-import kotlinx.datetime.format.char
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -184,7 +184,13 @@ internal fun TodayRoute(
 
                 is TodayEvent.SaveFailed -> {
                     snackbarController.showSnackbar(
-                        message = event.action.failureMessage(),
+                        message = when (event.action) {
+                            TodayAction.ClockIn -> Res.string.today_clock_in_failed
+                            TodayAction.ClockOut -> Res.string.today_clock_out_failed
+                            TodayAction.StartBreak -> Res.string.today_break_failed
+                            TodayAction.Resume -> Res.string.today_resume_failed
+                            TodayAction.SaveNote -> Res.string.today_note_failed
+                        },
                         type = SnackbarType.Error,
                     )
                 }
@@ -198,14 +204,6 @@ internal fun TodayRoute(
         onIntent = viewModel::onIntent,
         modifier = modifier,
     )
-}
-
-private fun TodayAction.failureMessage(): StringResource = when (this) {
-    TodayAction.ClockIn -> Res.string.today_clock_in_failed
-    TodayAction.ClockOut -> Res.string.today_clock_out_failed
-    TodayAction.StartBreak -> Res.string.today_break_failed
-    TodayAction.Resume -> Res.string.today_resume_failed
-    TodayAction.SaveNote -> Res.string.today_note_failed
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -239,15 +237,16 @@ private fun TodayScreenContent(
                     ),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sectionGap),
             ) {
-                // Clocking out empties the since values while the banner is still folding away.
-                val bannerSince = rememberLastWhile(
-                    isCurrent = state.isLongRunningBannerVisible,
-                    value = BannerSince(
-                        state.runningSinceTime,
-                        state.runningSinceDay,
-                        state.runningSinceDate,
-                    ),
-                )
+                // Clocking out empties the since values while the banner is still folding away, so the
+                // banner keeps the last values it had while it was visible.
+                val lastBannerSince = remember {
+                    mutableStateOf(BannerSince(state.runningSinceTime, state.runningSinceDay, state.runningSinceDate))
+                }
+                if (state.isLongRunningBannerVisible) {
+                    lastBannerSince.value =
+                        BannerSince(state.runningSinceTime, state.runningSinceDay, state.runningSinceDate)
+                }
+                val bannerSince = lastBannerSince.value
                 AnimatedVisibility(
                     visible = state.isLongRunningBannerVisible,
                     enter = expandVertically() + fadeIn(),
@@ -388,10 +387,13 @@ private fun ClockCard(
                 onResumeClick = onResumeClick,
             )
             // The text stays as it was while it folds away, instead of emptying first (UI-TODAY-036).
-            val shownEarlyClockOut = rememberLastWhile(
-                isCurrent = earlyClockOut != EarlyClockOutDisplay.Hidden,
-                value = EarlyClockOutShown(earlyClockOut, earlyClockOutTime, earlyClockOutBanked),
-            )
+            val lastEarlyClockOut = remember {
+                mutableStateOf(EarlyClockOutShown(earlyClockOut, earlyClockOutTime, earlyClockOutBanked))
+            }
+            if (earlyClockOut != EarlyClockOutDisplay.Hidden) {
+                lastEarlyClockOut.value = EarlyClockOutShown(earlyClockOut, earlyClockOutTime, earlyClockOutBanked)
+            }
+            val shownEarlyClockOut = lastEarlyClockOut.value
             AnimatedVisibility(
                 visible = earlyClockOut != EarlyClockOutDisplay.Hidden,
                 enter = expandVertically() + fadeIn(),
@@ -441,7 +443,7 @@ private fun StatusPill(
         )
     }
     val colors = MaterialTheme.colorScheme
-    val (container, content) = when (clockStatus) {
+    val [container, content] = when (clockStatus) {
         ClockStatus.OffTheClock -> colors.surfaceContainerHigh to colors.onSurfaceVariant
         ClockStatus.OnTheClock -> colors.primaryContainer to colors.onPrimaryContainer
         ClockStatus.OnBreak -> colors.tertiaryContainer to colors.onTertiaryContainer
@@ -521,10 +523,19 @@ private fun ClockButtons(
                 checked = isOnTheClock,
                 onCheckedChange = { if (it) onClockInClick() else onClockOutClick() },
                 enabled = enabled,
-                shapes = ToggleButtonDefaults.shapesFor(toggleButtonSize).copy(
-                    checkedShape = SplitButtonDefaults
-                        .leadingButtonShapesFor(toggleButtonSize.height).shape,
-                ),
+                shapes = SplitButtonDefaults.leadingButtonShapesFor(toggleButtonSize.height).let { leading ->
+                    ToggleButtonDefaults.shapesFor(toggleButtonSize).copy(
+                        checkedShape = leading.shape,
+                        // On the clock the button is the leading half of a split button, so a press
+                        // changes only its inner corners (UI-TODAY-037). Off the clock it is a pill and
+                        // keeps the toggle's own pressed shape.
+                        pressedShape = if (isOnTheClock) {
+                            leading.pressedShape
+                        } else {
+                            ToggleButtonDefaults.shapesFor(toggleButtonSize).pressedShape
+                        },
+                    )
+                },
                 // A save takes a few frames (REQ-TODAY-004). Greying the buttons for that time made the
                 // card flash on every tap, so disabled keeps the current colours and only stops taps.
                 colors = ToggleButtonDefaults.colors(
@@ -745,7 +756,7 @@ private fun EarlyClockOutText(
         EarlyClockOutDisplay.Hidden -> return
         EarlyClockOutDisplay.At -> stringResource(
             Res.string.today_earlier_clock_out,
-            time?.format(TimeFormat).orEmpty(),
+            time?.format(HourMinuteColonFormat).orEmpty(),
             formatDuration(banked),
         )
 
@@ -754,7 +765,7 @@ private fun EarlyClockOutText(
     val spoken = when (earlyClockOut) {
         EarlyClockOutDisplay.At -> stringResource(
             Res.string.today_earlier_clock_out_spoken,
-            time?.format(TimeFormat).orEmpty(),
+            time?.format(HourMinuteColonFormat).orEmpty(),
             speakDuration(banked),
         )
 
@@ -892,7 +903,7 @@ private fun MeterDifference(
     noHours: StringResource,
     modifier: Modifier = Modifier,
 ) {
-    val (text, spoken) = when (status) {
+    val [text, spoken] = when (status) {
         MeterStatus.NotScheduled -> stringResource(noHours).let { it to it }
         MeterStatus.ToGo -> stringResource(Res.string.today_to_go, formatDuration(difference)) to
                 stringResource(Res.string.today_to_go, speakDuration(difference))
@@ -990,8 +1001,8 @@ private fun EntryCard(
     modifier: Modifier = Modifier,
 ) {
     EntryRow(
-        start = entry.start.format(TimeFormat),
-        end = entry.end?.format(TimeFormat),
+        start = entry.start.format(HourMinuteColonFormat),
+        end = entry.end?.format(HourMinuteColonFormat),
         duration = entry.worked,
         onClick = onClick,
         modifier = modifier,
@@ -1098,21 +1109,10 @@ private data class EarlyClockOutShown(
 
 private data class BannerSince(val time: LocalTime?, val day: SinceDay, val date: LocalDate?)
 
-/**
- * [value] while [isCurrent], then the last value it had while current. A part that folds away keeps
- * showing what it showed, so its text does not change or empty during the exit.
- */
-@Composable
-private fun <T> rememberLastWhile(isCurrent: Boolean, value: T): T {
-    val last = remember { mutableStateOf(value) }
-    if (isCurrent) last.value = value
-    return last.value
-}
-
 /** `09:02`, `yesterday 18:40` or `2026-12-07 18:40` (UI-TODAY-004). */
 @Composable
 private fun sinceLabel(time: LocalTime?, day: SinceDay, date: LocalDate?): String {
-    val formatted = time?.format(TimeFormat).orEmpty()
+    val formatted = time?.format(HourMinuteColonFormat).orEmpty()
     return when (day) {
         SinceDay.Today -> formatted
         SinceDay.Yesterday -> stringResource(Res.string.today_since_yesterday, formatted)
@@ -1122,12 +1122,6 @@ private fun sinceLabel(time: LocalTime?, day: SinceDay, date: LocalDate?): Strin
             formatted,
         )
     }
-}
-
-private val TimeFormat = LocalTime.Format {
-    hour()
-    char(':')
-    minute()
 }
 
 private val MaxContentWidth = 600.dp

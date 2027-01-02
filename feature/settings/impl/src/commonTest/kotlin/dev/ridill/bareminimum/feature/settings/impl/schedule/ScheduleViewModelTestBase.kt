@@ -94,6 +94,14 @@ internal val DefaultHours: DayTiming = DayTiming.DEFAULT_9_TO_5
 /** The "short week" working hours: 08:00 to 12:00 with a 15 minute break. */
 internal val ShortHours = DayTiming(LocalTime(8, 0), LocalTime(12, 0), breakDuration = 15.minutes)
 
+/** The days the screen shows as not off: working, or working with a problem. */
+internal val ScheduleState.workingDays: Set<DayOfWeek>
+    get() = dayStatus.filterValues { it != DayStatus.Off }.keys
+
+/** [workingDays] in the order the week is shown. */
+internal val ScheduleState.workingDaysInWeekOrder: List<DayOfWeek>
+    get() = weekDays.filter { dayTogglePosition[it] != DayTogglePosition.Unchecked }
+
 internal val Weekdays = DayOfWeek.entries.take(5)
 
 internal fun instantAt(date: String, time: String, zone: TimeZone = BerlinZone): Instant =

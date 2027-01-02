@@ -35,22 +35,8 @@ import dev.ridill.bareminimum.feature.settings.impl.generated.resources.month_6
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.month_7
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.month_8
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.month_9
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.month_short_1
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.month_short_10
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.month_short_11
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.month_short_12
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.month_short_2
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.month_short_3
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.month_short_4
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.month_short_5
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.month_short_6
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.month_short_7
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.month_short_8
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.month_short_9
 import kotlinx.datetime.DayOfWeek
-import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
-import kotlinx.datetime.format.char
 import org.jetbrains.compose.resources.stringResource
 
 /** The full weekday name, for example "Monday". */
@@ -114,28 +100,3 @@ internal fun monthName(month: Month): String = stringResource(
     },
 )
 
-/** The short month name, for example "Dec". */
-@Composable
-internal fun shortMonthName(month: Month): String = stringResource(
-    when (month) {
-        Month.JANUARY -> Res.string.month_short_1
-        Month.FEBRUARY -> Res.string.month_short_2
-        Month.MARCH -> Res.string.month_short_3
-        Month.APRIL -> Res.string.month_short_4
-        Month.MAY -> Res.string.month_short_5
-        Month.JUNE -> Res.string.month_short_6
-        Month.JULY -> Res.string.month_short_7
-        Month.AUGUST -> Res.string.month_short_8
-        Month.SEPTEMBER -> Res.string.month_short_9
-        Month.OCTOBER -> Res.string.month_short_10
-        Month.NOVEMBER -> Res.string.month_short_11
-        Month.DECEMBER -> Res.string.month_short_12
-    },
-)
-
-/** `09:00`, 24-hour, as on the Today screen. */
-internal val TimeFormat = LocalTime.Format {
-    hour()
-    char(':')
-    minute()
-}

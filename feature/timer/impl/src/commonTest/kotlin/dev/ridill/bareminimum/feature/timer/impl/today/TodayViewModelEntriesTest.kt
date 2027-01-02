@@ -54,7 +54,7 @@ internal class TodayViewModelEntriesTest : TodayViewModelTestBase() {
         val rows = state(viewModel()).entries
 
         assertEquals(4, rows.size)
-        val (edited, manual, crossing, running) = rows
+        val [edited, manual, crossing, running] = rows
         assertEquals(localTime("09:02"), edited.start)
         assertEquals(localTime("12:30"), edited.end)
         assertEquals(3.hours + 28.minutes, edited.worked)

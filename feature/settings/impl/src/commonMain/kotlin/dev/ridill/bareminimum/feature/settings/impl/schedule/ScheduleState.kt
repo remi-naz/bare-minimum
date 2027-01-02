@@ -12,20 +12,32 @@ internal data class ScheduleState(
     val isLoading: Boolean = true,
     val effectiveFrom: LocalDate? = null,
     val weekTotal: Duration = Duration.ZERO,
+    /** [weekTotal] as the amounts and units the rolling total shows. */
+    val weekTotalParts: List<DurationPart> = emptyList(),
     val weekDays: List<DayOfWeek> = emptyList(),
-    val workingDaySelection: Set<DayOfWeek> = emptySet(),
-    val workingDaysInWeekOrder: List<DayOfWeek> = emptyList(),
     val workingDayCount: Int = 0,
     val dayTiming: Map<DayOfWeek, DayTiming> = emptyMap(),
     val dayProblems: Map<DayOfWeek, WorkDayProblem> = emptyMap(),
+    /** What each timeline row shows for its day. */
+    val dayStatus: Map<DayOfWeek, DayStatus> = emptyMap(),
+    /** Where each weekday toggle sits in the connected group of working days. */
+    val dayTogglePosition: Map<DayOfWeek, DayTogglePosition> = emptyMap(),
     val dayTimingRange: TimelineRange = TimelineRange.Default,
     val editingDayTimingEntry: Map.Entry<DayOfWeek, DayTiming?>? = null,
     val editingDayProblem: WorkDayProblem? = null,
     /** False while the day of [editingDayTimingEntry] has a problem, so invalid hours are never copied. */
     val isCopyAllowed: Boolean = false,
     val copyTargetDays: List<DayOfWeek> = emptyList(),
+    /** Where each of [copyTargetDays] sits in the copy dialog's connected toggles. */
+    val copyTogglePosition: Map<DayOfWeek, DayTogglePosition> = emptyMap(),
+    /** Copy is enabled only while at least one day is picked. */
+    val isCopyConfirmEnabled: Boolean = false,
     /** True only while the day sheet is open too. */
     val isCopyDialogVisible: Boolean = false,
+    /** True only while the day sheet is open too. */
+    val isBreakDialogVisible: Boolean = false,
+    /** The break dialog shows its minutes field instead of the wheels. */
+    val isBreakTyping: Boolean = false,
     val hasChanges: Boolean = false,
     /** A week with no working days can be saved. */
     val isSaveEnabled: Boolean = false,
@@ -62,6 +74,12 @@ internal data class TimelineRange(
 
 internal enum class DayField { Start, End }
 
+/** What a timeline row shows: hours, "Day off", or "Check hours" for a day that can't be saved. */
+internal enum class DayStatus { Working, Off, Problem }
+
+/** A day off is [Unchecked]; the working days form one connected group from [Leading] to [Trailing]. */
+internal enum class DayTogglePosition { Unchecked, Leading, Middle, Trailing }
+
 internal sealed interface ScheduleIntent {
     data object OnBackClick : ScheduleIntent
     data object OnDiscardConfirm : ScheduleIntent
@@ -77,11 +95,29 @@ internal sealed interface ScheduleIntent {
     data object OnDayTimingEditDismiss : ScheduleIntent
 
     data class OnTimeChange(val field: DayField, val time: LocalTime) : ScheduleIntent
+    /** Opens the break dialog. */
+    data object OnBreakClick : ScheduleIntent
+
+    /** Confirms the break dialog with [minutes]; 0 is no break. */
     data class OnBreakChange(val minutes: Int) : ScheduleIntent
 
+    /** Cancels or dismisses the break dialog. */
+    data object OnBreakDialogDismiss : ScheduleIntent
+
+    /** Switches the break dialog to its minutes field, starting from the wheels' [minutes]. */
+    data class OnBreakTypeClick(val minutes: Int) : ScheduleIntent
+
+    /** Switches the break dialog back to the wheels. */
+    data object OnBreakPickClick : ScheduleIntent
+
     data object OnCopyToClick : ScheduleIntent
+
+    /** Picks or unpicks [day] in the copy dialog. */
+    data class OnCopyDayToggle(val day: DayOfWeek, val checked: Boolean) : ScheduleIntent
     data object OnCopyDialogDismiss : ScheduleIntent
-    data class OnCopyConfirm(val targetDays: Set<DayOfWeek>) : ScheduleIntent
+
+    /** Copies the sheet's day to every picked day. */
+    data object OnCopyConfirm : ScheduleIntent
 }
 
 internal sealed interface ScheduleEvent {

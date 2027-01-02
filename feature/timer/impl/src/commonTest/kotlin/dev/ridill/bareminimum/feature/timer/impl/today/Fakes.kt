@@ -76,7 +76,7 @@ internal class FakeTimeEntryRepository : TimeEntryRepository {
 
     /** Starts or stops [holdRunning]. */
     fun holdRunning(held: Boolean) {
-        holdRunning.value = held
+        holdRunning.update { held }
     }
 
     private val deleted = mutableMapOf<Long, TimeEntry>()

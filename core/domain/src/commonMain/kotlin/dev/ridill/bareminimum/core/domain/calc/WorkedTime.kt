@@ -12,13 +12,13 @@ import kotlin.time.Instant
 internal fun workedTime(entries: List<TimeEntry>, now: Instant): Duration {
     val intervals = entries
         .flatMap { it.workIntervals(now) }
-        .filter { (start, end) -> end > start }
-        .sortedBy { (start, _) -> start }
+        .filter { [start, end] -> end > start }
+        .sortedBy { [start, _] -> start }
 
     var total = Duration.ZERO
     var currentStart: Instant? = null
     var currentEnd: Instant? = null
-    for ((start, end) in intervals) {
+    for ([start, end] in intervals) {
         val openEnd = currentEnd
         if (openEnd == null || start > openEnd) {
             if (openEnd != null) total += openEnd - currentStart!!

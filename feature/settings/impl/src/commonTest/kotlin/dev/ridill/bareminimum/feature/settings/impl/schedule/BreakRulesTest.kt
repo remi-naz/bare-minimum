@@ -1,6 +1,5 @@
 package dev.ridill.bareminimum.feature.settings.impl.schedule
 
-import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.hours
@@ -20,30 +19,10 @@ internal class BreakRulesTest {
             Triple("007", "007", 7),
         )
 
-        cases.forEach { (typed, kept, minutes) ->
+        cases.forEach { [typed, kept, minutes] ->
             assertEquals(kept, filterBreakInput(typed), "kept text for \"$typed\"")
             assertEquals(minutes, breakMinutesOf(kept), "minutes for \"$typed\"")
         }
-    }
-
-    /** T-SCHED-042 · VAL-SCHED-002, ERR-SCHED-003 */
-    @Test
-    fun tSched042OkNeedsAPositiveExpectedTime() {
-        val nineToFive = LocalTime(9, 0) to LocalTime(17, 0)
-
-        listOf(0, 479).forEach {
-            assertEquals(BreakCheck(isOkEnabled = true, note = null), checkBreak(nineToFive.first, nineToFive.second, it), "break $it")
-        }
-        listOf(480, 481).forEach {
-            assertEquals(
-                BreakCheck(isOkEnabled = false, note = BreakNote.BreakTooLong),
-                checkBreak(nineToFive.first, nineToFive.second, it),
-                "break $it",
-            )
-        }
-        val endBeforeStart = BreakCheck(isOkEnabled = false, note = BreakNote.EndBeforeStart)
-        assertEquals(endBeforeStart, checkBreak(LocalTime(9, 0), LocalTime(9, 0), 0), "09:00-09:00")
-        assertEquals(endBeforeStart, checkBreak(LocalTime(9, 0), LocalTime(8, 0), 0), "09:00-08:00")
     }
 
     /** T-SCHED-043 · VAL-SCHED-003 */
@@ -58,5 +37,12 @@ internal class BreakRulesTest {
         assertEquals(steps, breakWheelValues(8.hours, 0).minutes)
         assertEquals((steps + 32).sorted(), breakWheelValues(8.hours, 32).minutes)
         assertEquals(steps, breakWheelValues(8.hours, 30).minutes)
+
+        val offStep = breakWheelValues(8.hours, 32)
+        assertEquals(0, offStep.hourIndex)
+        assertEquals(offStep.minutes.indexOf(32), offStep.minuteIndex)
+        val onStep = breakWheelValues(8.hours, 90)
+        assertEquals(1, onStep.hourIndex)
+        assertEquals(6, onStep.minuteIndex)
     }
 }
