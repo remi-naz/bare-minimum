@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,6 +45,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.SplitButtonShapes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,6 +66,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -281,37 +283,62 @@ private fun TodayScreenContent(
                     onBreakClick = { onIntent(TodayIntent.OnBreakClick) },
                     onResumeClick = { onIntent(TodayIntent.OnResumeClick) },
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smallIncreased),
-                ) {
-                    MeterCard(
-                        title = stringResource(Res.string.today_meter_today),
-                        worked = state.todayWorked,
-                        expected = state.todayExpected,
-                        difference = state.todayDifference,
-                        status = state.todayMeterStatus,
-                        isWavy = state.isTodayMeterWavy,
-                        noHours = Res.string.today_no_hours_today,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    )
-                    MeterCard(
-                        title = stringResource(Res.string.today_meter_week),
-                        worked = state.weekWorked,
-                        expected = state.weekExpected,
-                        difference = state.weekDifference,
-                        status = state.weekMeterStatus,
-                        isWavy = state.isWeekMeterWavy,
-                        noHours = Res.string.today_no_hours_week,
-                        extraTime = state.extraTime,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    )
+                val meterGap = MaterialTheme.spacing.smallIncreased
+                Layout(
+                    content = {
+                        MeterCard(
+                            title = stringResource(Res.string.today_meter_today),
+                            worked = state.todayWorked,
+                            expected = state.todayExpected,
+                            difference = state.todayDifference,
+                            status = state.todayMeterStatus,
+                            isWavy = state.isTodayMeterWavy,
+                            noHours = Res.string.today_no_hours_today,
+                        )
+                        MeterCard(
+                            title = stringResource(Res.string.today_meter_week),
+                            worked = state.weekWorked,
+                            expected = state.weekExpected,
+                            difference = state.weekDifference,
+                            status = state.weekMeterStatus,
+                            isWavy = state.isWeekMeterWavy,
+                            noHours = Res.string.today_no_hours_week,
+                            extraTime = state.extraTime,
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { [today, week], constraints ->
+                    val gap = meterGap.roundToPx()
+                    val todayWidth = (constraints.maxWidth - gap) / 2
+                    val weekWidth = constraints.maxWidth - gap - todayWidth
+                    // Half the row cannot hold a card's text on a narrow screen or at a large font: words
+                    // would break or be cut off (A11Y-TODAY-010). Only then the cards are stacked.
+                    val isStacked = today.minIntrinsicWidth(constraints.maxHeight) > todayWidth ||
+                            week.minIntrinsicWidth(constraints.maxHeight) > weekWidth
+                    if (isStacked) {
+                        val cardConstraints = constraints.copy(
+                            minWidth = constraints.maxWidth,
+                            minHeight = 0,
+                        )
+                        val todayPlaceable = today.measure(cardConstraints)
+                        val weekPlaceable = week.measure(cardConstraints)
+                        val weekY = todayPlaceable.height + gap
+                        layout(constraints.maxWidth, weekY + weekPlaceable.height) {
+                            todayPlaceable.placeRelative(0, 0)
+                            weekPlaceable.placeRelative(0, weekY)
+                        }
+                    } else {
+                        val height = maxOf(
+                            today.minIntrinsicHeight(todayWidth),
+                            week.minIntrinsicHeight(weekWidth),
+                        )
+                        val todayPlaceable = today.measure(Constraints.fixed(todayWidth, height))
+                        val weekPlaceable = week.measure(Constraints.fixed(weekWidth, height))
+                        layout(constraints.maxWidth, height) {
+                            todayPlaceable.placeRelative(0, 0)
+                            weekPlaceable.placeRelative(todayWidth + gap, 0)
+                        }
+                    }
                 }
                 TodayEntries(
                     entries = state.entries,
@@ -476,6 +503,9 @@ private fun StatusPill(
  * One split button. Off the clock it is a single pill, "Clock in". On the clock the pill turns red
  * and "Break" slides in from the end of the row; clocking out plays it in reverse (UI-TODAY-033).
  * Break and Resume change shape, colour, icon and label as one (UI-TODAY-034).
+ *
+ * Where the row is too narrow for both labels without breaking a word, as at 320 dp and 200% font
+ * size, the two buttons are full-width pills, one above the other (A11Y-TODAY-010).
  */
 @Composable
 private fun ClockButtons(
@@ -503,7 +533,7 @@ private fun ClockButtons(
     val fadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val clockLabel =
         stringResource(if (isOnTheClock) Res.string.today_clock_out else Res.string.today_clock_in)
-    val clockButton = @Composable {
+    val clockButton: @Composable (isStacked: Boolean) -> Unit = @Composable { isStacked ->
         // The toggle is only how the button changes shape. A screen reader would call it a checkbox
         // and add "checked", so it is read as a plain button with its label instead.
         Box(
@@ -524,7 +554,9 @@ private fun ClockButtons(
                 onCheckedChange = { if (it) onClockInClick() else onClockOutClick() },
                 enabled = enabled,
                 shapes = SplitButtonDefaults.leadingButtonShapesFor(toggleButtonSize.height).let { leading ->
-                    ToggleButtonDefaults.shapesFor(toggleButtonSize).copy(
+                    val pill = ToggleButtonDefaults.shapesFor(toggleButtonSize)
+                    if (isStacked) return@let pill.copy(checkedShape = pill.shape)
+                    pill.copy(
                         checkedShape = leading.shape,
                         // On the clock the button is the leading half of a split button, so a press
                         // changes only its inner corners (UI-TODAY-037). Off the clock it is a pill and
@@ -532,7 +564,7 @@ private fun ClockButtons(
                         pressedShape = if (isOnTheClock) {
                             leading.pressedShape
                         } else {
-                            ToggleButtonDefaults.shapesFor(toggleButtonSize).pressedShape
+                            pill.pressedShape
                         },
                     )
                 },
@@ -577,8 +609,8 @@ private fun ClockButtons(
         }
     }
 
-    val breakButton: @Composable (clockTransition: Transition<Boolean>) -> Unit =
-        @Composable { clockTransition ->
+    val breakButton: @Composable (clockTransition: Transition<Boolean>, isStacked: Boolean) -> Unit =
+        @Composable { clockTransition, isStacked ->
             val colorSpec = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
             // Amber for Break, light green for Resume (UI-TODAY-024, UI-TODAY-025).
             val breakTransition =
@@ -611,7 +643,16 @@ private fun ClockButtons(
                 checked = isOnBreak,
                 onCheckedChange = { if (it) onBreakClick() else onResumeClick() },
                 enabled = enabled,
-                shapes = SplitButtonDefaults.trailingButtonShapesFor(toggleButtonSize.height),
+                shapes = if (isStacked) {
+                    val pill = ToggleButtonDefaults.shapesFor(toggleButtonSize)
+                    SplitButtonShapes(
+                        shape = pill.shape,
+                        pressedShape = pill.pressedShape,
+                        checkedShape = pill.shape,
+                    )
+                } else {
+                    SplitButtonDefaults.trailingButtonShapesFor(toggleButtonSize.height)
+                },
                 // Disabled keeps the current colours, as on the clock button.
                 colors = ButtonDefaults.buttonColors(
                     containerColor = breakContainerColor,
@@ -667,59 +708,120 @@ private fun ClockButtons(
         targetValueByState = { if (it) 1f else 0f },
     )
 
-    val spacing = SplitButtonDefaults.Spacing
-    Layout(
-        content = {
-            clockButton()
-            breakButton(clockTransition)
-        },
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = toggleButtonSize.height)
-            // Break slides in from past the row's end; clipping makes it appear from the edge.
-            .clipToBounds(),
-    ) { measurables, constraints ->
-        val fraction = breakTranslationFraction.value
-        // The row fills the card, so its width is bounded; the fallback only keeps a preview in an
-        // unbounded parent from failing.
-        val rowWidth =
-            if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
-        // The spring overshoots past both ends. Above 1 Break slides a little further in, which keeps
-        // the bounce as it opens; below 0 a width would be negative, so the fraction stops at 0.
-        val shown = fraction.coerceAtLeast(0f)
-
-        val breakMeasurable = measurables.fastFirst { it.layoutId == BreakButton }
-        val clockMeasurable = measurables.fastFirst { it.layoutId == ClockButton }
-        // Break takes the width its label needs, but never more than the row.
-        val breakButtonWidth = breakMeasurable
-            .maxIntrinsicWidth(constraints.maxHeight)
-            .coerceAtMost(rowWidth)
-        val spacingPx = (spacing.toPx() * shown).roundToInt()
-        // At a large font Break can take most of the row; a width must not go negative.
-        val clockButtonWidth =
-            (rowWidth - spacingPx - (breakButtonWidth * shown).roundToInt()).coerceAtLeast(0)
-        // Both share the taller one's height, so a label that wraps at a large font is never cut
-        // off (A11Y-TODAY-010).
-        val totalHeight = maxOf(
-            breakMeasurable.minIntrinsicHeight(breakButtonWidth),
-            clockMeasurable.minIntrinsicHeight(clockButtonWidth),
-        ).coerceIn(constraints.minHeight, constraints.maxHeight)
-
-        val breakButtonPlaceable =
-            breakMeasurable.measure(Constraints.fixed(breakButtonWidth, totalHeight))
-        val clockButtonPlaceable =
-            clockMeasurable.measure(Constraints.fixed(clockButtonWidth, totalHeight))
-        layout(width = rowWidth, height = totalHeight) {
-            clockButtonPlaceable.placeRelative(0, 0)
-            // Left unplaced while hidden, so a screen reader and touch cannot reach Break off the
-            // clock.
-            if (shown > 0f) {
-                val breakButtonX = (rowWidth - (breakButtonWidth * fraction)).roundToInt()
-                breakButtonPlaceable.placeRelative(breakButtonX, 0)
+    // Measured but never placed, so they are not drawn, read or tapped. Break holds both of its labels
+    // to keep the buttons where they are when it turns into Resume.
+    val sizingButtons = @Composable {
+        ToggleButton(checked = true, onCheckedChange = {}, enabled = false) {
+            ButtonContent(
+                icon = Res.drawable.ic_stop,
+                label = stringResource(Res.string.today_clock_out),
+            )
+        }
+        SplitButtonDefaults.TrailingButton(checked = false, onCheckedChange = {}, enabled = false) {
+            Box {
+                ButtonContent(
+                    icon = Res.drawable.ic_pause,
+                    label = stringResource(Res.string.today_break),
+                )
+                ButtonContent(
+                    icon = Res.drawable.ic_play,
+                    label = stringResource(Res.string.today_resume),
+                )
             }
         }
     }
+
+    val spacing = SplitButtonDefaults.Spacing
+    val stackedSpacing = MaterialTheme.spacing.small
+    // The buttons' shapes depend on whether they fit side by side, so that is measured before they are
+    // composed.
+    SubcomposeLayout(modifier = modifier.fillMaxWidth()) { rowConstraints ->
+        val [clockSizing, breakSizing] = subcompose(ClockButtonsSlot.Sizing, sizingButtons)
+        // A label wraps only between words, so Clock out needs room for its longest one.
+        val sideBySideWidth = clockSizing.minIntrinsicWidth(rowConstraints.maxHeight) +
+                spacing.roundToPx() +
+                breakSizing.maxIntrinsicWidth(rowConstraints.maxHeight)
+        val isStacked = sideBySideWidth > rowConstraints.maxWidth
+
+        val buttons = subcompose(ClockButtonsSlot.Buttons) {
+            Layout(
+                content = {
+                    clockButton(isStacked)
+                    breakButton(clockTransition, isStacked)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = toggleButtonSize.height)
+                    // Break slides in from past the row's end; clipping makes it appear from the edge.
+                    .clipToBounds(),
+            ) { measurables, constraints ->
+                val fraction = breakTranslationFraction.value
+                // The row fills the card, so its width is bounded; the fallback only keeps a preview in
+                // an unbounded parent from failing.
+                val rowWidth =
+                    if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
+                // The spring overshoots past both ends. Above 1 Break slides a little further in, which
+                // keeps the bounce as it opens; below 0 a width would be negative, so the fraction stops
+                // at 0.
+                val shown = fraction.coerceAtLeast(0f)
+
+                val breakMeasurable = measurables.fastFirst { it.layoutId == BreakButton }
+                val clockMeasurable = measurables.fastFirst { it.layoutId == ClockButton }
+
+                if (isStacked) {
+                    val buttonHeight = maxOf(
+                        clockMeasurable.minIntrinsicHeight(rowWidth),
+                        breakMeasurable.minIntrinsicHeight(rowWidth),
+                        toggleButtonSize.height.roundToPx(),
+                    )
+                    val buttonConstraints = Constraints.fixed(rowWidth, buttonHeight)
+                    val clockPlaceable = clockMeasurable.measure(buttonConstraints)
+                    val breakPlaceable = breakMeasurable.measure(buttonConstraints)
+                    val breakY = buttonHeight + stackedSpacing.roundToPx()
+                    // The row grows downwards and uncovers Break, as it does from the end side by side.
+                    val openedHeight = (breakY * shown).roundToInt()
+                    return@Layout layout(width = rowWidth, height = buttonHeight + openedHeight) {
+                        clockPlaceable.placeRelative(0, 0)
+                        // Unplaced while hidden, as in the row below.
+                        if (shown > 0f) breakPlaceable.placeRelative(0, breakY)
+                    }
+                }
+
+                // Break takes the width its label needs, but never more than the row.
+                val breakButtonWidth = breakMeasurable
+                    .maxIntrinsicWidth(constraints.maxHeight)
+                    .coerceAtMost(rowWidth)
+                val spacingPx = (spacing.toPx() * shown).roundToInt()
+                // The spring's overshoot can push Break past the row; a width must not go negative.
+                val clockButtonWidth =
+                    (rowWidth - spacingPx - (breakButtonWidth * shown).roundToInt()).coerceAtLeast(0)
+                // Both share the taller one's height, so a label that wraps at a large font is never cut
+                // off (A11Y-TODAY-010).
+                val totalHeight = maxOf(
+                    breakMeasurable.minIntrinsicHeight(breakButtonWidth),
+                    clockMeasurable.minIntrinsicHeight(clockButtonWidth),
+                ).coerceIn(constraints.minHeight, constraints.maxHeight)
+
+                val breakButtonPlaceable =
+                    breakMeasurable.measure(Constraints.fixed(breakButtonWidth, totalHeight))
+                val clockButtonPlaceable =
+                    clockMeasurable.measure(Constraints.fixed(clockButtonWidth, totalHeight))
+                layout(width = rowWidth, height = totalHeight) {
+                    clockButtonPlaceable.placeRelative(0, 0)
+                    // Left unplaced while hidden, so a screen reader and touch cannot reach Break off
+                    // the clock.
+                    if (shown > 0f) {
+                        val breakButtonX = (rowWidth - (breakButtonWidth * fraction)).roundToInt()
+                        breakButtonPlaceable.placeRelative(breakButtonX, 0)
+                    }
+                }
+            }
+        }.first().measure(rowConstraints)
+        layout(buttons.width, buttons.height) { buttons.placeRelative(0, 0) }
+    }
 }
+
+private enum class ClockButtonsSlot { Sizing, Buttons }
 
 private const val ClockButton = "ClockButton"
 private const val BreakButton = "BreakButton"
@@ -844,7 +946,10 @@ private fun MeterCard(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (extraTime != null) ExtraTimePill(extraTime)
+                if (extraTime != null) {
+                    // Keeps the pill's text on one line in the card's minimum width.
+                    ExtraTimePill(extraTime, modifier = Modifier.width(IntrinsicSize.Max))
+                }
             }
             Row(
                 verticalAlignment = Alignment.Bottom,
@@ -852,6 +957,9 @@ private fun MeterCard(
             ) {
                 DurationText(
                     duration = worked,
+                    // Takes its full width before "of 7h 30m" gets the rest, so the card's minimum
+                    // width has to count all of it, not only its longest word.
+                    modifier = Modifier.width(IntrinsicSize.Max),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -869,7 +977,19 @@ private fun MeterCard(
                     )
                 }
             }
-            ProgressMeter(worked = worked, expected = expected, isWavy = isWavy)
+            ProgressMeter(
+                worked = worked,
+                expected = expected,
+                // The wavy bar asks for 240 dp by default but draws at any width, so it must not count
+                // in the card's minimum width. Otherwise the cards would stack whenever the clock runs.
+                modifier = Modifier.layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints)
+                    layout(if (constraints.hasBoundedWidth) placeable.width else 0, placeable.height) {
+                        placeable.placeRelative(0, 0)
+                    }
+                },
+                isWavy = isWavy,
+            )
             MeterDifference(status = status, difference = difference, noHours = noHours)
         }
     }
@@ -1273,6 +1393,37 @@ private fun TodayScreenLongRunningPreview() {
                 emptyListText = TodayEmptyListText.NoneStartedToday,
             ),
             noteState = TextFieldState(),
+            snackbarController = rememberSnackbarController(),
+            onIntent = {},
+        )
+    }
+}
+
+@Preview(widthDp = 320, heightDp = 1600, fontScale = 2f)
+@Composable
+private fun TodayScreenNarrowLargeFontPreview() {
+    BareMinimumTheme {
+        TodayScreenContent(
+            state = RunningState,
+            noteState = TextFieldState("Code review"),
+            snackbarController = rememberSnackbarController(),
+            onIntent = {},
+        )
+    }
+}
+
+@Preview(widthDp = 320, heightDp = 1600, fontScale = 2f)
+@Composable
+private fun TodayScreenNarrowLargeFontOnBreakPreview() {
+    BareMinimumTheme {
+        TodayScreenContent(
+            state = RunningState.copy(
+                clockStatus = ClockStatus.OnBreak,
+                breakSinceTime = LocalTime(15, 12),
+                isTodayMeterWavy = false,
+                isWeekMeterWavy = false,
+            ),
+            noteState = TextFieldState("Code review"),
             snackbarController = rememberSnackbarController(),
             onIntent = {},
         )
