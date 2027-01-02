@@ -139,7 +139,7 @@ internal class TodayViewModelNoteTest : TodayViewModelTestBase() {
 
         send(viewModel, TodayIntent.OnEntryClick(id))
 
-        val (event, callsBefore) = events.single()
+        val [event, callsBefore] = events.single()
         assertEquals(TodayEvent.OpenEntry(id), event)
         assertEquals(listOf<EntryCall>(EntryCall.UpdateRunningNote("Draft")), callsBefore)
 

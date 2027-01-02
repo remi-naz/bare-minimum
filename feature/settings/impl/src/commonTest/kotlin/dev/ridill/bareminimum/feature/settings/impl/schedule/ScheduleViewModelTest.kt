@@ -41,7 +41,7 @@ internal class ScheduleViewModelTest : ScheduleViewModelTestBase() {
         toggle(viewModel, monday, on = false)
 
         val state = viewModel.state.value
-        assertEquals(DayOfWeek.entries.subList(1, 6).toSet(), state.workingDaySelection)
+        assertEquals(DayOfWeek.entries.subList(1, 6).toSet(), state.workingDays)
         assertNull(state.editingDayTimingEntry)
     }
 
@@ -118,7 +118,7 @@ internal class ScheduleViewModelTest : ScheduleViewModelTestBase() {
             DayOfWeek.SUNDAY to listOf("SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"),
             DayOfWeek.SATURDAY to listOf("SATURDAY", "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"),
         )
-        cases.forEach { (weekStart, names) ->
+        cases.forEach { [weekStart, names] ->
             val expected = names.map(DayOfWeek::valueOf)
             settings.setWeekStart(weekStart)
             val viewModel = viewModel()
@@ -143,7 +143,7 @@ internal class ScheduleViewModelTest : ScheduleViewModelTestBase() {
         val state = viewModel.state.value
         assertEquals(sunday, state.weekDays.firstOrNull())
         assertEquals(LocalDate(2026, 12, 6), state.effectiveFrom)
-        assertTrue(saturday in state.workingDaySelection)
+        assertTrue(saturday in state.workingDays)
     }
 
     // Day hours
@@ -252,11 +252,16 @@ internal class ScheduleViewModelTest : ScheduleViewModelTestBase() {
         send(viewModel, ScheduleIntent.OnDayTimingClick(monday), setStart("08:00"), setEnd("16:30"), setBreak(45))
         send(viewModel, ScheduleIntent.OnCopyToClick)
 
-        send(viewModel, ScheduleIntent.OnCopyConfirm(setOf(tuesday, saturday)))
+        send(
+            viewModel,
+            ScheduleIntent.OnCopyDayToggle(tuesday, checked = true),
+            ScheduleIntent.OnCopyDayToggle(saturday, checked = true),
+            ScheduleIntent.OnCopyConfirm,
+        )
 
         val copied = DayTiming(LocalTime(8, 0), LocalTime(16, 30), breakDuration = 45.minutes)
         val state = viewModel.state.value
-        assertEquals(DayOfWeek.entries.toSet() - sunday, state.workingDaySelection)
+        assertEquals(DayOfWeek.entries.toSet() - sunday, state.workingDays)
         assertEquals(copied, state.dayTiming[tuesday])
         assertEquals(copied, state.dayTiming[saturday])
         listOf(wednesday, DayOfWeek.THURSDAY, friday).forEach { assertEquals(DefaultHours, state.dayTiming[it], "$it") }
@@ -268,7 +273,7 @@ internal class ScheduleViewModelTest : ScheduleViewModelTestBase() {
         val viewModel = viewModel()
         send(viewModel, ScheduleIntent.OnDayTimingClick(monday), ScheduleIntent.OnCopyToClick)
 
-        send(viewModel, ScheduleIntent.OnCopyConfirm(setOf(friday)))
+        send(viewModel, ScheduleIntent.OnCopyDayToggle(friday, checked = true), ScheduleIntent.OnCopyConfirm)
 
         val state = viewModel.state.value
         assertFalse(state.isCopyDialogVisible)
@@ -346,5 +351,49 @@ internal class ScheduleViewModelTest : ScheduleViewModelTestBase() {
         send(viewModel, ScheduleIntent.OnDayTimingEditDismiss)
 
         assertFalse(viewModel.state.value.isCopyDialogVisible)
+    }
+
+    @Test
+    fun theWorkingDaysFormOneConnectedGroupOfToggles() = runTest {
+        settings.setWeekStart(sunday)
+        val viewModel = viewModel()
+
+        toggle(viewModel, saturday, on = true)
+        toggle(viewModel, sunday, on = true)
+        toggle(viewModel, wednesday, on = false)
+
+        // Week order from Sunday; Wednesday is off.
+        assertEquals(
+            mapOf(
+                sunday to DayTogglePosition.Leading,
+                monday to DayTogglePosition.Middle,
+                tuesday to DayTogglePosition.Middle,
+                wednesday to DayTogglePosition.Unchecked,
+                DayOfWeek.THURSDAY to DayTogglePosition.Middle,
+                friday to DayTogglePosition.Middle,
+                saturday to DayTogglePosition.Trailing,
+            ),
+            viewModel.state.value.dayTogglePosition,
+        )
+    }
+
+    @Test
+    fun aSingleWorkingDayLeadsItsGroup() = runTest {
+        val viewModel = viewModel()
+        DayOfWeek.entries.filter { it != monday }.forEach { toggle(viewModel, it, on = false) }
+
+        assertEquals(DayTogglePosition.Leading, viewModel.state.value.dayTogglePosition[monday])
+        assertEquals(DayTogglePosition.Unchecked, viewModel.state.value.dayTogglePosition[tuesday])
+    }
+
+    @Test
+    fun eachTimelineRowShowsItsDaysStatus() = runTest {
+        val viewModel = viewModel()
+        edit(viewModel, monday, setEnd("08:00"))
+
+        val status = viewModel.state.value.dayStatus
+        assertEquals(DayStatus.Problem, status[monday])
+        assertEquals(DayStatus.Working, status[tuesday])
+        assertEquals(DayStatus.Off, status[saturday])
     }
 }

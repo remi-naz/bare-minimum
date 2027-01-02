@@ -151,7 +151,7 @@ val events = eventChannel.receiveAsFlow()
 ```
 
 Events are sent only with `send`, inside `viewModelScope.launch`.
-A save sends its result as `onSaveClick()` in `ScheduleViewModel` does (ARCH-65, ARCH-103).
+A save sends its result as the `OnSaveClick` branch of `onIntent` in `ScheduleViewModel` does (ARCH-65, ARCH-103).
 
 | Event | Carries | Spec IDs |
 |---|---|---|
@@ -316,7 +316,7 @@ open suspend fun stopRunningIfValid(
 
 ### Preferences, files and cache
 
-- **TECH-TODAY-018** Inputs kept in the ViewModel's `SavedStateHandle` (ARCH-69). `NOTE_STATE` is saved with `saveable` and `TextFieldState.Saver` (ARCH-105). The others are nullable, so they use `savedStateFlow`.
+- **TECH-TODAY-018** Inputs kept in the ViewModel's `SavedStateHandle` (ARCH-69). `NOTE_STATE` is saved with `saveable` and `TextFieldState.Saver` (ARCH-105). The others are a `Long?` or `String?`, which the handle stores natively, so they use `getStateFlow(key, null)` and are written with `savedStateHandle[key] = value`.
 
 | Key | Type | Holds | Kept until |
 |---|---|---|---|

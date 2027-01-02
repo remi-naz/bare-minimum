@@ -5,7 +5,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
 import androidx.savedstate.read
-import dev.ridill.bareminimum.core.common.savedstate.savedStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -23,7 +22,7 @@ internal class TodayViewModelRestoreTest : TodayViewModelTestBase() {
 
     /**
      * A handle as the system restores it after process death: the values are written with the
-     * ViewModel's keys and types, then saved and rebuilt.
+     * ViewModel's keys, then saved and rebuilt.
      */
     private fun handle(
         note: String? = null,
@@ -33,9 +32,9 @@ internal class TodayViewModelRestoreTest : TodayViewModelTestBase() {
     ): SavedStateHandle {
         val before = SavedStateHandle()
         if (note != null) before.saveable(key = "NOTE_STATE", saver = TextFieldState.Saver) { TextFieldState(note) }
-        before.savedStateFlow<Long?>("NOTE_ENTRY_ID") { noteEntryId }
-        before.savedStateFlow<String?>("NOTE_BASE") { noteBase }
-        before.savedStateFlow<Long?>("KEPT_RUNNING_ENTRY_ID") { keptRunningEntryId }
+        before["NOTE_ENTRY_ID"] = noteEntryId
+        before["NOTE_BASE"] = noteBase
+        before["KEPT_RUNNING_ENTRY_ID"] = keptRunningEntryId
         return before.afterProcessDeath()
     }
 

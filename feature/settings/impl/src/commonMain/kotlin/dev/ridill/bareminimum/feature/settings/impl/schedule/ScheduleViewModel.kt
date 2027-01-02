@@ -1,8 +1,12 @@
 package dev.ridill.bareminimum.feature.settings.impl.schedule
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
+import androidx.lifecycle.viewmodel.compose.saveable
 import dev.ridill.bareminimum.core.common.flow.combineTuple
 import dev.ridill.bareminimum.core.common.flow.toStateFlow
 import dev.ridill.bareminimum.core.common.result.Result
@@ -20,7 +24,6 @@ import dev.ridill.bareminimum.core.domain.repository.ScheduleError
 import dev.ridill.bareminimum.core.domain.repository.SettingsRepository
 import dev.ridill.bareminimum.core.domain.repository.WorkScheduleRepository
 import dev.ridill.bareminimum.core.model.DayTiming
-import dev.ridill.bareminimum.core.model.WorkDay
 import dev.ridill.bareminimum.core.model.WorkSchedule
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,7 +45,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, SavedStateHandleSaveableApi::class)
 internal class ScheduleViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val scheduleRepository: WorkScheduleRepository,
@@ -55,7 +58,17 @@ internal class ScheduleViewModel(
 
     /** Days off are left out: their hours don't count as changes. */
     private val savedWorkingTimings: Flow<Map<DayOfWeek, DayTiming>> = savedSchedule
-        .mapLatest { schedule -> schedule.daysOrDefault().filter { it.isWorking }.toTimings() }
+        .mapLatest { schedule ->
+            (schedule?.days ?: ScheduleDefaults.days()).values
+                .filter { it.isWorking }
+                .associate { day ->
+                    day.dayOfWeek to DayTiming(
+                        start = day.start,
+                        end = day.end,
+                        breakDuration = day.breakMinutes.takeIf { it > 0 }?.minutes,
+                    )
+                }
+        }
         .distinctUntilChanged()
 
     private val workingDaySelection = savedStateHandle
@@ -112,8 +125,30 @@ internal class ScheduleViewModel(
     private val isDiscardDialogVisible = savedStateHandle
         .getStateFlow(IS_DISCARD_DIALOG_VISIBLE, false)
 
-    // Paired because combineTuple takes nine flows at most.
-    private val dialogsVisible = combineTuple(isCopyDialogVisible, isDiscardDialogVisible)
+    private val isBreakDialogVisible = savedStateHandle
+        .getStateFlow(IS_BREAK_DIALOG_VISIBLE, false)
+
+    private val isBreakTyping = savedStateHandle
+        .getStateFlow(IS_BREAK_TYPING, false)
+
+    // Not `by`: the delegate form takes no key. The text is the minutes typed in the break dialog,
+    // kept as typed and not part of the draft until OK (REQ-SCHED-045, REQ-SCHED-046).
+    val breakState: TextFieldState = savedStateHandle.saveable(
+        key = BREAK_STATE,
+        saver = TextFieldState.Saver,
+    ) { TextFieldState() }
+
+    /** The days picked in the copy dialog, empty when it opens (REQ-SCHED-012). */
+    private val copyPickedDays = savedStateHandle.savedStateFlow<Set<DayOfWeek>>(COPY_PICKED_DAYS) { emptySet() }
+
+    // Grouped because combineTuple takes nine flows at most.
+    private val dialogsState = combineTuple(
+        isCopyDialogVisible,
+        isDiscardDialogVisible,
+        isBreakDialogVisible,
+        isBreakTyping,
+        copyPickedDays,
+    )
 
     private val hasChanges = combineTuple(
         savedWorkingTimings,
@@ -152,7 +187,7 @@ internal class ScheduleViewModel(
         timingRange,
         dayTimingEditSelection,
         hasChanges,
-        dialogsVisible,
+        dialogsState,
     ).mapLatest { [
                       week,
                       expectedWeeklyTotal,
@@ -162,49 +197,66 @@ internal class ScheduleViewModel(
                       timingRange,
                       dayTimingEditSelection,
                       hasChanges,
-                      dialogsVisible,
+                      dialogsState,
                   ] ->
-        val [isCopyDialogVisible, isDiscardDialogVisible] = dialogsVisible
+        val [isCopyDialogVisible, isDiscardDialogVisible, isBreakDialogVisible, isBreakTyping, copyPickedDays] =
+            dialogsState
         val editingDay = dayTimingEditSelection?.key
+        val copyTargetDays = editingDay?.let { week.days - it }.orEmpty()
         ScheduleState(
             isLoading = false,
             effectiveFrom = week.effectiveFrom,
             weekDays = week.days,
             weekTotal = expectedWeeklyTotal,
-            workingDaySelection = workingDaySelection,
-            workingDaysInWeekOrder = week.days.filter { it in workingDaySelection },
+            weekTotalParts = durationParts(expectedWeeklyTotal),
             workingDayCount = workingDaySelection.size,
             dayTiming = timings,
             dayProblems = dayProblems,
+            dayStatus = week.days.associateWith { day ->
+                when {
+                    day !in workingDaySelection -> DayStatus.Off
+                    day in dayProblems -> DayStatus.Problem
+                    else -> DayStatus.Working
+                }
+            },
+            dayTogglePosition = togglePositions(week.days, workingDaySelection),
             dayTimingRange = timingRange,
             editingDayTimingEntry = dayTimingEditSelection,
             editingDayProblem = editingDay?.let { dayProblems[it] },
             isCopyAllowed = editingDay != null && editingDay !in dayProblems,
-            copyTargetDays = editingDay?.let { week.days - it }.orEmpty(),
+            copyTargetDays = copyTargetDays,
+            copyTogglePosition = togglePositions(copyTargetDays, copyPickedDays),
+            isCopyConfirmEnabled = copyPickedDays.isNotEmpty(),
             isCopyDialogVisible = isCopyDialogVisible && editingDay != null,
+            isBreakDialogVisible = isBreakDialogVisible && editingDay != null,
+            isBreakTyping = isBreakTyping,
             hasChanges = hasChanges,
             isSaveEnabled = hasChanges && dayProblems.isEmpty(),
             isDiscardDialogVisible = isDiscardDialogVisible,
         )
     }
-        .onStart { initState() }
+        .onStart {
+            // Sets the selections from the saved schedule once, so that a later change to it can't
+            // overwrite edits. Selections restored after process death are kept.
+            if (workingDaySelection.value != null) return@onStart
+            val schedule = savedSchedule.first()
+            val days = (schedule?.days ?: ScheduleDefaults.days()).values
+            val workingDays = days.filter { it.isWorking }
+            // The times of the default schedule's days off are only placeholders, so a day turned on gets
+            // the hours of the other working days instead.
+            val hasPlaceholderDaysOff = schedule == null || schedule.effectiveFrom == ScheduleDefaults.EffectiveFrom
+            timingSelection.update {
+                (if (hasPlaceholderDaysOff) workingDays else days).associate { day ->
+                    day.dayOfWeek to DayTiming(
+                        start = day.start,
+                        end = day.end,
+                        breakDuration = day.breakMinutes.takeIf { it > 0 }?.minutes,
+                    )
+                }
+            }
+            workingDaySelection.update { workingDays.map { it.dayOfWeek }.toSet() }
+        }
         .toStateFlow(viewModelScope, ScheduleState())
-
-    /**
-     * Sets the selections from the saved schedule once, so that a later change to it can't overwrite
-     * edits. Selections restored after process death are kept.
-     */
-    private suspend fun initState() {
-        if (workingDaySelection.value != null) return
-        val schedule = savedSchedule.first()
-        val days = schedule.daysOrDefault()
-        val workingDays = days.filter { it.isWorking }
-        // The times of the default schedule's days off are only placeholders, so a day turned on gets
-        // the hours of the other working days instead.
-        val hasPlaceholderDaysOff = schedule == null || schedule.effectiveFrom == ScheduleDefaults.EffectiveFrom
-        timingSelection.update { (if (hasPlaceholderDaysOff) workingDays else days).toTimings() }
-        workingDaySelection.update { workingDays.map { it.dayOfWeek }.toSet() }
-    }
 
     private fun today(): LocalDate = timeProvider.now().toLocalDateTime(timeProvider.timeZone()).date
 
@@ -216,7 +268,23 @@ internal class ScheduleViewModel(
     fun onIntent(intent: ScheduleIntent) {
         when (intent) {
             is ScheduleIntent.OnWorkingDayToggle -> {
-                onWorkingDayToggle(intent.day, intent.checked)
+                val workingDays = workingDaySelection.value ?: return
+                val timings = timingSelection.value ?: return
+                if (intent.checked && timings[intent.day] == null) {
+                    // The hours most of the working days share. On a tie, those of the first such day
+                    // in week order: groups keep the order of the days, and maxByOrNull takes the
+                    // first of equal counts.
+                    val mostSharedTiming = state.value.weekDays
+                        .filter { it in workingDays }
+                        .mapNotNull { timings[it] }
+                        .groupingBy { it }
+                        .eachCount()
+                        .maxByOrNull { it.value }
+                        ?.key
+                        ?: DayTiming.DEFAULT_9_TO_5
+                    timingSelection.update { it.orEmpty() + (intent.day to mostSharedTiming) }
+                }
+                workingDaySelection.update { if (intent.checked) workingDays + intent.day else workingDays - intent.day }
             }
 
             is ScheduleIntent.OnDayTimingClick -> {
@@ -226,6 +294,9 @@ internal class ScheduleViewModel(
 
             ScheduleIntent.OnDayTimingEditDismiss -> {
                 dayTimingEditSelection.update { null }
+                savedStateHandle[IS_BREAK_DIALOG_VISIBLE] = false
+                savedStateHandle[IS_BREAK_TYPING] = false
+                breakState.setTextAndPlaceCursorAtEnd("")
             }
 
             is ScheduleIntent.OnTimeChange -> {
@@ -242,7 +313,30 @@ internal class ScheduleViewModel(
                 dayTimingEditSelection.update { newTimings?.entries?.find { it.key == day } }
             }
 
+            ScheduleIntent.OnBreakClick -> {
+                if (dayTimingEditSelection.value == null) return
+                savedStateHandle[IS_BREAK_DIALOG_VISIBLE] = true
+            }
+
+            ScheduleIntent.OnBreakDialogDismiss -> {
+                savedStateHandle[IS_BREAK_DIALOG_VISIBLE] = false
+                savedStateHandle[IS_BREAK_TYPING] = false
+                breakState.setTextAndPlaceCursorAtEnd("")
+            }
+
+            is ScheduleIntent.OnBreakTypeClick -> {
+                breakState.setTextAndPlaceCursorAtEnd(if (intent.minutes > 0) intent.minutes.toString() else "")
+                savedStateHandle[IS_BREAK_TYPING] = true
+            }
+
+            ScheduleIntent.OnBreakPickClick -> {
+                savedStateHandle[IS_BREAK_TYPING] = false
+            }
+
             is ScheduleIntent.OnBreakChange -> {
+                savedStateHandle[IS_BREAK_DIALOG_VISIBLE] = false
+                savedStateHandle[IS_BREAK_TYPING] = false
+                breakState.setTextAndPlaceCursorAtEnd("")
                 val [day, timing] = dayTimingEditSelection.value ?: return
                 val newTiming = timing
                     ?.copy(breakDuration = intent.minutes.takeIf { it > 0 }?.minutes)
@@ -258,19 +352,43 @@ internal class ScheduleViewModel(
             ScheduleIntent.OnCopyToClick -> {
                 val day = dayTimingEditSelection.value?.key ?: return
                 val hasProblem = problemsOf(setOf(day), timingSelection.value.orEmpty()).isNotEmpty()
-                if (!hasProblem) savedStateHandle[IS_COPY_DIALOG_VISIBLE] = true
+                if (!hasProblem) {
+                    copyPickedDays.update { emptySet() }
+                    savedStateHandle[IS_COPY_DIALOG_VISIBLE] = true
+                }
+            }
+
+            is ScheduleIntent.OnCopyDayToggle -> {
+                copyPickedDays.update { picked -> if (intent.checked) picked + intent.day else picked - intent.day }
             }
 
             ScheduleIntent.OnCopyDialogDismiss -> {
                 savedStateHandle[IS_COPY_DIALOG_VISIBLE] = false
+                copyPickedDays.update { emptySet() }
             }
 
-            is ScheduleIntent.OnCopyConfirm -> {
-                onCopyConfirm(intent.targetDays)
+            ScheduleIntent.OnCopyConfirm -> {
+                val targetDays = copyPickedDays.value
+                // The button is disabled without a pick, but the intent can still arrive.
+                if (targetDays.isEmpty()) return
+                savedStateHandle[IS_COPY_DIALOG_VISIBLE] = false
+                copyPickedDays.update { emptySet() }
+                val sourceTiming = dayTimingEditSelection.value?.value ?: return
+                timingSelection.update { current ->
+                    current?.plus(targetDays.associateWith { sourceTiming })
+                }
+                workingDaySelection.update { it.orEmpty() + targetDays }
+                dayTimingEditSelection.update { null }
             }
 
             ScheduleIntent.OnBackClick -> {
-                onBackClick()
+                // The save closes the screen itself, or reports that it failed.
+                if (isSaving.value) return
+                if (state.value.hasChanges) {
+                    savedStateHandle[IS_DISCARD_DIALOG_VISIBLE] = true
+                } else {
+                    viewModelScope.launch { eventChannel.send(ScheduleEvent.Close) }
+                }
             }
 
             ScheduleIntent.OnDiscardConfirm -> {
@@ -283,85 +401,38 @@ internal class ScheduleViewModel(
             }
 
             ScheduleIntent.OnSaveClick -> {
-                onSaveClick()
-            }
-        }
-    }
-
-    private fun onWorkingDayToggle(day: DayOfWeek, isWorking: Boolean) {
-        val workingDays = workingDaySelection.value ?: return
-        val timings = timingSelection.value ?: return
-        if (isWorking && timings[day] == null) {
-            timingSelection.update { it.orEmpty() + (day to mostSharedTiming(workingDays, timings)) }
-        }
-        workingDaySelection.update { if (isWorking) workingDays + day else workingDays - day }
-    }
-
-    /** The hours most of [workingDays] share. On a tie, those of the first such day in week order. */
-    private fun mostSharedTiming(
-        workingDays: Set<DayOfWeek>,
-        timings: Map<DayOfWeek, DayTiming?>,
-    ): DayTiming = state.value.weekDays
-        .filter { it in workingDays }
-        .mapNotNull { timings[it] }
-        // Groups keep the order of the days, and maxByOrNull takes the first of equal counts.
-        .groupingBy { it }
-        .eachCount()
-        .maxByOrNull { it.value }
-        ?.key
-        ?: DayTiming.DEFAULT_9_TO_5
-
-    private fun onCopyConfirm(targetDays: Set<DayOfWeek>) {
-        savedStateHandle[IS_COPY_DIALOG_VISIBLE] = false
-        val sourceTiming = dayTimingEditSelection.value?.value ?: return
-        timingSelection.update { current ->
-            current?.plus(targetDays.associateWith { sourceTiming })
-        }
-        workingDaySelection.update { it.orEmpty() + targetDays }
-        dayTimingEditSelection.update { null }
-    }
-
-    private fun onBackClick() {
-        // The save closes the screen itself, or reports that it failed.
-        if (isSaving.value) return
-        if (state.value.hasChanges) {
-            savedStateHandle[IS_DISCARD_DIALOG_VISIBLE] = true
-        } else {
-            viewModelScope.launch { eventChannel.send(ScheduleEvent.Close) }
-        }
-    }
-
-    private fun onSaveClick() {
-        val workingDays = workingDaySelection.value ?: return
-        // Not dayTimings: that empties days off, and their hours are kept for when they are on again.
-        val timings = buildMap {
-            timingSelection.value?.forEach { [day, timing] -> if (timing != null) put(day, timing) }
-        }
-        if (problemsOf(workingDays, timings).isNotEmpty()) return
-        if (!isSaving.compareAndSet(expect = false, update = true)) return
-        viewModelScope.launch {
-            try {
-                // Not the date on screen: a new week may have begun since it was worked out.
-                val weekStart = settingsRepository.observeSettings().first().weekStart
-                val result = scheduleRepository.saveSchedule(
-                    workingDays = workingDays,
-                    timings = timings,
-                    effectiveFrom = scheduleEditEffectiveFrom(today(), weekStart),
-                )
-                val event = when (result) {
-                    is Result.Success -> ScheduleEvent.Close
-                    is Result.Error -> when (result.error) {
-                        is ScheduleError.InvalidSchedule, ScheduleError.Storage -> ScheduleEvent.SaveFailed
+                val workingDays = workingDaySelection.value ?: return
+                // Not dayTimings: that empties days off, and their hours are kept for when they are on again.
+                val timings = buildMap {
+                    timingSelection.value?.forEach { [day, timing] -> if (timing != null) put(day, timing) }
+                }
+                if (problemsOf(workingDays, timings).isNotEmpty()) return
+                if (!isSaving.compareAndSet(expect = false, update = true)) return
+                viewModelScope.launch {
+                    try {
+                        // Not the date on screen: a new week may have begun since it was worked out.
+                        val weekStart = settingsRepository.observeSettings().first().weekStart
+                        val result = scheduleRepository.saveSchedule(
+                            workingDays = workingDays,
+                            timings = timings,
+                            effectiveFrom = scheduleEditEffectiveFrom(today(), weekStart),
+                        )
+                        val event = when (result) {
+                            is Result.Success -> ScheduleEvent.Close
+                            is Result.Error -> when (result.error) {
+                                is ScheduleError.InvalidSchedule, ScheduleError.Storage -> ScheduleEvent.SaveFailed
+                            }
+                        }
+                        eventChannel.send(event)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // Reading the settings can still throw.
+                        eventChannel.send(ScheduleEvent.SaveFailed)
+                    } finally {
+                        isSaving.update { false }
                     }
                 }
-                eventChannel.send(event)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // Reading the settings can still throw.
-                eventChannel.send(ScheduleEvent.SaveFailed)
-            } finally {
-                isSaving.update { false }
             }
         }
     }
@@ -385,17 +456,6 @@ private fun problemsOf(
     }
 }
 
-private fun WorkSchedule?.daysOrDefault(): Collection<WorkDay> = (this?.days ?: ScheduleDefaults.days()).values
-
-private fun Collection<WorkDay>.toTimings(): Map<DayOfWeek, DayTiming> =
-    associate { it.dayOfWeek to it.toDayTiming() }
-
-private fun WorkDay.toDayTiming(): DayTiming = DayTiming(
-    start = start,
-    end = end,
-    breakDuration = breakMinutes.takeIf { it > 0 }?.minutes,
-)
-
 private const val HOURS_PER_DAY = 24
 
 private const val WORKING_DAY_SELECTION = "WORKING_DAY_SELECTION"
@@ -403,3 +463,7 @@ private const val DAY_TIMING_SELECTION = "DAY_TIMING_SELECTION"
 private const val DAY_TIMING_EDIT_SELECTION = "DAY_TIMING_EDIT_SELECTION"
 private const val IS_COPY_DIALOG_VISIBLE = "IS_COPY_DIALOG_VISIBLE"
 private const val IS_DISCARD_DIALOG_VISIBLE = "IS_DISCARD_DIALOG_VISIBLE"
+private const val IS_BREAK_DIALOG_VISIBLE = "IS_BREAK_DIALOG_VISIBLE"
+private const val IS_BREAK_TYPING = "IS_BREAK_TYPING"
+private const val COPY_PICKED_DAYS = "COPY_PICKED_DAYS"
+private const val BREAK_STATE = "BREAK_STATE"

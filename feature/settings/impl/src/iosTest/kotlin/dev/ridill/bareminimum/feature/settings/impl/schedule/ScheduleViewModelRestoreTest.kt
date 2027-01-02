@@ -1,11 +1,14 @@
 package dev.ridill.bareminimum.feature.settings.impl.schedule
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.lifecycle.SavedStateHandle
 import androidx.savedstate.SavedState
 import androidx.savedstate.read
 import dev.ridill.bareminimum.core.common.savedstate.savedStateFlow
 import dev.ridill.bareminimum.core.model.DayTiming
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -50,7 +53,7 @@ internal class ScheduleViewModelRestoreTest : ScheduleViewModelTestBase() {
     fun tSched045TheDraftSheetAndDialogsComeBackAfterProcessDeath() = runTest {
         val open = viewModel(handle(areDialogsOpen = true)).state.value
 
-        assertEquals(workingDays, open.workingDaySelection)
+        assertEquals(workingDays, open.workingDays)
         assertEquals(saturdayHours, open.dayTiming[DayOfWeek.SATURDAY])
         assertEquals(DayOfWeek.SATURDAY, open.editingDayTimingEntry?.key)
         assertTrue(open.isCopyDialogVisible)
@@ -58,11 +61,60 @@ internal class ScheduleViewModelRestoreTest : ScheduleViewModelTestBase() {
 
         val closed = viewModel(handle(areDialogsOpen = false)).state.value
 
-        assertEquals(workingDays, closed.workingDaySelection)
+        assertEquals(workingDays, closed.workingDays)
         assertEquals(saturdayHours, closed.dayTiming[DayOfWeek.SATURDAY])
         assertNull(closed.editingDayTimingEntry)
         assertFalse(closed.isCopyDialogVisible)
         assertFalse(closed.isDiscardDialogVisible)
+    }
+
+    /** T-SCHED-059 · REQ-SCHED-044, REQ-SCHED-045, REQ-SCHED-046 */
+    @Test
+    fun tSched059TheBreakDialogAndItsTypedMinutesComeBackAfterProcessDeath() = runTest {
+        val handle = SavedStateHandle()
+        val before = ScheduleViewModel(handle, schedules, settings, time)
+        backgroundScope.launch { before.state.collect {} }
+        runCurrent()
+        before.onIntent(ScheduleIntent.OnDayTimingClick(DayOfWeek.THURSDAY))
+        before.onIntent(ScheduleIntent.OnBreakClick)
+        before.onIntent(ScheduleIntent.OnBreakTypeClick(minutes = 0))
+        before.breakState.setTextAndPlaceCursorAtEnd("7")
+        runCurrent()
+
+        val typing = viewModel(handle.afterProcessDeath())
+        assertEquals(DayOfWeek.THURSDAY, typing.state.value.editingDayTimingEntry?.key)
+        assertTrue(typing.state.value.isBreakDialogVisible)
+        assertTrue(typing.state.value.isBreakTyping)
+        assertEquals("7", typing.breakState.text.toString())
+        assertFalse(typing.state.value.hasChanges)
+
+        before.onIntent(ScheduleIntent.OnBreakPickClick)
+        runCurrent()
+        val wheels = viewModel(handle.afterProcessDeath())
+        assertTrue(wheels.state.value.isBreakDialogVisible)
+        assertFalse(wheels.state.value.isBreakTyping)
+    }
+
+    /** T-SCHED-064 · REQ-SCHED-047 */
+    @Test
+    fun tSched064TheDaysPickedInTheCopyDialogComeBackAfterProcessDeath() = runTest {
+        val handle = SavedStateHandle()
+        val before = ScheduleViewModel(handle, schedules, settings, time)
+        backgroundScope.launch { before.state.collect {} }
+        runCurrent()
+        before.onIntent(ScheduleIntent.OnDayTimingClick(DayOfWeek.THURSDAY))
+        before.onIntent(ScheduleIntent.OnCopyToClick)
+        before.onIntent(ScheduleIntent.OnCopyDayToggle(DayOfWeek.FRIDAY, checked = true))
+        before.onIntent(ScheduleIntent.OnCopyDayToggle(DayOfWeek.SATURDAY, checked = true))
+        runCurrent()
+
+        val state = viewModel(handle.afterProcessDeath()).state.value
+
+        assertTrue(state.isCopyDialogVisible)
+        assertTrue(state.isCopyConfirmEnabled)
+        assertEquals(DayTogglePosition.Leading, state.copyTogglePosition.getValue(DayOfWeek.FRIDAY))
+        assertEquals(DayTogglePosition.Trailing, state.copyTogglePosition.getValue(DayOfWeek.SATURDAY))
+        assertFalse(state.hasChanges)
     }
 
     /** T-SCHED-046 · REQ-SCHED-030 */
@@ -74,7 +126,7 @@ internal class ScheduleViewModelRestoreTest : ScheduleViewModelTestBase() {
         val state = viewModel(handle(areDialogsOpen = false)).state.value
 
         assertEquals(LocalDate(2026, 12, 14), state.effectiveFrom)
-        assertEquals(workingDays, state.workingDaySelection)
+        assertEquals(workingDays, state.workingDays)
     }
 }
 

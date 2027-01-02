@@ -32,6 +32,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -41,17 +44,14 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScrollField
 import androidx.compose.material3.ScrollFieldDefaults
 import androidx.compose.material3.ScrollFieldState
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,15 +64,12 @@ import androidx.compose.material3.rememberScrollFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -113,8 +110,10 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.ridill.bareminimum.core.common.time.minus
 import dev.ridill.bareminimum.core.common.time.orZeroSeconds
-import dev.ridill.bareminimum.core.designsystem.component.AppSnackbarHost
+import dev.ridill.bareminimum.core.designsystem.format.HourMinuteColonFormat
+import dev.ridill.bareminimum.core.designsystem.component.AppScaffold
 import dev.ridill.bareminimum.core.designsystem.component.AppTimePicker
+import dev.ridill.bareminimum.core.designsystem.component.SnackbarController
 import dev.ridill.bareminimum.core.designsystem.component.SnackbarType
 import dev.ridill.bareminimum.core.designsystem.component.TabularFigures
 import dev.ridill.bareminimum.core.designsystem.component.animation.AnimatedCounter
@@ -124,7 +123,9 @@ import dev.ridill.bareminimum.core.designsystem.component.speakDuration
 import dev.ridill.bareminimum.core.designsystem.theme.BareMinimumTheme
 import dev.ridill.bareminimum.core.designsystem.theme.pill
 import dev.ridill.bareminimum.core.designsystem.theme.spacing
+import dev.ridill.bareminimum.core.domain.calc.BreakNote
 import dev.ridill.bareminimum.core.domain.calc.WorkDayProblem
+import dev.ridill.bareminimum.core.domain.calc.checkBreak
 import dev.ridill.bareminimum.core.domain.calc.expectedDuration
 import dev.ridill.bareminimum.core.model.DayTiming
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.Res
@@ -180,21 +181,20 @@ import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_time_ok
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_title
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_week_total_description
-import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_week_total_none
+import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_week_total_unit_hours
+import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_week_total_unit_minutes
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_week_total_none_spoken
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_working_days
 import dev.ridill.bareminimum.feature.settings.impl.generated.resources.schedule_working_days_group
-import dev.ridill.bareminimum.feature.settings.impl.ui.TimeFormat
 import dev.ridill.bareminimum.feature.settings.impl.ui.dayName
 import dev.ridill.bareminimum.feature.settings.impl.ui.monthName
 import dev.ridill.bareminimum.feature.settings.impl.ui.narrowDayName
 import dev.ridill.bareminimum.feature.settings.impl.ui.shortDayName
-import dev.ridill.bareminimum.feature.settings.impl.ui.shortMonthName
+import dev.ridill.bareminimum.core.designsystem.format.shortName
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.format
-import kotlinx.datetime.isoDayNumber
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -214,12 +214,16 @@ internal fun ScheduleEditorRoute(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                ScheduleEvent.Close -> currentOnClose()
-                ScheduleEvent.SaveFailed ->
+                ScheduleEvent.Close -> {
+                    currentOnClose()
+                }
+
+                ScheduleEvent.SaveFailed -> {
                     snackbarController.showSnackbar(
                         Res.string.schedule_save_failed,
                         type = SnackbarType.Error
                     )
+                }
             }
         }
     }
@@ -231,9 +235,10 @@ internal fun ScheduleEditorRoute(
     )
     ScheduleScreenContent(
         state = state,
+        breakState = viewModel.breakState,
+        snackbarController = snackbarController,
         onIntent = viewModel::onIntent,
         modifier = modifier,
-        snackbarHostState = snackbarController.snackbarHostState,
     )
 }
 
@@ -241,15 +246,16 @@ internal fun ScheduleEditorRoute(
 @Composable
 private fun ScheduleScreenContent(
     state: ScheduleState,
+    breakState: TextFieldState,
+    snackbarController: SnackbarController,
     onIntent: (ScheduleIntent) -> Unit,
     modifier: Modifier = Modifier,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val topAppBarScrollBehaviour = TopAppBarDefaults.pinnedScrollBehavior()
-    Scaffold(
+    AppScaffold(
         modifier = modifier.nestedScroll(topAppBarScrollBehaviour.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { AppSnackbarHost(snackbarHostState) },
+        fullScreenLoading = state.isLoading,
+        snackbarController = snackbarController,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.schedule_title)) },
@@ -289,10 +295,6 @@ private fun ScheduleScreenContent(
                 .padding(padding),
             contentAlignment = Alignment.TopCenter,
         ) {
-            if (state.isLoading) {
-                LoadingIndicator(modifier = Modifier.align(Alignment.Center))
-                return@Box
-            }
             Column(
                 modifier = Modifier
                     .widthIn(max = MaxContentWidth)
@@ -307,9 +309,9 @@ private fun ScheduleScreenContent(
                 WeekCard(
                     effectiveFromDate = state.effectiveFrom,
                     weeklyTotalDuration = state.weekTotal,
+                    weeklyTotalParts = state.weekTotalParts,
                     weekDays = state.weekDays,
-                    workingDays = state.workingDaySelection,
-                    workingDaysInWeekOrder = state.workingDaysInWeekOrder,
+                    dayTogglePosition = state.dayTogglePosition,
                     workingDayCount = state.workingDayCount,
                     onWorkingDayToggle = { day, checked ->
                         onIntent(ScheduleIntent.OnWorkingDayToggle(day, checked))
@@ -319,9 +321,8 @@ private fun ScheduleScreenContent(
 
                 TimelineCard(
                     weekDays = state.weekDays,
-                    workingDaySelection = state.workingDaySelection,
+                    dayStatus = state.dayStatus,
                     dayTimings = state.dayTiming,
-                    dayProblems = state.dayProblems,
                     range = state.dayTimingRange,
                     selectedDay = state.editingDayTimingEntry?.key,
                     onDayClick = { onIntent(ScheduleIntent.OnDayTimingClick(it)) },
@@ -347,17 +348,33 @@ private fun ScheduleScreenContent(
                 onTimeEdit = { field, time ->
                     onIntent(ScheduleIntent.OnTimeChange(field, time))
                 },
-                onBreakEdit = { onIntent(ScheduleIntent.OnBreakChange(it)) },
+                onBreakClick = { onIntent(ScheduleIntent.OnBreakClick) },
                 onCopyToClick = { onIntent(ScheduleIntent.OnCopyToClick) },
                 onDismiss = { onIntent(ScheduleIntent.OnDayTimingEditDismiss) },
             )
+
+            if (state.isBreakDialogVisible) {
+                BreakDialog(
+                    day = day,
+                    timing = timing,
+                    isTyping = state.isBreakTyping,
+                    breakState = breakState,
+                    onTypeClick = { onIntent(ScheduleIntent.OnBreakTypeClick(it)) },
+                    onPickClick = { onIntent(ScheduleIntent.OnBreakPickClick) },
+                    onConfirm = { onIntent(ScheduleIntent.OnBreakChange(it)) },
+                    onDismiss = { onIntent(ScheduleIntent.OnBreakDialogDismiss) },
+                )
+            }
 
             if (state.isCopyDialogVisible) {
                 CopyDaysDialog(
                     sourceDay = day,
                     timing = timing,
                     targetDays = state.copyTargetDays,
-                    onConfirm = { onIntent(ScheduleIntent.OnCopyConfirm(it)) },
+                    togglePosition = state.copyTogglePosition,
+                    isConfirmEnabled = state.isCopyConfirmEnabled,
+                    onDayToggle = { day, checked -> onIntent(ScheduleIntent.OnCopyDayToggle(day, checked)) },
+                    onConfirm = { onIntent(ScheduleIntent.OnCopyConfirm) },
                     onDismiss = { onIntent(ScheduleIntent.OnCopyDialogDismiss) },
                 )
             }
@@ -387,7 +404,7 @@ private fun DayTimingEditSheet(
     problem: WorkDayProblem?,
     isCopyAllowed: Boolean,
     onTimeEdit: (DayField, LocalTime) -> Unit,
-    onBreakEdit: (Int) -> Unit,
+    onBreakClick: () -> Unit,
     onCopyToClick: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -406,7 +423,7 @@ private fun DayTimingEditSheet(
             problem = problem,
             isCopyAllowed = isCopyAllowed,
             onTimeEdit = onTimeEdit,
-            onBreakEdit = onBreakEdit,
+            onBreakClick = onBreakClick,
             onCopyToClick = onCopyToClick,
         )
     }
@@ -416,9 +433,9 @@ private fun DayTimingEditSheet(
 private fun WeekCard(
     effectiveFromDate: LocalDate?,
     weeklyTotalDuration: Duration,
+    weeklyTotalParts: List<DurationPart>,
     weekDays: List<DayOfWeek>,
-    workingDays: Set<DayOfWeek>,
-    workingDaysInWeekOrder: List<DayOfWeek>,
+    dayTogglePosition: Map<DayOfWeek, DayTogglePosition>,
     workingDayCount: Int,
     onWorkingDayToggle: (DayOfWeek, Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -458,11 +475,11 @@ private fun WeekCard(
             )
             // The count moves below the total when large text leaves no room beside it.
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(TotalBaselineGap),
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
                 itemVerticalAlignment = Alignment.Bottom,
             ) {
                 RollingTotal(
-                    total = weeklyTotalDuration,
+                    parts = weeklyTotalParts,
                     modifier = Modifier.clearAndSetSemantics { contentDescription = totalDescription },
                 )
                 Text(
@@ -477,8 +494,7 @@ private fun WeekCard(
             }
             WorkingDayToggles(
                 weekDays = weekDays,
-                workingDays = workingDays,
-                workingDaysInWeekOrder = workingDaysInWeekOrder,
+                dayTogglePosition = dayTogglePosition,
                 onDayToggle = onWorkingDayToggle,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -486,37 +502,39 @@ private fun WeekCard(
     }
 }
 
-private val TotalBaselineGap = 10.dp
-
 /** The weekly total, for example "37h 30m", with each digit rolling on its own when it changes. */
 @Composable
 private fun RollingTotal(
-    total: Duration,
+    parts: List<DurationPart>,
     modifier: Modifier = Modifier,
 ) {
-    val text = if (total.isPositive()) formatDuration(total) else stringResource(Res.string.schedule_week_total_none)
     val style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Light)
     FlowRow(
         // Keeps the moving digits off the label above and the day buttons below.
         modifier = modifier.clipToBounds(),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
-        AmountWithUnit.findAll(text).forEach { match ->
-            val [amount, unit] = match.destructured
+        parts.forEach { [amount, unit] ->
             // Keyed by unit, not by position: from "1h 30m" to "30m" the minutes must not roll from
             // the hours.
             key(unit) {
                 Row {
-                    AnimatedCounter(count = amount.toInt(), style = style)
-                    Text(text = unit, softWrap = false, style = style)
+                    AnimatedCounter(count = amount, style = style)
+                    Text(
+                        text = stringResource(
+                            when (unit) {
+                                DurationUnit.Hours -> Res.string.schedule_week_total_unit_hours
+                                DurationUnit.Minutes -> Res.string.schedule_week_total_unit_minutes
+                            },
+                        ),
+                        softWrap = false,
+                        style = style,
+                    )
                 }
             }
         }
     }
 }
-
-/** An amount and the unit after it, without the space before the next amount. */
-private val AmountWithUnit = Regex("""(\d+)([^\d\s]+)""")
 
 @Composable
 private fun EffectiveFromChip(
@@ -538,10 +556,10 @@ private fun EffectiveFromChip(
         Row(
             modifier = Modifier.padding(
                 horizontal = MaterialTheme.spacing.smallIncreased,
-                vertical = ChipVerticalPadding,
+                vertical = MaterialTheme.spacing.extraSmall,
             ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(ChipIconGap),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
         ) {
             Icon(
                 painter = painterResource(Res.drawable.ic_calendar_today),
@@ -553,7 +571,7 @@ private fun EffectiveFromChip(
                     Res.string.schedule_effective_from,
                     shortDayName(date.dayOfWeek),
                     date.day,
-                    shortMonthName(date.month),
+                    stringResource(date.month.shortName()),
                 ),
                 style = MaterialTheme.typography.labelLarge,
             )
@@ -562,14 +580,11 @@ private fun EffectiveFromChip(
 }
 
 private val ChipIconSize = 14.dp
-private val ChipIconGap = 6.dp
-private val ChipVerticalPadding = 6.dp
 
 @Composable
 private fun WorkingDayToggles(
     weekDays: List<DayOfWeek>,
-    workingDays: Set<DayOfWeek>,
-    workingDaysInWeekOrder: List<DayOfWeek>,
+    dayTogglePosition: Map<DayOfWeek, DayTogglePosition>,
     onDayToggle: (DayOfWeek, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -579,7 +594,8 @@ private fun WorkingDayToggles(
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         weekDays.forEach { day ->
-            val isChecked = day in workingDays
+            val position = dayTogglePosition[day] ?: DayTogglePosition.Unchecked
+            val isChecked = position != DayTogglePosition.Unchecked
             val dayName = dayName(day)
             ToggleButton(
                 checked = isChecked,
@@ -587,11 +603,20 @@ private fun WorkingDayToggles(
                 modifier = Modifier
                     .weight(1f)
                     .semantics { contentDescription = dayName },
-                shapes = connectedShapes(
-                    checked = isChecked,
-                    selectedIndex = workingDaysInWeekOrder.indexOf(day),
-                    selectionSize = workingDaysInWeekOrder.size,
-                ),
+                shapes = when (position) {
+                    DayTogglePosition.Unchecked -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    DayTogglePosition.Leading -> ButtonGroupDefaults.connectedLeadingButtonShapes(
+                        checkedShape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                    )
+
+                    DayTogglePosition.Trailing -> ButtonGroupDefaults.connectedTrailingButtonShapes(
+                        checkedShape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                    )
+
+                    DayTogglePosition.Middle -> ButtonGroupDefaults.connectedMiddleButtonShapes(
+                        checkedShape = MaterialTheme.shapes.extraSmall,
+                    )
+                },
                 colors = ToggleButtonDefaults.colors(
                     containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -617,31 +642,10 @@ private fun WorkingDayToggles(
 private const val OffDayBorderAlpha = 0.55f
 
 @Composable
-private fun connectedShapes(
-    checked: Boolean,
-    selectedIndex: Int,
-    selectionSize: Int,
-) = when {
-    !checked -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-    selectedIndex == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes(
-        checkedShape = ButtonGroupDefaults.connectedLeadingButtonShape,
-    )
-
-    selectedIndex == selectionSize - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes(
-        checkedShape = ButtonGroupDefaults.connectedTrailingButtonShape,
-    )
-
-    else -> ButtonGroupDefaults.connectedMiddleButtonShapes(
-        checkedShape = MaterialTheme.shapes.extraSmall,
-    )
-}
-
-@Composable
 private fun TimelineCard(
     weekDays: List<DayOfWeek>,
-    workingDaySelection: Set<DayOfWeek>,
+    dayStatus: Map<DayOfWeek, DayStatus>,
     dayTimings: Map<DayOfWeek, DayTiming>,
-    dayProblems: Map<DayOfWeek, WorkDayProblem>,
     range: TimelineRange,
     selectedDay: DayOfWeek?,
     onDayClick: (DayOfWeek) -> Unit,
@@ -657,7 +661,7 @@ private fun TimelineCard(
                 horizontal = MaterialTheme.spacing.small,
                 vertical = MaterialTheme.spacing.smallIncreased,
             ),
-            verticalArrangement = Arrangement.spacedBy(RowSpacing),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small)) {
@@ -673,11 +677,7 @@ private fun TimelineCard(
                     day = day,
                     timing = dayTimings[day] ?: DayTiming.Zero,
                     range = range,
-                    status = when (day) {
-                        !in workingDaySelection -> DayStatus.Off
-                        in dayProblems -> DayStatus.Problem
-                        else -> DayStatus.Working
-                    },
+                    status = dayStatus[day] ?: DayStatus.Off,
                     isSelected = day == selectedDay,
                     onClick = { onDayClick(day) },
                 )
@@ -686,11 +686,6 @@ private fun TimelineCard(
         }
     }
 }
-
-private val RowSpacing = 2.dp
-
-/** What a timeline row shows: hours, "Day off", or "Check hours" for a day that can't be saved. */
-private enum class DayStatus { Working, Off, Problem }
 
 /** Grows a column of text with the font size, so its labels are not cut off. */
 @Composable
@@ -754,8 +749,8 @@ private fun TimelineRow(
         DayStatus.Working -> stringResource(
             Res.string.schedule_row_description,
             name,
-            timing.start.format(TimeFormat),
-            timing.end.format(TimeFormat),
+            timing.start.format(HourMinuteColonFormat),
+            timing.end.format(HourMinuteColonFormat),
             speakDuration(timing.expectedDuration),
         )
     }
@@ -851,13 +846,31 @@ private fun DayTrack(
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "SelectedFraction",
     )
-    val bar by animateTrackBarAsState(
-        TrackBar(
-            start = range.fractionOf(startTime),
-            end = range.fractionOf(endTime),
-            breakWidth = breakFractionOf(startTime, endTime, breakDuration),
-        ),
+    val shift = endTime - startTime
+    val target = TrackBar(
+        start = range.fractionOf(startTime),
+        end = range.fractionOf(endTime),
+        // Equal times would divide by zero, and an animation never reaches infinity.
+        breakWidth = if (breakDuration == null || !shift.isPositive()) 0f else (breakDuration / shift).toFloat(),
     )
+    // A day without hours has both times at midnight, so an empty bar has no place of its own: the bar
+    // shrinks into, and grows out of, its start instead of sliding there.
+    val barAnimatable = remember { Animatable(target, TrackBar.VectorConverter) }
+    val barSpec = MaterialTheme.motionScheme.defaultSpatialSpec<TrackBar>()
+    LaunchedEffect(target) {
+        if (barAnimatable.value.isEmpty) {
+            barAnimatable.snapTo(TrackBar(start = target.start, end = target.start, breakWidth = 0f))
+        }
+        barAnimatable.animateTo(
+            targetValue = if (target.isEmpty) {
+                TrackBar(start = barAnimatable.value.start, end = barAnimatable.value.start, breakWidth = 0f)
+            } else {
+                target
+            },
+            animationSpec = barSpec,
+        )
+    }
+    val bar by barAnimatable.asState()
 
     Box(
         modifier = modifier
@@ -879,9 +892,17 @@ private fun DayTrack(
                 val ringGap = RingGap.toPx() * selectedFraction
                 val ringSpread = (RingGap + RingWidth).toPx() * selectedFraction
                 val ringGapOutline = shape
-                    .createOutline(barSize.grownBy(ringGap), layoutDirection, this)
+                    .createOutline(
+                        Size(barSize.width + ringGap * 2f, barSize.height + ringGap * 2f),
+                        layoutDirection,
+                        this,
+                    )
                 val ringOutline = shape
-                    .createOutline(barSize.grownBy(ringSpread), layoutDirection, this)
+                    .createOutline(
+                        Size(barSize.width + ringSpread * 2f, barSize.height + ringSpread * 2f),
+                        layoutDirection,
+                        this,
+                    )
 
                 val breakSize = Size(
                     width = (size.width * bar.breakWidth).coerceIn(0f, barSize.width),
@@ -951,30 +972,10 @@ private fun DayTrack(
     )
 }
 
-private fun Size.grownBy(spread: Float) = Size(width + spread * 2f, height + spread * 2f)
-
 private val TrackHeight = 28.dp
 private val BarInset = 4.dp
 private val RingGap = 3.dp
 private val RingWidth = 2.dp
-
-/**
- * Springs the bar to [target]. A day without hours has both times at midnight, so an empty bar has no
- * place of its own: the bar shrinks into, and grows out of, its start instead of sliding there.
- */
-@Composable
-private fun animateTrackBarAsState(target: TrackBar): State<TrackBar> {
-    val animatable = remember { Animatable(target, TrackBar.VectorConverter) }
-    val spec = MaterialTheme.motionScheme.defaultSpatialSpec<TrackBar>()
-    LaunchedEffect(target) {
-        if (animatable.value.isEmpty) animatable.snapTo(target.collapsed())
-        animatable.animateTo(
-            targetValue = if (target.isEmpty) animatable.value.collapsed() else target,
-            animationSpec = spec,
-        )
-    }
-    return animatable.asState()
-}
 
 /** The working-hours bar of a [DayTrack], as fractions of the track's width. */
 @Immutable
@@ -984,8 +985,6 @@ private data class TrackBar(
     val breakWidth: Float,
 ) {
     val isEmpty: Boolean get() = end <= start
-
-    fun collapsed(): TrackBar = TrackBar(start = start, end = start, breakWidth = 0f)
 
     companion object {
         // A spring stops within 0.01 of its target. As a fraction that is a visible jump of 1% of
@@ -1011,17 +1010,6 @@ private data class TrackBar(
     }
 }
 
-private fun breakFractionOf(
-    startTime: LocalTime,
-    endTime: LocalTime,
-    breakDuration: Duration?,
-): Float {
-    val shift = endTime - startTime
-    // Equal times would divide by zero, and an animation never reaches infinity.
-    if (breakDuration == null || !shift.isPositive()) return 0f
-    return (breakDuration / shift).toFloat()
-}
-
 /** A small bar with its break mark: the mark's colour alone is too light to see on the card. */
 @Composable
 private fun BreakSwatch(modifier: Modifier = Modifier) {
@@ -1040,27 +1028,12 @@ private fun BreakSwatch(modifier: Modifier = Modifier) {
 private val BreakMarkWidth = 6.dp
 private val BreakMarkHeight = 4.dp
 
-private fun Modifier.dashedPill(color: Color): Modifier = drawBehind {
-    val strokeWidth = OffDayBorderWidth.toPx()
-    val inset = strokeWidth / 2
-    drawRoundRect(
-        color = color,
-        topLeft = Offset(inset, inset),
-        size = Size(size.width - strokeWidth, size.height - strokeWidth),
-        cornerRadius = CornerRadius(size.height / 2),
-        style = Stroke(
-            width = strokeWidth,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(DashLength.toPx(), DashGap.toPx())),
-        ),
-    )
-}
-
 @Composable
 private fun Legend(modifier: Modifier = Modifier) {
     val swatch = Modifier.size(width = SwatchWidth, height = SwatchHeight)
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(LegendGap),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smallIncreased),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LegendItem(label = stringResource(Res.string.schedule_legend_working)) {
@@ -1068,12 +1041,27 @@ private fun Legend(modifier: Modifier = Modifier) {
         }
         LegendItem(label = stringResource(Res.string.schedule_legend_break)) { BreakSwatch(swatch) }
         LegendItem(label = stringResource(Res.string.schedule_day_off)) {
-            Box(swatch.dashedPill(MaterialTheme.colorScheme.outlineVariant))
+            val dayOffColor = MaterialTheme.colorScheme.outlineVariant
+            Box(
+                swatch.drawBehind {
+                    val strokeWidth = OffDayBorderWidth.toPx()
+                    val inset = strokeWidth / 2
+                    drawRoundRect(
+                        color = dayOffColor,
+                        topLeft = Offset(inset, inset),
+                        size = Size(size.width - strokeWidth, size.height - strokeWidth),
+                        cornerRadius = CornerRadius(size.height / 2),
+                        style = Stroke(
+                            width = strokeWidth,
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(DashLength.toPx(), DashGap.toPx())),
+                        ),
+                    )
+                },
+            )
         }
     }
 }
 
-private val LegendGap = 14.dp
 private val SwatchWidth = 14.dp
 private val SwatchHeight = 8.dp
 
@@ -1086,7 +1074,7 @@ private fun LegendItem(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(LegendItemGap),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
     ) {
         swatch()
         Text(
@@ -1097,8 +1085,6 @@ private fun LegendItem(
     }
 }
 
-private val LegendItemGap = 6.dp
-
 @Composable
 private fun DayTimingEditSheetContent(
     day: DayOfWeek,
@@ -1106,12 +1092,11 @@ private fun DayTimingEditSheetContent(
     problem: WorkDayProblem?,
     isCopyAllowed: Boolean,
     onTimeEdit: (DayField, LocalTime) -> Unit,
-    onBreakEdit: (Int) -> Unit,
+    onBreakClick: () -> Unit,
     onCopyToClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var editingField by remember { mutableStateOf<DayField?>(null) }
-    var showTimePicker by remember { mutableStateOf(false) }
     val expectedDuration = timing.expectedDuration
     val spacing = MaterialTheme.spacing
 
@@ -1123,7 +1108,7 @@ private fun DayTimingEditSheetContent(
                 end = spacing.mediumIncreased,
                 bottom = spacing.large,
             ),
-        verticalArrangement = Arrangement.spacedBy(SheetSectionGap),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smallIncreased),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1158,7 +1143,7 @@ private fun DayTimingEditSheetContent(
         ) {
             ValueTile(
                 label = stringResource(Res.string.schedule_start),
-                value = timing.start.format(TimeFormat),
+                value = timing.start.format(HourMinuteColonFormat),
                 enabled = true,
                 isError = problem == WorkDayProblem.EndNotAfterStart,
                 shape = shapes.large.copy(
@@ -1172,7 +1157,7 @@ private fun DayTimingEditSheetContent(
             )
             ValueTile(
                 label = stringResource(Res.string.schedule_end),
-                value = timing.end.format(TimeFormat),
+                value = timing.end.format(HourMinuteColonFormat),
                 enabled = true,
                 isError = problem == WorkDayProblem.EndNotAfterStart,
                 shape = shapes.extraSmall,
@@ -1195,14 +1180,20 @@ private fun DayTimingEditSheetContent(
                 ),
                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                onClick = { showTimePicker = true },
+                onClick = onBreakClick,
                 modifier = Modifier.weight(1f),
             )
         }
 
         problem?.let {
             Text(
-                text = problemText(it),
+                text = stringResource(
+                    when (it) {
+                        WorkDayProblem.EndNotAfterStart -> Res.string.schedule_error_end_before_start
+                        WorkDayProblem.BreakTooLong -> Res.string.schedule_error_break_too_long
+                        WorkDayProblem.NegativeBreak -> Res.string.schedule_error_negative_break
+                    },
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -1236,30 +1227,7 @@ private fun DayTimingEditSheetContent(
             is24Hour = true,
         )
     }
-
-    if (showTimePicker) {
-        BreakDialog(
-            day = day,
-            timing = timing,
-            onConfirm = { minutes ->
-                onBreakEdit(minutes)
-                showTimePicker = false
-            },
-            onDismiss = { showTimePicker = false },
-        )
-    }
 }
-
-private val SheetSectionGap = 14.dp
-
-@Composable
-private fun problemText(problem: WorkDayProblem): String = stringResource(
-    when (problem) {
-        WorkDayProblem.EndNotAfterStart -> Res.string.schedule_error_end_before_start
-        WorkDayProblem.BreakTooLong -> Res.string.schedule_error_break_too_long
-        WorkDayProblem.NegativeBreak -> Res.string.schedule_error_negative_break
-    },
-)
 
 @Composable
 private fun ValueTile(
@@ -1285,7 +1253,7 @@ private fun ValueTile(
         } else null,
     ) {
         Column(
-            modifier = Modifier.padding(vertical = TileVerticalPadding),
+            modifier = Modifier.padding(vertical = MaterialTheme.spacing.small),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -1304,7 +1272,6 @@ private fun ValueTile(
 }
 
 private val TileMinHeight = 72.dp
-private val TileVerticalPadding = 10.dp
 private val TileErrorBorderWidth = 2.dp
 
 /** Picks the break on two wheels or types it in minutes. [onConfirm] gets whole minutes. */
@@ -1312,16 +1279,22 @@ private val TileErrorBorderWidth = 2.dp
 private fun BreakDialog(
     day: DayOfWeek,
     timing: DayTiming,
+    isTyping: Boolean,
+    breakState: TextFieldState,
+    onTypeClick: (Int) -> Unit,
+    onPickClick: () -> Unit,
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var breakMinutes by remember {
+    // The wheels' value is not kept through process death: they reopen at the draft's break
+    // (REQ-SCHED-045). The typed text is the ViewModel's.
+    var wheelMinutes by remember {
         mutableIntStateOf(
             timing.breakDuration.orZeroSeconds().inWholeMinutes.toInt().coerceAtLeast(0)
         )
     }
-    var isTyping by remember { mutableStateOf(false) }
+    val breakMinutes = if (isTyping) breakMinutesOf(breakState.text.toString()) else wheelMinutes
     val editedTiming = timing.copy(breakDuration = breakMinutes.minutes)
     val check = checkBreak(timing.start, timing.end, breakMinutes)
 
@@ -1338,8 +1311,8 @@ private fun BreakDialog(
                     text = stringResource(
                         Res.string.schedule_break_subtitle,
                         dayName(day),
-                        timing.start.format(TimeFormat),
-                        timing.end.format(TimeFormat),
+                        timing.start.format(HourMinuteColonFormat),
+                        timing.end.format(HourMinuteColonFormat),
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1353,15 +1326,14 @@ private fun BreakDialog(
             ) {
                 if (isTyping) {
                     BreakTextField(
-                        minutes = breakMinutes,
-                        onMinutesChange = { breakMinutes = it },
+                        state = breakState,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
                     BreakWheels(
-                        minutes = breakMinutes,
+                        minutes = wheelMinutes,
                         shift = timing.end - timing.start,
-                        onMinutesChange = { breakMinutes = it },
+                        onMinutesChange = { wheelMinutes = it },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -1374,7 +1346,17 @@ private fun BreakDialog(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = { isTyping = !isTyping }) {
+                IconButton(
+                    onClick = {
+                        if (isTyping) {
+                            // The wheels start from the typed minutes, so the value carries over.
+                            wheelMinutes = breakMinutes
+                            onPickClick()
+                        } else {
+                            onTypeClick(wheelMinutes)
+                        }
+                    },
+                ) {
                     Icon(
                         painter = painterResource(
                             if (isTyping) Res.drawable.ic_schedule else Res.drawable.ic_keyboard,
@@ -1403,21 +1385,19 @@ private fun BreakDialog(
 
 @Composable
 private fun BreakTextField(
-    minutes: Int,
-    onMinutesChange: (Int) -> Unit,
+    state: TextFieldState,
     modifier: Modifier = Modifier,
 ) {
-    // The typed text is kept as it is: worked out from the minutes, a typed "0" would vanish.
-    var text by remember { mutableStateOf(if (minutes > 0) minutes.toString() else "") }
     OutlinedTextField(
-        value = text,
-        onValueChange = { value ->
-            text = filterBreakInput(value)
-            onMinutesChange(breakMinutesOf(text))
-        },
+        state = state,
         modifier = modifier,
+        inputTransformation = {
+            val typed = asCharSequence().toString()
+            val kept = filterBreakInput(typed)
+            if (kept != typed) replace(0, length, kept)
+        },
         suffix = { Text(stringResource(Res.string.schedule_break_suffix)) },
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         shape = MaterialTheme.shapes.extraSmall,
     )
@@ -1432,15 +1412,9 @@ private fun BreakWheels(
     modifier: Modifier = Modifier,
 ) {
     val initialMinutes = remember { minutes }
-    val [hourOptions, minuteOptions] = remember { breakWheelValues(shift, initialMinutes) }
-    val hourState = rememberScrollFieldState(
-        itemCount = hourOptions.size,
-        index = hourOptions.indexOf(initialMinutes / MINUTES_PER_HOUR),
-    )
-    val minuteState = rememberScrollFieldState(
-        itemCount = minuteOptions.size,
-        index = minuteOptions.indexOf(initialMinutes % MINUTES_PER_HOUR),
-    )
+    val [hourOptions, minuteOptions, hourIndex, minuteIndex] = remember { breakWheelValues(shift, initialMinutes) }
+    val hourState = rememberScrollFieldState(itemCount = hourOptions.size, index = hourIndex)
+    val minuteState = rememberScrollFieldState(itemCount = minuteOptions.size, index = minuteIndex)
 
     val currentOnMinutesChange by rememberUpdatedState(onMinutesChange)
     LaunchedEffect(hourState, minuteState) {
@@ -1466,7 +1440,22 @@ private fun BreakWheels(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .fadeVerticalEdges(),
+                // Fades the content out towards its top and bottom edges. Without its own layer, the
+                // mask would also erase what is drawn behind the content.
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithCache {
+                    // Only the alpha counts: DstIn keeps the content where the mask is opaque.
+                    val mask = Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        WheelFadeFraction to Color.Black,
+                        1f - WheelFadeFraction to Color.Black,
+                        1f to Color.Transparent,
+                    )
+                    onDrawWithContent {
+                        drawContent()
+                        drawRect(brush = mask, blendMode = BlendMode.DstIn)
+                    }
+                },
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         ) {
             BreakWheel(
@@ -1495,24 +1484,6 @@ private fun BreakWheels(
 
 private val WheelHeight = 248.dp
 private val WheelSelectionHeight = 64.dp
-
-/** Fades the content out towards its top and bottom edges. */
-private fun Modifier.fadeVerticalEdges(): Modifier = this
-    // Without its own layer, the mask would also erase what is drawn behind the content.
-    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithCache {
-        // Only the alpha counts: DstIn keeps the content where the mask is opaque.
-        val mask = Brush.verticalGradient(
-            0f to Color.Transparent,
-            WheelFadeFraction to Color.Black,
-            1f - WheelFadeFraction to Color.Black,
-            1f to Color.Transparent,
-        )
-        onDrawWithContent {
-            drawContent()
-            drawRect(brush = mask, blendMode = BlendMode.DstIn)
-        }
-    }
 
 private const val WheelFadeFraction = 0.3f
 
@@ -1663,34 +1634,41 @@ private fun CopyDaysDialog(
     sourceDay: DayOfWeek,
     timing: DayTiming,
     targetDays: List<DayOfWeek>,
-    onConfirm: (Set<DayOfWeek>) -> Unit,
+    togglePosition: Map<DayOfWeek, DayTogglePosition>,
+    isConfirmEnabled: Boolean,
+    onDayToggle: (DayOfWeek, Boolean) -> Unit,
+    onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selectedDays by rememberSaveable(stateSaver = DaySelectionSaver) {
-        mutableStateOf(emptySet())
-    }
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = modifier,
         title = { Text(stringResource(Res.string.schedule_copy_title, dayName(sourceDay))) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
-                Text(copySummary(timing))
+                val startText = timing.start.format(HourMinuteColonFormat)
+                val endText = timing.end.format(HourMinuteColonFormat)
+                val breakDuration = timing.breakDuration.orZeroSeconds()
+                Text(
+                    if (breakDuration.isPositive()) {
+                        stringResource(Res.string.schedule_copy_summary, startText, endText, formatDuration(breakDuration))
+                    } else {
+                        stringResource(Res.string.schedule_copy_summary_no_break, startText, endText)
+                    },
+                )
                 CopyTargetToggles(
                     targetDays = targetDays,
-                    selectedDays = selectedDays,
-                    onDayToggle = { day, checked ->
-                        selectedDays = if (checked) selectedDays + day else selectedDays - day
-                    },
+                    togglePosition = togglePosition,
+                    onDayToggle = onDayToggle,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(selectedDays) },
-                enabled = selectedDays.isNotEmpty(),
+                onClick = onConfirm,
+                enabled = isConfirmEnabled,
             ) {
                 Text(stringResource(Res.string.schedule_copy_confirm))
             }
@@ -1703,51 +1681,41 @@ private fun CopyDaysDialog(
     )
 }
 
-/** Saves the days as ISO numbers, because a set of enums is not a type every platform can save. */
-private val DaySelectionSaver = listSaver<Set<DayOfWeek>, Int>(
-    save = { days -> days.map { it.isoDayNumber } },
-    restore = { numbers -> numbers.map { DayOfWeek(it) }.toSet() },
-)
-
-@Composable
-private fun copySummary(timing: DayTiming): String {
-    val start = timing.start.format(TimeFormat)
-    val end = timing.end.format(TimeFormat)
-    val breakDuration = timing.breakDuration.orZeroSeconds()
-    return if (breakDuration.isPositive()) {
-        stringResource(Res.string.schedule_copy_summary, start, end, formatDuration(breakDuration))
-    } else {
-        stringResource(Res.string.schedule_copy_summary_no_break, start, end)
-    }
-}
-
 @Composable
 private fun CopyTargetToggles(
     targetDays: List<DayOfWeek>,
-    selectedDays: Set<DayOfWeek>,
+    togglePosition: Map<DayOfWeek, DayTogglePosition>,
     onDayToggle: (DayOfWeek, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val groupLabel = stringResource(Res.string.schedule_copy_days_group)
-    val selectedInWeekOrder = targetDays.filter { it in selectedDays }
     Row(
         modifier = modifier.semantics { contentDescription = groupLabel },
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         targetDays.forEach { day ->
-            val isChecked = day in selectedDays
+            val position = togglePosition.getValue(day)
             val dayName = dayName(day)
             ToggleButton(
-                checked = isChecked,
+                checked = position != DayTogglePosition.Unchecked,
                 onCheckedChange = { onDayToggle(day, it) },
                 modifier = Modifier
                     .weight(1f)
                     .semantics { contentDescription = dayName },
-                shapes = connectedShapes(
-                    checked = isChecked,
-                    selectedIndex = selectedInWeekOrder.indexOf(day),
-                    selectionSize = selectedInWeekOrder.size,
-                ),
+                shapes = when (position) {
+                    DayTogglePosition.Unchecked -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    DayTogglePosition.Leading -> ButtonGroupDefaults.connectedLeadingButtonShapes(
+                        checkedShape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                    )
+
+                    DayTogglePosition.Trailing -> ButtonGroupDefaults.connectedTrailingButtonShapes(
+                        checkedShape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                    )
+
+                    DayTogglePosition.Middle -> ButtonGroupDefaults.connectedMiddleButtonShapes(
+                        checkedShape = MaterialTheme.shapes.extraSmall,
+                    )
+                },
                 contentPadding = PaddingValues(0.dp),
             ) {
                 Text(
@@ -1762,6 +1730,15 @@ private fun CopyTargetToggles(
 
 private val PreviewWorkingDays = DayOfWeek.entries.filter { it < DayOfWeek.SATURDAY }.toSet()
 
+private val PreviewTogglePositions = DayOfWeek.entries.associateWith { day ->
+    when {
+        day !in PreviewWorkingDays -> DayTogglePosition.Unchecked
+        day == DayOfWeek.MONDAY -> DayTogglePosition.Leading
+        day == DayOfWeek.FRIDAY -> DayTogglePosition.Trailing
+        else -> DayTogglePosition.Middle
+    }
+}
+
 private val PreviewDayTimingValue = DayTiming(
     start = LocalTime(9, 0),
     end = LocalTime(17, 0),
@@ -1771,11 +1748,12 @@ private val PreviewDayTimingValue = DayTiming(
 private val PreviewState = ScheduleState(
     isLoading = false,
     weekTotal = 37.hours + 30.minutes,
+    weekTotalParts = durationParts(37.hours + 30.minutes),
     effectiveFrom = LocalDate(2026, 12, 14),
     weekDays = DayOfWeek.entries,
-    workingDaySelection = PreviewWorkingDays,
-    workingDaysInWeekOrder = PreviewWorkingDays.toList(),
     workingDayCount = PreviewWorkingDays.size,
+    dayStatus = DayOfWeek.entries.associateWith { if (it in PreviewWorkingDays) DayStatus.Working else DayStatus.Off },
+    dayTogglePosition = PreviewTogglePositions,
     dayTiming = DayOfWeek.entries.associateWith { PreviewDayTimingValue },
     hasChanges = true,
     isSaveEnabled = true,
@@ -1787,6 +1765,8 @@ private fun ScheduleScreenContentPreview() {
     BareMinimumTheme {
         ScheduleScreenContent(
             state = PreviewState,
+            breakState = rememberTextFieldState(),
+            snackbarController = rememberSnackbarController(),
             onIntent = {},
         )
     }
@@ -1798,6 +1778,8 @@ private fun ScheduleScreenNoChangesPreview() {
     BareMinimumTheme {
         ScheduleScreenContent(
             state = PreviewState.copy(hasChanges = false, isSaveEnabled = false),
+            breakState = rememberTextFieldState(),
+            snackbarController = rememberSnackbarController(),
             onIntent = {},
         )
     }
@@ -1810,9 +1792,13 @@ private fun ScheduleScreenProblemPreview() {
         ScheduleScreenContent(
             state = PreviewState.copy(
                 weekTotal = 30.hours,
+                weekTotalParts = durationParts(30.hours),
                 dayProblems = mapOf(DayOfWeek.TUESDAY to WorkDayProblem.EndNotAfterStart),
+                dayStatus = PreviewState.dayStatus + (DayOfWeek.TUESDAY to DayStatus.Problem),
                 isSaveEnabled = false,
             ),
+            breakState = rememberTextFieldState(),
+            snackbarController = rememberSnackbarController(),
             onIntent = {},
         )
     }
@@ -1824,6 +1810,8 @@ private fun ScheduleScreenLoadingPreview() {
     BareMinimumTheme {
         ScheduleScreenContent(
             state = ScheduleState(isLoading = true),
+            breakState = rememberTextFieldState(),
+            snackbarController = rememberSnackbarController(),
             onIntent = {},
         )
     }
@@ -1835,8 +1823,7 @@ private fun PreviewWorkingDayToggles() {
     BareMinimumTheme {
         WorkingDayToggles(
             weekDays = DayOfWeek.entries,
-            workingDays = PreviewWorkingDays,
-            workingDaysInWeekOrder = PreviewWorkingDays.toList(),
+            dayTogglePosition = PreviewTogglePositions,
             onDayToggle = { _, _ -> },
             modifier = Modifier.fillMaxWidth(),
         )
@@ -1896,7 +1883,7 @@ private fun PreviewDayTimingEditSheetContent() {
                 problem = null,
                 isCopyAllowed = true,
                 onTimeEdit = { _, _ -> },
-                onBreakEdit = {},
+                onBreakClick = {},
                 onCopyToClick = {},
                 modifier = Modifier.padding(top = MaterialTheme.spacing.medium),
             )
@@ -1915,7 +1902,7 @@ private fun DayTimingEditSheetProblemPreview() {
                 problem = WorkDayProblem.EndNotAfterStart,
                 isCopyAllowed = false,
                 onTimeEdit = { _, _ -> },
-                onBreakEdit = {},
+                onBreakClick = {},
                 onCopyToClick = {},
                 modifier = Modifier.padding(top = MaterialTheme.spacing.medium),
             )
@@ -1931,6 +1918,12 @@ private fun CopyDaysDialogPreview() {
             sourceDay = DayOfWeek.WEDNESDAY,
             timing = PreviewDayTimingValue,
             targetDays = DayOfWeek.entries - DayOfWeek.WEDNESDAY,
+            togglePosition = togglePositions(
+                DayOfWeek.entries - DayOfWeek.WEDNESDAY,
+                setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
+            ),
+            isConfirmEnabled = true,
+            onDayToggle = { _, _ -> },
             onConfirm = {},
             onDismiss = {},
         )
@@ -1955,6 +1948,10 @@ private fun BreakDialogPreview() {
         BreakDialog(
             day = DayOfWeek.WEDNESDAY,
             timing = PreviewDayTimingValue,
+            isTyping = false,
+            breakState = rememberTextFieldState(),
+            onTypeClick = {},
+            onPickClick = {},
             onConfirm = {},
             onDismiss = {},
         )
@@ -1972,6 +1969,10 @@ private fun BreakDialogTooLongPreview() {
                 end = LocalTime(12, 0),
                 breakDuration = 3.hours,
             ),
+            isTyping = false,
+            breakState = rememberTextFieldState(),
+            onTypeClick = {},
+            onPickClick = {},
             onConfirm = {},
             onDismiss = {},
         )

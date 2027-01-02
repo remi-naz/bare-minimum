@@ -84,7 +84,7 @@ BareMinimum/
 │   ├── data/                  repository/ (Offline* implementations), mapper/ (entity <-> model), di/
 │   ├── database/              Room: BareMinimumDatabase, entity/, dao/, platform databaseBuilder(), di/, schemas/ (exported JSON)
 │   ├── datastore/             PreferencesDataStore (file name, factory), SettingsDataSource, platform createPreferencesDataStore(), di/
-│   └── designsystem/          theme/ (BareMinimumTheme, colours, shapes, extended colours, spacing), component/ (DurationText, ProgressMeter, EntryRow, DayBar, SnackbarController, AppSnackbarHost, AppScaffold, AppTimePicker, CollectFlowEffect, animation/ with AnimatedClockDuration, AnimatedCounter and VerticalNumberSpinnerContent), preview/ (LoremIpsum, BooleanPreviewParameterProvider)
+│   └── designsystem/          theme/ (BareMinimumTheme, colours, shapes, extended colours, spacing), format/ (HourMinuteColonFormat, Month.shortName), component/ (DurationText, ProgressMeter, EntryRow, DayBar, SnackbarController, AppSnackbarHost, AppScaffold, AppTimePicker, CollectFlowEffect, animation/ with AnimatedClockDuration, AnimatedCounter and VerticalNumberSpinnerContent), preview/ (LoremIpsum, BooleanPreviewParameterProvider)
 ├── feature/
 │   ├── timer/{api,impl}       Timer tab: the Today screen (clock in/out, today and week totals)
 │   ├── timesheet/{api,impl}   Timesheet tab: week or month summary with day bars, day-grouped history, swipe to delete
@@ -223,7 +223,7 @@ Routes today: `TimerRoute`, `TimesheetRoute`, `CalendarRoute`, `SettingsRoute`, 
 
 ## Domain layer and time
 
-`core:domain` holds pure functions in `calc/` (`TimeEntries.kt`, `WorkedTime.kt`, `Schedules.kt`, `Summaries.kt`, `ExtraTime.kt`, `Periods.kt`, `Validation.kt`, `EntryRules.kt`, `ScheduleDefaults.kt`), repository interfaces and one use case, `InitializeAppDataUseCase`. Models live in `core:model`.
+`core:domain` holds pure functions in `calc/` (`TimeEntries.kt`, `WorkedTime.kt`, `Schedules.kt`, `Summaries.kt`, `ExtraTime.kt`, `Periods.kt`, `Validation.kt`, `EntryRules.kt`, `ScheduleDefaults.kt`, `BreakCheck.kt`), repository interfaces and one use case, `InitializeAppDataUseCase`. Models live in `core:model`.
 
 **ARCH-50** Every business rule must be a pure function in `core:domain` `calc`, taking `now: Instant` (and zones or dates) as parameters, with no framework, Room, Compose or Koin imports, and covered by `commonTest` (DEV-63).
 
@@ -255,7 +255,8 @@ Every screen has:
 - One `internal class XxxViewModel : ViewModel()`.
 
 ```kotlin
-val state: StateFlow<TodayState> = combine(now, running, schedules, week, local, ::buildState)
+val state: StateFlow<TodayState> = combineTuple(now, running, schedules, week, local)
+    .mapLatest { [now, running, schedules, week, local] -> /* build the TodayState */ }
     .toStateFlow(viewModelScope, TodayState())
 
 private val eventChannel = Channel<TodayEvent>()
@@ -287,7 +288,7 @@ fun onIntent(intent: TodayIntent) {
 
 **ARCH-68** Live values (running timers, the date rolling over at midnight) must come from `TimeProvider.ticker(period)` and be recomputed from stored instants on each tick (Today and Timesheet tick every second while an entry runs and every minute otherwise). Nothing counts in memory.
 
-**ARCH-69** Every ViewModel must survive process death through `SavedStateHandle`. It takes a `SavedStateHandle` constructor parameter (Koin supplies it with `viewModelOf`, so `KoinModulesVerifyTest` lists `SavedStateHandle` as an extra type), and every primitive value it builds its state from (selections, drafts and input text, dialog and mode flags, ids, enums, `kotlinx-datetime` values) is read from and written to that handle, never kept only in a private `MutableStateFlow` or field. User input above all: every value the user typed or picked (text, dates and times, toggles, selections) is written to the handle as it changes. `XxxState` and other composite classes (UI models, derived values) are never put in the handle and never built or set by hand: `state` is always derived by combining the handle's flows with repository flows (ARCH-60), so restoring the saved primitives rebuilds it. A value the handle stores natively (`String`, `Boolean`, `Int`, `Long`, `Float`, `Double`) is read with `savedStateHandle.getStateFlow(key, default)` and written with `savedStateHandle[key] = value`, never with `getMutableStateFlow`. Enums, `kotlinx-datetime` values, nullable values and every other `@Serializable` type use `savedStateHandle.savedStateFlow(key) { initial }` from `core:common` (`savedstate/`), which returns a `MutableStateFlow` that is encoded with kotlinx.serialization whenever the handle saves its state. Write that flow only with `flow.update { }`, never `flow.value =` (DEV-85). Call it once per key, and never use the same key with `getStateFlow` or `set`. Never put an enum or any other non-native type in `getStateFlow` or `set` directly, and never use the `saved { }` delegate for a value that feeds `state`: it has no flow to combine. Why: `saved { }` only caches the value in a field, and a raw enum is accepted by the Android Bundle but not by the iOS handle. Keys are top-level `private const val`s at the bottom of the ViewModel's own file, after the class, named in SCREAMING_SNAKE_CASE, e.g. `private const val WORKDAYS_SELECTION = "WORKDAYS_SELECTION"`. Prefer a value equal to the name; use a different string only when it describes the value better. Data that comes from repositories is not saved; it is reloaded. Transient UI-only state (which picker is open) may still live in the screen with `remember`, and a draft never lives in both `rememberSaveable` and the ViewModel. ViewModel tests build the ViewModel with `SavedStateHandle()` and cover restoring from a pre-filled handle.
+**ARCH-69** Every ViewModel must survive process death through `SavedStateHandle`. It takes a `SavedStateHandle` constructor parameter (Koin supplies it with `viewModelOf`, so `KoinModulesVerifyTest` lists `SavedStateHandle` as an extra type), and every primitive value it builds its state from (selections, drafts and input text, dialog and mode flags, ids, enums, `kotlinx-datetime` values) is read from and written to that handle, never kept only in a private `MutableStateFlow` or field. User input above all: every value the user typed or picked (text, dates and times, toggles, selections) is written to the handle as it changes. `XxxState` and other composite classes (UI models, derived values) are never put in the handle and never built or set by hand: `state` is always derived by combining the handle's flows with repository flows (ARCH-60), so restoring the saved primitives rebuilds it. A value the handle stores natively (`String`, `Boolean`, `Int`, `Long`, `Float`, `Double`, and the nullable form of each, such as `Long?`) is read with `savedStateHandle.getStateFlow(key, default)` and written with `savedStateHandle[key] = value`, never with `getMutableStateFlow`. Enums, `kotlinx-datetime` values and every other `@Serializable` type that the handle does not store natively, such as the classes this project defines, use `savedStateHandle.savedStateFlow(key) { initial }` from `core:common` (`savedstate/`), which returns a `MutableStateFlow` that is encoded with kotlinx.serialization whenever the handle saves its state. Write that flow only with `flow.update { }`, never `flow.value =` (DEV-85). Call it once per key, and never use the same key with `getStateFlow` or `set`. Never put an enum or any other non-native type in `getStateFlow` or `set` directly, and never use the `saved { }` delegate for a value that feeds `state`: it has no flow to combine. Why: `saved { }` only caches the value in a field, and a raw enum is accepted by the Android Bundle but not by the iOS handle. Keys are top-level `private const val`s at the bottom of the ViewModel's own file, after the class, named in SCREAMING_SNAKE_CASE, e.g. `private const val WORKDAYS_SELECTION = "WORKDAYS_SELECTION"`. Prefer a value equal to the name; use a different string only when it describes the value better. Data that comes from repositories is not saved; it is reloaded. Transient UI-only state (which picker is open) may still live in the screen with `remember`, and a draft never lives in both `rememberSaveable` and the ViewModel. ViewModel tests build the ViewModel with `SavedStateHandle()` and cover restoring from a pre-filled handle.
 
 **ARCH-102** Input from the UI to a ViewModel is an intent. Each ViewModel takes it through one `fun onIntent(intent: XxxIntent)`, where `XxxIntent` is a `sealed interface` in `XxxState.kt` (ARCH-106). Intent members are named after the user interaction the UI saw, never after what the ViewModel will do with it: `On` + subject + a present-tense interaction, as in UI-10 (`OnSaveClick`, `OnBreakToggle`, `OnStartTimeChange(value)`, `OnDiscardConfirm`, `OnNoteChange(text)`), not `SaveSchedule`, `UpdateStartTime` or `ClockIn`. The UI only reports what happened; the ViewModel decides what it means, so the same tap can do different things depending on state without the UI knowing. An intent carries only what the UI has at that moment (the new text, the tapped day). The `when (intent)` in `onIntent` performs actions, so every branch has braces (DEV-93). Input is never called an event: `XxxEvent` names only one-off output from the ViewModel to the UI (ARCH-104). Text typed into a text field is the one input that is not an intent: it reaches the ViewModel through the field's `TextFieldState` (ARCH-105).
 
@@ -296,8 +297,8 @@ fun onIntent(intent: TodayIntent) {
 | For | Copy from |
 |---|---|
 | Saved inputs, derived flows and one `state` built with `combineTuple` (ARCH-60, ARCH-61, ARCH-69) | `ScheduleViewModel.kt` |
-| Setting a draft once from stored data, without overwriting restored edits | `initState()` in `ScheduleViewModel.kt` |
-| A guarded save that reports its result as an event (ARCH-65, ARCH-104) | `onSaveClick()` in `ScheduleViewModel.kt` |
+| Setting a draft once from stored data, without overwriting restored edits | The `onStart` block of `state` in `ScheduleViewModel.kt` |
+| A guarded save that reports its result as an event (ARCH-65, ARCH-104) | The `OnSaveClick` branch of `onIntent` in `ScheduleViewModel.kt` |
 | State, intents and events (ARCH-102, ARCH-104, ARCH-106) | `ScheduleState.kt` |
 | Route composable, content and previews (UI-18, UI-26, UI-27) | `ScheduleScreen.kt` |
 | Tests | `ScheduleViewModelTestBase` and the `ScheduleViewModel…Test` classes; `ScheduleViewModelRestoreTest` in `iosTest` for process death |
@@ -415,7 +416,7 @@ Reuse these; never write a second version:
 |---|---|---|
 | Current time and zone | `TimeProvider` (`now()`, `timeZone()`) | `core:common` `time/TimeProvider.kt` |
 | A clock tick aligned to whole periods | `TimeProvider.ticker(period)` | `core:common` `time/Ticker.kt` |
-| An enum, date or other `@Serializable` ViewModel input that survives process death | `SavedStateHandle.savedStateFlow(key) { initial }` | `core:common` `savedstate/SavedStateFlow.kt` |
+| An enum, date or other `@Serializable` ViewModel input the handle does not store natively, that survives process death | `SavedStateHandle.savedStateFlow(key) { initial }` | `core:common` `savedstate/SavedStateFlow.kt` |
 | Dispatchers | `DispatcherProvider` (`main`, `io`, `default`) | `core:common` `DispatcherProvider.kt` |
 | ViewModel `state` | `Flow.toStateFlow(scope, initial)` | `core:common` `flow/FlowSharing.kt` |
 | A shared intermediate flow | `Flow.toSharedFlow(scope)` | `core:common` `flow/FlowSharing.kt` |
@@ -429,6 +430,7 @@ Reuse these; never write a second version:
 | Day and period totals, and the difference in whole minutes | `summarizeDay`, `summarizePeriod`, `wholeMinuteDifference` | `calc/Summaries.kt` |
 | Week, month and weekday order | `weekContaining`, `monthContaining`, `daysOfWeekFrom` | `calc/Periods.kt` |
 | Validation | `validateEntry`, `canSave`, `validateWorkDay` | `calc/Validation.kt` |
+| Whether a schedule break fits its shift | `checkBreak` | `calc/BreakCheck.kt` |
 | Duration text and its spoken form | `DurationText`, `formatDuration`, `speakDuration`, `TabularFigures` | `core:designsystem` `component/DurationText.kt` |
 | Worked vs expected bar, day bar, entry row | `ProgressMeter`, `DayBar`, `EntryRow` | `core:designsystem` `component/` |
 | Time picker dialog with a clock and a typing mode, on the system's 12- or 24-hour clock unless the caller sets one | `AppTimePicker` | `core:designsystem` `component/AppTimePicker.kt` |

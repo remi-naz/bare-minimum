@@ -93,7 +93,7 @@ internal class ScheduleViewModelTotalsTest : ScheduleViewModelTestBase() {
 
     private fun TestScope.problemsAfter(vararg edits: Pair<DayOfWeek, ScheduleIntent>): ScheduleState {
         val viewModel = viewModel()
-        edits.forEach { (day, intent) -> edit(viewModel, day, intent) }
+        edits.forEach { [day, intent] -> edit(viewModel, day, intent) }
         return viewModel.state.value
     }
 

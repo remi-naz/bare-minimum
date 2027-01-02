@@ -37,7 +37,7 @@ internal class ScheduleViewModelBackTest : ScheduleViewModelTestBase() {
 
         send(viewModel, ScheduleIntent.OnDiscardDismiss)
         assertFalse(viewModel.state.value.isDiscardDialogVisible)
-        assertTrue(DayOfWeek.SUNDAY in viewModel.state.value.workingDaySelection)
+        assertTrue(DayOfWeek.SUNDAY in viewModel.state.value.workingDays)
 
         send(viewModel, ScheduleIntent.OnBackClick, ScheduleIntent.OnDiscardConfirm)
         assertEquals(listOf<ScheduleEvent>(ScheduleEvent.Close), events)

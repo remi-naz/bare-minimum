@@ -4,12 +4,12 @@ type: feature-flow
 area: schedule  
 area_code: SCHED  
 status: approved  
-version: 1.1  
+version: 1.3  
 owner: Remijius  
 related: []  
 created: 2026-12-24  
-updated: 2026-12-24  
-approved: 2026-12-24  
+updated: 2027-01-02  
+approved: 2027-01-02  
 
 ---
 
@@ -123,8 +123,12 @@ The user sets the hours they are expected to work on each weekday, once, so Toda
 
 ### Process death
 
-- **REQ-SCHED-029** After process death the screen restores the draft's working days and day hours, the open day sheet, and whether the copy dialog and the discard dialog were open.
+- **REQ-SCHED-029** After process death the screen restores the draft's working days and day hours, the open day sheet, and whether the copy dialog and the discard dialog were open. The break dialog is covered by REQ-SCHED-044 to 046, and the days picked in the copy dialog by REQ-SCHED-047.
 - **REQ-SCHED-030** After process death the effective date is worked out again from today, not restored.
+- **REQ-SCHED-044** After process death the break dialog is open again when it was open, for the same day. The day sheet is open under it (REQ-SCHED-029).
+- **REQ-SCHED-045** After process death the break dialog restores whether it was in the wheels or the typing mode, and the typed minutes exactly as typed, including text that was never confirmed. The wheels open at the break the draft has for that day, not at a value spun to and not confirmed.
+- **REQ-SCHED-046** What the break dialog holds is not part of the draft until OK (REQ-SCHED-009). Restoring an open break dialog does not change whether the screen has unsaved changes (STATE-SCHED-009, STATE-SCHED-010). Cancelling or dismissing a restored dialog changes nothing and drops the typed text.
+- **REQ-SCHED-047** After process death the copy dialog, when it was open, comes back with the same days picked. The picks are not part of the draft until Copy (REQ-SCHED-013): restoring them does not change whether the screen has unsaved changes (STATE-SCHED-009, STATE-SCHED-010), and Cancel drops them (REQ-SCHED-015).
 
 ## Preconditions
 
@@ -338,3 +342,5 @@ None yet.
 | 0.1 | 2026-12-24 | First draft, from the code on `feature/schedule-week-view` | |
 | 1.0 | 2026-12-24 | Approved by the developer | REQ-SCHED-001 to 041, STATE-SCHED-001 to 015, VAL-SCHED-001 to 006, ERR-SCHED-001 to 003, UI-SCHED-001 to 020 and 026, A11Y-SCHED-001 to 007 |
 | 1.1 | 2026-12-24 | Approved by the developer. Gaps found while designing the test plan: default weekend without day hours, tie rule, timeline rounding, no copying of invalid days | Added REQ-SCHED-042, REQ-SCHED-043. Changed REQ-SCHED-001, REQ-SCHED-002, REQ-SCHED-006, UI-SCHED-010 |
+| 1.2 | 2026-12-31 | Approved by the developer, for BACK-12: the break dialog and its typed minutes survive process death | Added REQ-SCHED-044, REQ-SCHED-045, REQ-SCHED-046. Changed REQ-SCHED-029 (by reference) |
+| 1.3 | 2027-01-02 | Approved by the developer, for the Schedule cleanup: the copy dialog's picked days are kept by the screen's state and survive process death | Added REQ-SCHED-047. Changed REQ-SCHED-029 (by reference) |
