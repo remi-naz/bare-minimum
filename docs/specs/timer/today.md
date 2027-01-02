@@ -4,13 +4,13 @@ type: feature-flow
 area: timer  
 area_code: TODAY  
 status: approved  
-version: 1.6  
+version: 1.7  
 owner: Remijius  
 related:  
   - schedule/week-schedule.md  
 created: 2026-12-24  
-updated: 2026-12-28  
-approved: 2026-12-28  
+updated: 2027-01-02  
+approved: 2027-01-02  
 
 ---
 
@@ -285,7 +285,7 @@ flowchart TD
 
 ### Order and layout
 
-- **UI-TODAY-001** The screen shows, top to bottom: the long-running banner when it applies, the clock card, the two meters side by side, then today's entries.
+- **UI-TODAY-001** The screen shows, top to bottom: the long-running banner when it applies, the clock card, the two meters side by side, or one above the other when a meter's text does not fit in half the width, then today's entries.
 - **UI-TODAY-002** The content scrolls, is at most 600 dp wide, and is centred on wider windows. There is no top app bar.
 
 ### Clock card
@@ -295,8 +295,8 @@ flowchart TD
 - **UI-TODAY-040** The break start in the status pill follows UI-TODAY-004: "On break since yesterday 23:50" when the break started yesterday.
 - **UI-TODAY-005** The worked clock shows hours, minutes and seconds with at least two digits each, as `05h:48m:12s`. The letters are smaller than the digits and grey. With 100 hours or more, every hour digit shows.
 - **UI-TODAY-006** Off the clock, one full-width button reads "Clock in" with a play icon, in the primary colour.
-- **UI-TODAY-024** On the clock, a split button of the same width shows "Clock out" with a stop icon, in the error colour, and "Break" with a pause icon, in amber.
-- **UI-TODAY-025** On break, "Break" becomes "Resume" with a play icon, in the light green of `primaryContainer`, and is fully round. "Clock out" stays as it is.
+- **UI-TODAY-024** On the clock, a split button of the same width shows "Clock out" with a stop icon, in the error colour, and "Break" with a pause icon, in amber. When the two labels do not fit side by side without breaking a word, the buttons are two full-width pills, Clock out above Break.
+- **UI-TODAY-025** On break, "Break" becomes "Resume" with a play icon, in the light green of `primaryContainer`, and is fully round. "Clock out" stays as it is. Where the buttons are stacked (UI-TODAY-024), Resume is a full-width pill below Clock out, as tall as Clock out, and the two stay stacked when a break starts or ends.
 - **UI-TODAY-026** The buttons are at least 56 dp tall.
 - **UI-TODAY-027** The earlier clock-out time reads "You can clock out at 16:55, 17m early" under the buttons, where "17m" is the banked time.
 - **UI-TODAY-007** The schedule hint "Set your work hours in Settings." shows under the buttons while REQ-TODAY-031 applies. It is plain text and cannot be tapped. It comes after the earlier clock-out time when both show.
@@ -332,11 +332,11 @@ flowchart TD
 
 ### Motion
 
-- **UI-TODAY-033** On clock in, the button turns red and splits, and Break slides open from the end. Clock out plays the same in reverse.
+- **UI-TODAY-033** On clock in, the button turns red and splits, and Break slides open from the end. Clock out plays the same in reverse. Where the buttons are stacked (UI-TODAY-024), the button turns red but stays a pill, and the row grows downwards to uncover Break below it.
 - **UI-TODAY-034** On Break and Resume, the break button changes its shape, colour and label, and the wave settles flat or rises again.
 - **UI-TODAY-035** Each digit of the worked clock rolls when it changes. Digits that stay the same do not move.
 - **UI-TODAY-036** A new entry slides into the list. The banner and the earlier clock-out time open and fold away.
-- **UI-TODAY-037** A pressed button tightens its corners. In the split button, the pressed part's inner corners grow from 4 dp to 12 dp.
+- **UI-TODAY-037** A pressed button tightens its corners. In the split button, the pressed part's inner corners grow from 4 dp to 12 dp. Where the buttons are stacked (UI-TODAY-024), all four corners of the pressed pill tighten.
 
 ### Colour
 
@@ -457,3 +457,5 @@ None.
 | 1.5 | 2026-12-28 | Approved by the developer | REQ-TODAY-060 |
 | 1.6 | 2026-12-28 | Two stale statements fixed to match the built app: extra time and the earlier clock-out exist, and a draft breaks spec exists | Purpose, Out of scope |
 | 1.6 | 2026-12-28 | Approved by the developer | None beyond the 1.6 wording fixes |
+| 1.7 | 2027-01-02 | At a narrow width or a large font size, the buttons and the meters are stacked instead of breaking words (A11Y-TODAY-010). Decided by the developer; the spec waits for approval | Changed UI-TODAY-001, 024, 025, 033, 037 |
+| 1.7 | 2027-01-02 | Approved by the developer | UI-TODAY-001, 024, 025, 033, 037 |

@@ -3,14 +3,14 @@ title: Today on Kotlin Multiplatform
 type: tech-spec  
 platform: kmp  
 spec: timer/today.md  
-spec_version: 1.6  
+spec_version: 1.7  
 area: timer  
 area_code: TODAY  
 status: approved  
-version: 1.6  
+version: 1.7  
 created: 2026-12-25  
-updated: 2026-12-28  
-approved: 2026-12-28  
+updated: 2027-01-02  
+approved: 2027-01-02  
 
 ---
 
@@ -342,7 +342,7 @@ fun EntryProviderScope<NavKey>.timerEntries(
 ## Screen
 
 - **TECH-TODAY-019** `TodayRoute(viewModel, onOpenEntry, onAddEntry, modifier)`, `internal`. Collects `state` and `events`, creates its own controller with `rememberSnackbarController()` (UI-28), and passes it to `TodayScreenContent`, which gives it to `AppScaffold` (UI-29). The scaffold hosts Today's messages in an `AppSnackbarHost`. It shows `SaveFailed` and every other Today error with that controller, so a message goes away with Today (REQ-TODAY-060). `TodayScreenContent` holds the `AppScaffold` and passes `fullScreenLoading = state.isLoading`. The state starts loading, so the scaffold shows the loading until the first state arrives, and Today has no loading branch of its own.
-- **TECH-TODAY-020** `TodayScreenContent(state, noteState, snackbarController, onIntent, modifier)`, `private` (UI-26). Its sections are private composables in the same file, below it (UI-16). They take single state fields and make no checks on them (ARCH-107). It replaces the stateless `TodayScreen`. The clock and break buttons are one private `ClockButtons` composable: a custom `Layout` holding a Material 3 `ToggleButton` for Clock in and Clock out and a `SplitButtonDefaults.TrailingButton` for Break and Resume. Break slides in from the end of the row while the clock button shrinks to make room. The clock button is read as one plain button with its label, and Break is read by its own spoken label. Amber is the theme's `tertiary`, and Resume uses `primaryContainer`.
+- **TECH-TODAY-020** `TodayScreenContent(state, noteState, snackbarController, onIntent, modifier)`, `private` (UI-26). Its sections are private composables in the same file, below it (UI-16). They take single state fields and make no checks on them (ARCH-107). It replaces the stateless `TodayScreen`. The clock and break buttons are one private `ClockButtons` composable: a custom `Layout` holding a Material 3 `ToggleButton` for Clock in and Clock out and a `SplitButtonDefaults.TrailingButton` for Break and Resume. Break slides in from the end of the row while the clock button shrinks to make room. A `SubcomposeLayout` around it first measures two sizing buttons that are never placed. When the longest word of Clock out and the wider of Break and Resume do not fit in the row, the buttons are stacked: both are pills of the same height, Clock out on top, and the layout grows downwards to uncover Break (UI-TODAY-024, 025, 033, 037). The decision comes before the buttons are composed, because their shapes depend on it. The two `MeterCard`s sit in a custom `Layout` in `TodayScreenContent`: side by side at the same height, or stacked when the minimum intrinsic width of either is more than half the row (UI-TODAY-001). The `ProgressMeter` does not count in that width, because the wavy bar asks for 240 dp by default. The clock button is read as one plain button with its label, and Break is read by its own spoken label. Amber is the theme's `tertiary`, and Resume uses `primaryContainer`.
 
 ## Shared components
 
@@ -513,3 +513,5 @@ None.
 | 1.5 | 2026-12-28 | 1.5 | Approved by the developer | TECH-TODAY-001, 016, 017, 019, 021, 023, 024, 026 |
 | 1.6 | 2026-12-28 | 1.6 | Matches the built code: the clock and break buttons are a custom `ClockButtons` layout, not `SplitButtonLayout`; `storing` rethrows only the caller's own cancellation and turns any other `CancellationException` into `Storage` (approved exception to DEV-86 and DEV-87); `stopRunning` is gone, only `stopRunningIfValid` remains; `TodayScreenContent` holds `AppScaffold` with `fullScreenLoading = state.isLoading` and takes `noteState` and the controller | TECH-TODAY-016, 017, 019, 020, Exceptions to standards |
 | 1.6 | 2026-12-28 | 1.6 | Approved by the developer | TECH-TODAY-016, 017, 019, 020 |
+| 1.7 | 2027-01-02 | 1.7 | For spec v1.7: the clock buttons and the meter cards are stacked when their text does not fit side by side. Matches the built code; waits for the developer's approval | TECH-TODAY-020 |
+| 1.7 | 2027-01-02 | 1.7 | Approved by the developer | TECH-TODAY-020 |

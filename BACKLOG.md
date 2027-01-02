@@ -14,7 +14,7 @@ The single list of everything to change later: code that breaks a rule, code tha
 - Existing code that breaks a rule is changed only when a task asks for it (AGENT-08, AGENT-09). New code follows the rules anyway.
 - Approved exceptions (DEV-76) are not backlog items, because nothing is meant to change. They stay in the commit body, a code comment and the tech spec.
 
-**Next free ID:** BACK-38
+**Next free ID:** BACK-39
 
 ## Open items
 
@@ -54,6 +54,7 @@ The single list of everything to change later: code that breaks a rule, code tha
 | [BACK-33](#back-33) | Today's clock buttons may not fit at 200% font size | Open | A11Y-TODAY-010 |
 | [BACK-35](#back-35) | Destructuring uses parentheses instead of square brackets | Open | DEV-94 |
 | [BACK-36](#back-36) | Feature helpers are copied between features | Open | ARCH-110 |
+| [BACK-38](#back-38) | Other text on Today breaks inside words at 200% font size | Open | A11Y-TODAY-010 |
 
 ## Details
 
@@ -388,7 +389,7 @@ In `core:domain` `calc`, worked time with breaks inside overlapping entries is n
 - **Rules:** A11Y-TODAY-010 ([today.md](docs/specs/timer/today.md))
 - **Added:** 2026-12-28
 
-In `ClockButtons`, Break takes the width its label needs first, and Clock out gets what is left, which may be very little. On a narrow phone (320 to 360 dp) at 200% font size, "Clock out" may break inside a word or lose its text, both on the clock and on a break. Check it on a device, then decide how the two buttons share the row, for example Break at most half of it.
+At 320 dp and 200% font size, "Clock out" broke inside the word because Break or Resume took the width its label needs first. The Today and This week cards broke their text the same way, because each always got half the row. Now the two buttons are stacked when their labels do not fit side by side without breaking a word, and so are the two cards when a card's text does not fit in half the row. Both were checked in previews, and on an emulator off and on the clock. What is left: check Clock out and Resume on a device on a break, which needs break storage first ([BACK-27](#back-27)).
 
 ### BACK-35
 
@@ -414,3 +415,19 @@ Schedule and Today are done. These still use parentheses (`val (a, b)`, `{ (a, b
 - **Added:** 2026-12-31
 
 The `HH:mm` time format (`HourMinuteColonFormat`) and the short month names (`Month.shortName()`) are moved to `core:designsystem` and used by every feature. Still copied per feature (ARCH-110): the day names (`dayName` and `narrowDayName` in `settings`, `narrowName` in `timesheet`, `shortName` in `entry`) and the full month names (`settings` and `timesheet`). Schedule and Today have no helpers with one or two call sites left; the other features have not been checked for them (DEV-95).
+
+### BACK-38
+
+**Other text on Today breaks inside words at 200% font size**
+
+- **Kind:** Spec gap
+- **Rules:** A11Y-TODAY-010 ([today.md](docs/specs/timer/today.md))
+- **Added:** 2027-01-02
+
+At 320 dp and 200% font size, three more texts break inside a word, because what is beside them takes its width first or each gets a fixed share:
+
+- The heading "Today’s entries" ("Tod/ay’s/entr/ies"), beside Add manually. It also breaks at 360 dp.
+- The time range of an entry row ("Runnin/g"), beside the duration and the chevron.
+- The labels of the bottom tabs ("Times/heet", "Calend/ar", "Settin/gs"), which are in the shell and show on every tab.
+
+The clock buttons and the two meters are in [BACK-33](#back-33).
