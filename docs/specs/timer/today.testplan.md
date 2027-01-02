@@ -1,17 +1,17 @@
 ---
 title: Today test plan  
 spec: timer/today.md  
-spec_version: 1.6  
+spec_version: 1.7  
 tech_specs:  
-  - timer/today.kmp.tech.md 1.6  
+  - timer/today.kmp.tech.md 1.7  
 area: timer  
 area_code: TODAY  
 status: approved  
-version: 1.3  
+version: 1.4  
 coverage_target: 80  
 created: 2026-12-25  
-updated: 2026-12-28  
-approved: 2026-12-28  
+updated: 2027-01-02  
+approved: 2027-01-02  
 
 ---
 
@@ -19,7 +19,7 @@ approved: 2026-12-28
 
 ## Summary
 
-The plan tests `TodayViewModel` with fakes, the new time functions in `core:domain`, the Room repository, the duration formatters and the start destination. The project has no UI test library, so layout, colour, motion and screen reader rules are checked by hand, and the state behind each of them is tested in the ViewModel. The plan is written against spec v1.6 and tech spec v1.6, with no open questions or spec problems.
+The plan tests `TodayViewModel` with fakes, the new time functions in `core:domain`, the Room repository, the duration formatters and the start destination. The project has no UI test library, so layout, colour, motion and screen reader rules are checked by hand, and the state behind each of them is tested in the ViewModel. The plan is written against spec v1.7 and tech spec v1.7, with no open questions or spec problems.
 
 | Level | must | should | could | Total |
 |---|---|---|---|---|
@@ -1079,7 +1079,7 @@ Run on an Android device or emulator, in light and dark theme, phone and wide wi
 
 | Spec ID | How to check | Why not automated |
 |---|---|---|
-| UI-TODAY-001 | Order top to bottom: banner when it applies, clock card, both meters side by side, entries | Layout; no UI test library |
+| UI-TODAY-001 | Order top to bottom: banner when it applies, clock card, both meters side by side, entries. At 320 dp and 200% font size the meters are one above the other | Layout; no UI test library |
 | UI-TODAY-002 | The content scrolls, stops at 600 dp wide and is centred on a tablet; no top app bar | Layout |
 | UI-TODAY-003 | The pill is grey off the clock, green on the clock and amber on break, with the right text | Colour and text on screen |
 | UI-TODAY-005 | The letters are smaller and grey; the format itself is T-TODAY-079 | Look |
@@ -1098,8 +1098,8 @@ Run on an Android device or emulator, in light and dark theme, phone and wide wi
 | UI-TODAY-020 | "Clock in to start tracking." and "No entries started today." show | Text on screen |
 | UI-TODAY-021 | The banner reads "Still clocked in since yesterday 18:40?" with Keep running outlined and Fix end time filled, equal widths | Layout and text |
 | UI-TODAY-022 | Every time of day is 24-hour, such as 09:02 and 18:40, with the phone set to 12-hour | Text on screen |
-| UI-TODAY-024 | On the clock: a split button, "Clock out" with a stop icon in the error colour and "Break" with a pause icon in amber | Look |
-| UI-TODAY-025 | On break: "Resume" with a play icon, light green, fully round; "Clock out" unchanged | Look |
+| UI-TODAY-024 | On the clock: a split button, "Clock out" with a stop icon in the error colour and "Break" with a pause icon in amber. At 320 dp and 200% font size: two full-width pills, Clock out above Break, with no broken word | Look |
+| UI-TODAY-025 | On break: "Resume" with a play icon, light green, fully round; "Clock out" unchanged. Stacked: Resume is a full-width pill as tall as Clock out, and nothing moves when a break starts or ends | Look |
 | UI-TODAY-026 | The buttons are at least 56 dp tall (layout inspector) | Size on screen |
 | UI-TODAY-027 | "You can clock out at 16:55, 17m early" and "You can clock out now" show under the buttons | Text on screen |
 | UI-TODAY-028 | A green "+17m" pill in the top corner of the This week meter | Look |
@@ -1107,11 +1107,11 @@ Run on an Android device or emulator, in light and dark theme, phone and wide wi
 | UI-TODAY-030 | Timesheet's bar never waves | Animation |
 | UI-TODAY-031 | Each entry is its own card, 2 dp gaps, no dividers, a chevron at the end | Look |
 | UI-TODAY-032 | "Code review · 1 break, 8m" and "2 breaks, 43m" show as in the spec | Text on screen |
-| UI-TODAY-033 | Clock in turns the button red and splits it, with Break sliding open; Clock out reverses it | Animation |
+| UI-TODAY-033 | Clock in turns the button red and splits it, with Break sliding open; Clock out reverses it. Stacked: the button stays a pill and the row grows downwards to uncover Break | Animation |
 | UI-TODAY-034 | Break and Resume change shape, colour and label, and the wave settles or rises | Animation |
 | UI-TODAY-035 | Each worked clock digit rolls when it changes, and unchanged digits stay put | Animation |
 | UI-TODAY-036 | A new entry slides in; the banner and the earlier clock-out time open and fold away | Animation |
-| UI-TODAY-037 | A pressed button tightens its corners; the split button's inner corners grow from 4 dp to 12 dp | Animation |
+| UI-TODAY-037 | A pressed button tightens its corners; the split button's inner corners grow from 4 dp to 12 dp. Stacked: all four corners of the pressed pill tighten | Animation |
 | UI-TODAY-038 | In dark theme, cards and rows are lighter than the screen | Colour |
 | VAL-TODAY-001 | Type and paste past 140 characters: the text stops at 140 and the counter reads 140/140 | The built-in `maxLength` transformation lives in the composable; no UI test library |
 | STATE-TODAY-004 | With a long-running entry the banner sits above the clock card | Layout |
@@ -1293,3 +1293,5 @@ None.
 | 1.2 | 2026-12-28 | 1.5 | Found while writing the tests, approved by the developer: T-TODAY-048 and 028 are stricter and already pass against the current code, because the state flow gives a collector only the recalculated value; T-TODAY-084 accepts a `null` note or the stored note, never the failed text | Changed T-TODAY-084 |
 | 1.3 | 2026-12-28 | 1.6 | Follows spec v1.6 and tech spec v1.6: the frontmatter and summary cite the right versions, the formatter tests are in the design system's `iosTest`, and T-TODAY-089 notes that a closed database's `CancellationException` becomes `Storage` | None |
 | 1.3 | 2026-12-28 | 1.6 | Approved by the developer | T-TODAY-089 |
+| 1.4 | 2027-01-02 | 1.7 | Spec v1.7 and tech spec v1.7: the by-hand rows of UI-TODAY-001, 024, 025, 033 and 037 cover the stacked buttons and meters. No test changes; waits for the developer's approval | None |
+| 1.4 | 2027-01-02 | 1.7 | Approved by the developer | None |
