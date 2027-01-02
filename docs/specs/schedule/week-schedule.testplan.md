@@ -1,15 +1,15 @@
 ---
 title: Week schedule test plan  
 spec: schedule/week-schedule.md  
-spec_version: 1.1  
+spec_version: 1.3  
 area: schedule  
 area_code: SCHED  
 status: approved  
-version: 1.2  
+version: 1.5  
 coverage_target: 80  
 created: 2026-12-24  
-updated: 2026-12-24  
-approved: 2026-12-24  
+updated: 2027-01-02  
+approved: 2027-01-02  
 
 ---
 
@@ -21,11 +21,11 @@ The plan tests the Schedule screen's ViewModel with fakes, the schedule rules in
 
 | Level | must | should | could | Total |
 |---|---|---|---|---|
-| unit | 44 | 7 | 0 | 51 |
+| unit | 52 | 7 | 0 | 59 |
 | integration | 4 | 0 | 1 | 5 |
 | e2e | 0 | 0 | 0 | 0 |
 
-Spec ID coverage: 95 of 95 (18 only by hand, 17 partly by hand). Line coverage target: 80% of new or changed code. The project has no coverage tool, so coverage is reviewed by reading the tests against the code.
+Spec ID coverage: 99 of 99 (18 only by hand, 17 partly by hand). Line coverage target: 80% of new or changed code. The project has no coverage tool, so coverage is reviewed by reading the tests against the code.
 
 ## Spec problems
 
@@ -239,7 +239,7 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Thursday 2026-12-10 1
 - **Then** the targets are Sunday, Tuesday, Wednesday, Thursday, Friday, Saturday
 - **Fakes:** `FakeSettingsRepository` with Sunday
 - **Data:** none
-- **Notes:** "none picked when it opens" lives in the dialog composable, so it is checked by hand
+- **Notes:** "none picked when it opens" is T-SCHED-061
 
 #### T-SCHED-019 Copy gives the picked days the source hours and makes them working days
 - **Covers:** REQ-SCHED-013
@@ -486,7 +486,7 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Thursday 2026-12-10 1
 - **When** the wheel values are worked out
 - **Then** the hour and minute values are as listed
 - **Fakes:** none
-- **Data:** 8h shift → hours 0 to 7; 7h 30m → 0 to 7; 1h → 0; 1h 05m → 0 to 1; minutes 0, 5 … 55; current break 32 → minutes include 32 between 30 and 35; current break 30 → no extra value
+- **Data:** 8h shift → hours 0 to 7; 7h 30m → 0 to 7; 1h → 0; 1h 05m → 0 to 1; minutes 0, 5 … 55; current break 32 → minutes include 32 between 30 and 35; current break 30 → no extra value; the wheel positions: break 32 → hour index 0 and minute index of 32; break 90 → hour index 1, minute index 6
 - **Notes:** same pure functions as T-SCHED-041
 
 ### Timeline scale
@@ -522,6 +522,83 @@ Unless a test says otherwise: zone `Europe/Berlin`; now is Thursday 2026-12-10 1
 - **Fakes:** `FakeTimeProvider` at the new date
 - **Data:** none
 - **Notes:** in `iosTest` with T-SCHED-045
+
+#### T-SCHED-057 The break dialog opens and closes with the day sheet
+- **Covers:** REQ-SCHED-044, REQ-SCHED-046
+- **Level:** unit · **Priority:** must
+- **Given** Thursday's sheet is open
+- **When** the break dialog is opened, then cancelled; then opened again and the sheet dismissed
+- **Then** the dialog shows after the first open, is gone after the cancel, shows again, and is gone with the sheet; "has changes" stays false throughout
+- **Fakes:** standard
+- **Data:** none
+
+#### T-SCHED-058 The typed break is kept as typed until OK
+- **Covers:** REQ-SCHED-045, REQ-SCHED-046
+- **Level:** unit · **Priority:** must
+- **Given** Thursday's sheet and break dialog are open, Thursday's break is 30 minutes
+- **When** the dialog is switched to typing, then "0" is typed, then the dialog is switched back to the wheels
+- **Then** the typing field starts at "30", then holds "0" as typed, and "has changes" is false; after typing "45" and OK the draft's break is 45 minutes, the dialog is closed and the field is empty
+- **Fakes:** standard
+- **Data:** also cancelling with "45" typed: the draft keeps 30 minutes and the field is empty
+
+#### T-SCHED-059 The break dialog and its typed minutes come back after process death
+- **Covers:** REQ-SCHED-044, REQ-SCHED-045, REQ-SCHED-046
+- **Level:** unit · **Priority:** must
+- **Given** a `SavedStateHandle` as left by a visit with Thursday's sheet open, the break dialog open in typing mode, and "7" typed
+- **When** a new ViewModel is built on that handle
+- **Then** the state shows Thursday's sheet and the break dialog in typing mode, the field holds "7", and "has changes" is false
+- **Fakes:** standard; the handle is filled through the first ViewModel and saved the way the system does
+- **Data:** also the wheels mode (typing off): the dialog is open and the field is empty
+- **Notes:** in `feature/settings/impl/src/iosTest` with T-SCHED-045
+
+#### T-SCHED-061 Copy picks start empty, form one connected run, and enable Copy only when a day is picked
+- **Covers:** REQ-SCHED-012, UI-SCHED-017
+- **Level:** unit · **Priority:** must
+- **Given** Monday's copy dialog is open
+- **When** Tuesday, Wednesday and Thursday are picked, then Wednesday is unpicked
+- **Then** at first no day is picked and Copy is disabled; after the picks Copy is enabled, Tuesday is Leading, Wednesday Middle, Thursday Trailing; after the unpick Thursday is still Trailing and Wednesday Unchecked
+- **Fakes:** standard
+- **Data:** none
+
+#### T-SCHED-062 Copy with no pick does nothing, and a cancelled dialog reopens empty
+- **Covers:** REQ-SCHED-012, REQ-SCHED-015
+- **Level:** unit · **Priority:** must
+- **Given** Monday's copy dialog is open with no day picked
+- **When** Copy is sent; then Friday is picked, the dialog is cancelled and opened again
+- **Then** the first Copy leaves the dialog open and changes nothing; the reopened dialog has no day picked; nothing is a change
+- **Fakes:** standard
+- **Data:** none
+- **Notes:** the button is disabled, but the intent can still arrive
+
+#### T-SCHED-063 The week total is split into hours and minutes as the text shows it
+- **Covers:** UI-SCHED-005
+- **Level:** unit · **Priority:** must
+- **Given** a weekly total
+- **When** its parts are worked out
+- **Then** 37h 30m is 37 hours and 30 minutes; 8h is 8 hours; 35m is 35 minutes; 30 seconds is 0 minutes; zero or a negative total is 0 hours
+- **Fakes:** none
+- **Data:** the five totals above
+- **Notes:** the rolling digits themselves are checked by hand
+
+#### T-SCHED-064 The days picked in the copy dialog come back after process death
+- **Covers:** REQ-SCHED-047
+- **Level:** unit · **Priority:** must
+- **Given** a `SavedStateHandle` as left by a visit with Thursday's sheet and the copy dialog open and Friday and Saturday picked
+- **When** a new ViewModel is built on that handle
+- **Then** the copy dialog is open, Copy is enabled, Friday is Leading and Saturday Trailing, and nothing is a change
+- **Fakes:** standard; the handle is filled through the first ViewModel and saved the way the system does
+- **Data:** none
+- **Notes:** in `feature/settings/impl/src/iosTest` with T-SCHED-045
+
+#### T-SCHED-060 Checked days form one connected run
+- **Covers:** UI-SCHED-006, UI-SCHED-017
+- **Level:** unit · **Priority:** must
+- **Given** a list of days in the order shown and the set of checked days
+- **When** the toggle positions are worked out
+- **Then** the first checked day is Leading, the last Trailing, the ones between Middle, and the others Unchecked; a single checked day is Leading; no checked day gives all Unchecked
+- **Fakes:** none
+- **Data:** Monday to Wednesday checked; only Friday; none; a week starting on Sunday with Saturday, Sunday and Monday checked
+- **Notes:** the same function gives the week toggles and the copy dialog's toggles; the look is checked by hand
 
 ### Storage (Room)
 
@@ -637,7 +714,6 @@ Run on an Android device or emulator, light and dark theme, phone and wide width
 | REQ-SCHED-008 | Tap Start: the 24-hour picker opens at the day's start; cancel leaves the value; confirm sets it. Same for End | The picker's open value and cancel live in the composable; no UI test library |
 | REQ-SCHED-009 | Tap Break: the break dialog opens; Cancel leaves the break | Same |
 | REQ-SCHED-042 | On a day showing "End must be after start.", "Copy to…" is greyed out and does nothing | Look of a disabled button |
-| REQ-SCHED-012 | Open "Copy to…": no day is picked | The picks are composable state, not restored (REQ-SCHED-029) |
 | REQ-SCHED-031 | Tap "Work schedule" on Settings: the screen opens full screen, no navigation bar | Needs the running app |
 | REQ-SCHED-041 | Launch with storage made to fail (debug build): the app opens normally | Needs the running app and a forced failure |
 | UI-SCHED-001 | Top app bar shows Back and "Work schedule" | No UI test library |
@@ -685,10 +761,10 @@ Run on an Android device or emulator, light and dark theme, phone and wide width
 | REQ-SCHED-009 | T-SCHED-015, by hand |
 | REQ-SCHED-010 | T-SCHED-015, T-SCHED-048 |
 | REQ-SCHED-011 | T-SCHED-017 |
-| REQ-SCHED-012 | T-SCHED-018, by hand |
+| REQ-SCHED-012 | T-SCHED-018, T-SCHED-061, T-SCHED-062 |
 | REQ-SCHED-013 | T-SCHED-019 |
 | REQ-SCHED-014 | T-SCHED-020 |
-| REQ-SCHED-015 | T-SCHED-021 |
+| REQ-SCHED-015 | T-SCHED-021, T-SCHED-062 |
 | REQ-SCHED-016 | T-SCHED-023 |
 | REQ-SCHED-017 | T-SCHED-022, T-SCHED-023 |
 | REQ-SCHED-018 | T-SCHED-024 |
@@ -702,7 +778,7 @@ Run on an Android device or emulator, light and dark theme, phone and wide width
 | REQ-SCHED-026 | T-SCHED-037 |
 | REQ-SCHED-027 | T-SCHED-037 |
 | REQ-SCHED-028 | T-SCHED-033 |
-| REQ-SCHED-029 | T-SCHED-045 |
+| REQ-SCHED-029 | T-SCHED-045, T-SCHED-059, T-SCHED-064 |
 | REQ-SCHED-030 | T-SCHED-046 |
 | REQ-SCHED-031 | T-SCHED-054, by hand |
 | REQ-SCHED-032 | T-SCHED-005 |
@@ -717,6 +793,10 @@ Run on an Android device or emulator, light and dark theme, phone and wide width
 | REQ-SCHED-041 | T-SCHED-052, by hand |
 | REQ-SCHED-042 | T-SCHED-055, by hand |
 | REQ-SCHED-043 | T-SCHED-048, T-SCHED-056 |
+| REQ-SCHED-044 | T-SCHED-057, T-SCHED-059 |
+| REQ-SCHED-045 | T-SCHED-058, T-SCHED-059 |
+| REQ-SCHED-046 | T-SCHED-057, T-SCHED-058, T-SCHED-059 |
+| REQ-SCHED-047 | T-SCHED-064 |
 | STATE-SCHED-001 | T-SCHED-004 |
 | STATE-SCHED-002 | T-SCHED-038 |
 | STATE-SCHED-003 | T-SCHED-038, T-SCHED-039 |
@@ -745,8 +825,8 @@ Run on an Android device or emulator, light and dark theme, phone and wide width
 | UI-SCHED-002 | T-SCHED-038, T-SCHED-039, by hand |
 | UI-SCHED-003 | by hand |
 | UI-SCHED-004 | T-SCHED-028, by hand |
-| UI-SCHED-005 | by hand |
-| UI-SCHED-006 | T-SCHED-010, by hand |
+| UI-SCHED-005 | T-SCHED-063, by hand |
+| UI-SCHED-006 | T-SCHED-010, T-SCHED-060, by hand |
 | UI-SCHED-007 | by hand |
 | UI-SCHED-008 | T-SCHED-023, by hand |
 | UI-SCHED-009 | T-SCHED-013, by hand |
@@ -757,7 +837,7 @@ Run on an Android device or emulator, light and dark theme, phone and wide width
 | UI-SCHED-014 | T-SCHED-016, by hand |
 | UI-SCHED-015 | by hand |
 | UI-SCHED-016 | by hand |
-| UI-SCHED-017 | T-SCHED-018, by hand |
+| UI-SCHED-017 | T-SCHED-018, T-SCHED-060, T-SCHED-061, by hand |
 | UI-SCHED-018 | by hand |
 | UI-SCHED-019 | by hand |
 | UI-SCHED-020 | by hand |
@@ -785,3 +865,10 @@ None yet.
 | 1.1 | 2026-12-24 | 1.1 | Approved by the developer | |
 | 1.2 | 2026-12-24 | 1.1 | Covers a day off whose break is as long as its shift (REQ-SCHED-036); the settings fake replaces those hours too | Changed T-SCHED-048 |
 | 1.2 | 2026-12-24 | 1.1 | Approved by the developer | |
+| 1.3 | 2026-12-31 | 1.2 | Spec v1.2: the break dialog and its typed minutes survive process death (BACK-12) | Added T-SCHED-057, T-SCHED-058, T-SCHED-059 |
+| 1.3 | 2026-12-31 | 1.2 | Approved by the developer | |
+| 1.4 | 2027-01-02 | 1.2 | The break wheels' starting positions come from the pure function (list logic leaves the composable); Schedule state no longer holds the working-day fields, so the tests read the day status | Changed T-SCHED-043 |
+| 1.4 | 2027-01-02 | 1.2 | One pure function works out the toggle positions of the week toggles and the copy dialog's toggles | Added T-SCHED-060 |
+| 1.4 | 2027-01-02 | 1.2 | Approved by the developer | |
+| 1.5 | 2027-01-02 | 1.3 | Spec v1.3: the copy dialog's picks live in the ViewModel and survive process death; the weekly total comes as parts from the ViewModel | Added T-SCHED-061 to T-SCHED-064. Changed T-SCHED-018 |
+| 1.5 | 2027-01-02 | 1.3 | Approved by the developer | |

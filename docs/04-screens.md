@@ -143,7 +143,8 @@ Built 2026-12-10 (`feature/settings/impl`, package `schedule`, route `ScheduleRo
 - The week card's total uses `AnimatedCounter`, and its weekday toggles are a connected group of `ToggleButton`s.
 - `TimelineRange` works out the timeline's hour scale and labels.
 - The day sheet is a `ModalBottomSheet`. Start and End open `AppTimePicker`.
-- The break dialog's wheels are built with `ScrollField`, and `checkBreak` decides whether the break fits the shift.
+- The break dialog's wheels are built with `ScrollField`, and `checkBreak` (in `core:domain` `calc`) decides whether the break fits the shift.
+- The break dialog is open or closed in the state (`isBreakDialogVisible`, `isBreakTyping`), and the minutes typed in it are the ViewModel's `breakState`, a `TextFieldState` saved with the handle. All three come back after process death, as typed. The wheels reopen at the draft's break, and nothing in the dialog counts as a change until OK.
 
 State:
 ```kotlin
@@ -151,18 +152,23 @@ data class ScheduleState(
     val isLoading: Boolean = true,
     val effectiveFrom: LocalDate?,                       // scheduleEditEffectiveFrom(today, weekStart), shown on the chip
     val weekTotal: Duration,
+    val weekTotalParts: List<DurationPart>,               // the total as hours and minutes for the rolling digits
     val weekDays: List<DayOfWeek>,                       // from the week start
-    val workingDaySelection: Set<DayOfWeek>,
-    val workingDaysInWeekOrder: List<DayOfWeek>,
     val workingDayCount: Int,
     val dayTiming: Map<DayOfWeek, DayTiming>,
     val dayProblems: Map<DayOfWeek, WorkDayProblem>,     // working days with a problem only
+    val dayStatus: Map<DayOfWeek, DayStatus>,            // Working, Off or Problem, for each timeline row
+    val dayTogglePosition: Map<DayOfWeek, DayTogglePosition>, // Unchecked, Leading, Middle or Trailing, for each weekday toggle
     val dayTimingRange: TimelineRange,                   // startHour, endHour; labels, fractionOf(time)
     val editingDayTimingEntry: Map.Entry<DayOfWeek, DayTiming?>?,   // the day whose sheet is open, and its hours
     val editingDayProblem: WorkDayProblem?,
     val isCopyAllowed: Boolean,
     val copyTargetDays: List<DayOfWeek>,
+    val copyTogglePosition: Map<DayOfWeek, DayTogglePosition>, // where each target day sits in the copy toggles
+    val isCopyConfirmEnabled: Boolean,                    // at least one day is picked
     val isCopyDialogVisible: Boolean,                    // only while the sheet is open
+    val isBreakDialogVisible: Boolean,                   // only while the sheet is open
+    val isBreakTyping: Boolean,                          // the break dialog shows its minutes field
     val hasChanges: Boolean,
     val isSaveEnabled: Boolean,
     val isDiscardDialogVisible: Boolean,

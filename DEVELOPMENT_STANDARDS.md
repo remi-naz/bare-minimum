@@ -59,6 +59,8 @@ History so far: one branch per piece of work, merged into `main` through a GitHu
 
 **DEV-85** Update a `MutableStateFlow` only with `update { }`, as in `flow.update { it.copy(weekStart = day) }` or `isBusy.update { false }`; never assign `flow.value = ...`. This covers ViewModels, the `MutableStateFlow` from `savedStateFlow` (ARCH-69) and test fakes (DEV-61). A guarded write with `compareAndSet`, as in the ARCH-65 busy flag, is also allowed. Reading `.value` is fine. Why: `update` applies the change atomically, so concurrent writers cannot overwrite each other's changes.
 
+**DEV-97** A ViewModel value of a primitive type or any other type `SavedStateHandle` stores natively (`String`, `Boolean`, `Int`, `Long`, `Float`, `Double`, and their nullable forms such as `Long?` or `String?`) is read with `savedStateHandle.getStateFlow(KEY, initial)` and written with `savedStateHandle[KEY] = newValue`. The `savedStateFlow` helper is only for classes the handle cannot store, such as our own `@Serializable` types, enums and `kotlinx-datetime` values (ARCH-69). Never use `savedStateFlow` for a value the handle stores natively, and never use both for one key. A write through the handle is not a `MutableStateFlow` write, so DEV-85 does not apply to it. Why: the handle encodes its own types on every platform, so a helper adds encoding code and a second source of truth for no gain.
+
 **DEV-15** Use `sealed interface` for intents, events and problem types, and `data object` for members without fields. Use exhaustive `when` without an `else` branch on sealed types and enums, so a new member is a compile error.
 
 **DEV-93** A `when` that does something must wrap every branch body in braces, even a single call: `is TodayIntent.OnClockOutClick -> { clockOut() }`, never `is TodayIntent.OnClockOutClick -> clockOut()`. This covers every `when` whose result is not used: handling intents and events, updating state, drawing, and showing composables. A `when` that gives a value back may leave the braces out: one that is assigned, returned, passed as an argument, or the last expression of a lambda whose result is used. For example, `DayField.Start -> timing.start` is fine inside `val time = when (field) { ... }`.
@@ -77,7 +79,7 @@ These are allowed from the first use:
 
 - Business rules in `core:domain` `calc` (ARCH-50).
 - Functions another rule asks for, such as mappers (DEV-19), screen sections (UI-16) and previews (UI-18).
-- Functions with their own unit tests, such as `checkBreak`.
+- Functions with their own unit tests, such as `breakWheelValues`.
 
 BACK-36 lists the code that does not follow this yet.
 

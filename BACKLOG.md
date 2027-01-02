@@ -14,7 +14,7 @@ The single list of everything to change later: code that breaks a rule, code tha
 - Existing code that breaks a rule is changed only when a task asks for it (AGENT-08, AGENT-09). New code follows the rules anyway.
 - Approved exceptions (DEV-76) are not backlog items, because nothing is meant to change. They stay in the commit body, a code comment and the tech spec.
 
-**Next free ID:** BACK-37
+**Next free ID:** BACK-38
 
 ## Open items
 
@@ -30,14 +30,14 @@ The single list of everything to change later: code that breaks a rule, code tha
 | [BACK-09](#back-09) | The DAOs are abstract classes | Open | ARCH-87 |
 | [BACK-10](#back-10) | Inputs are `XxxEvent` with action names, not `XxxIntent` | Open | ARCH-102 |
 | [BACK-11](#back-11) | One-off outputs are buffered `XxxEffect` channels | Open | ARCH-104 |
-| [BACK-12](#back-12) | Text fields keep their text as a `String` | Open | ARCH-105 |
+| [BACK-12](#back-12) | The entry editor's note keeps its text as a `String` | Open | ARCH-105 |
 | [BACK-13](#back-13) | `EntryEditorUiState` holds logic | Open | ARCH-107 |
 | [BACK-14](#back-14) | State classes group fields in UI classes of our own | Open | ARCH-108 |
 | [BACK-15](#back-15) | Composables check or combine state fields | Open | ARCH-107 |
 | [BACK-16](#back-16) | State is named `XxxUiState` and `uiState` | Open | ARCH-60, ARCH-106 |
 | [BACK-17](#back-17) | Spacing written as `dp` literals | Open | UI-06, UI-07 |
 | [BACK-18](#back-18) | Wrong vertical padding on two screens | Open | UI-06 |
-| [BACK-19](#back-19) | Only Schedule and Today have `XxxScreenContent` and their previews | Open | UI-18, UI-26 |
+| [BACK-19](#back-19) | Entry editor, Timesheet and Settings have no `XxxScreenContent` and previews | Open | UI-18, UI-26 |
 | [BACK-20](#back-20) | Screens have a level between route and content | Open | UI-27 |
 | [BACK-21](#back-21) | Routes get their ViewModel from a default parameter | Open | UI-27 |
 | [BACK-22](#back-22) | `DeletedEntryUndo` gets its own ViewModel | Open | UI-11, DEV-22 |
@@ -48,13 +48,12 @@ The single list of everything to change later: code that breaks a rule, code tha
 | [BACK-27](#back-27) | Today is missing breaks and reduced motion | Open | [today.md](docs/specs/timer/today.md) |
 | [BACK-28](#back-28) | Geist fonts are not in the theme | Open | [design](docs/design/README.md) |
 | [BACK-29](#back-29) | No UI or screenshot tests | Open | DEV-62 |
-| [BACK-30](#back-30) | Two screens use Material's `Scaffold` | Open | UI-29 |
+| [BACK-30](#back-30) | The entry editor uses Material's `Scaffold` | Open | UI-29 |
 | [BACK-31](#back-31) | `when` statements that act have branches without braces | Open | DEV-93 |
-| [BACK-32](#back-32) | Some Today calculations have thin tests | Open | DEV-63 |
+| [BACK-32](#back-32) | Worked time with breaks in overlapping entries is not tested | Open | DEV-63 |
 | [BACK-33](#back-33) | Today's clock buttons may not fit at 200% font size | Open | A11Y-TODAY-010 |
-| [BACK-34](#back-34) | Today's clock buttons may not match the spec's motion | Open | UI-TODAY-033, UI-TODAY-037 |
 | [BACK-35](#back-35) | Destructuring uses parentheses instead of square brackets | Open | DEV-94 |
-| [BACK-36](#back-36) | Schedule and Today have helpers used once or twice | Open | DEV-95, ARCH-110 |
+| [BACK-36](#back-36) | Feature helpers are copied between features | Open | ARCH-110 |
 
 ## Details
 
@@ -86,7 +85,7 @@ Timesheet, Settings, Entry editor and Entry undo do not take a `SavedStateHandle
 - **Rules:** DEV-85
 - **Added:** 2026-12-25
 
-These files assign `MutableStateFlow.value` directly instead of using `update { }`: `EntryEditorViewModel`, and the tests `FlowSharingTest`, `EntryEditorViewModelTest`, `SettingsViewModelTest`, and the Today tests `Fakes.kt` (`holdRunning`) and `TodayViewModelTotalsTest`.
+These files assign `MutableStateFlow.value` directly instead of using `update { }`: `EntryEditorViewModel`, and the tests `FlowSharingTest`, `EntryEditorViewModelTest` and `SettingsViewModelTest`.
 
 ### BACK-04
 
@@ -160,13 +159,13 @@ Every ViewModel except Schedule's and Today's still names its one-off output `Xx
 
 ### BACK-12
 
-**Text fields keep their text as a `String`**
+**The entry editor's note keeps its text as a `String`**
 
 - **Kind:** Rule gap
 - **Rules:** ARCH-105
 - **Added:** 2026-12-25
 
-These text fields take their text as a `String`, not a `TextFieldState` owned by the ViewModel: the entry editor note, and Schedule's break field. The break field keeps it in a `remember` in `BreakTextField`. None of them survives process death through `TextFieldState.Saver`.
+These text fields take their text as a `String`, not a `TextFieldState` owned by the ViewModel: the entry editor note. It does not survive process death through `TextFieldState.Saver`. Schedule's break field is done (BACK-12, spec v1.2).
 
 ### BACK-13
 
@@ -196,7 +195,7 @@ In `TimesheetUiState`, each `HistoryDayUi` row holds its own list of `HistoryEnt
 - **Rules:** ARCH-107
 - **Added:** 2026-12-25
 
-Every screen except the Calendar placeholder works out values from state in composables. Examples: `day in workingDays` and the timeline rows' status (Schedule), `Difference` (Timesheet), `endError` (entry editor), `days.isEmpty()` (Timesheet) and `workingDays.size` (Settings).
+Every screen except the Calendar placeholder and the two refactored features (Schedule, Today) works out values from state in composables. Examples: `Difference` (Timesheet), `endError` (entry editor), `days.isEmpty()` (Timesheet) and `workingDays.size` (Settings).
 
 ### BACK-16
 
@@ -216,7 +215,7 @@ Every state class except `ScheduleState` and `TodayState` is still named `XxxUiS
 - **Rules:** UI-06, UI-07
 - **Added:** 2026-12-25
 
-Screens and shared components still write spacing as `dp` literals, mostly 4, 8, 12, 16 and 20 dp, and a few 2 and 6 dp. They need `MaterialTheme.spacing` instead.
+Screens and shared components in features that are not refactored yet still write spacing as `dp` literals or named `dp` properties, mostly 4, 8, 12, 16 and 20 dp, and a few 2 and 6 dp. They need `MaterialTheme.spacing` instead (UI-30). Schedule and Today are done.
 
 ### BACK-18
 
@@ -230,13 +229,18 @@ Settings and Timesheet put 16 dp above their content, and Settings also below it
 
 ### BACK-19
 
-**Only Schedule and Today have `XxxScreenContent` and their previews**
+**Entry editor, Timesheet and Settings have no `XxxScreenContent` and previews**
 
 - **Kind:** Rule gap
 - **Rules:** UI-18, UI-26
 - **Added:** 2026-12-25
 
-Only Schedule and Today have an `XxxScreenContent` and an `XxxScreenContentPreview`. `EntryEditorContent` is the closest of the others and still needs the new name and parameters.
+Schedule and Today are done: each has an `XxxScreenContent` and an `XxxScreenContentPreview`. These screens still need them:
+
+- `EntryEditorScreen` (`feature/entry`). `EntryEditorContent` is the closest and still needs the new name and parameters.
+- `TimesheetScreen` (`feature/timesheet`).
+- `SettingsScreen` (`feature/settings`, the home screen).
+- `CalendarScreen` (`feature/calendar`) is a placeholder; decide with its real implementation.
 
 ### BACK-20
 
@@ -343,13 +347,13 @@ The project has no UI or screenshot test library, so the layout, colour, motion 
 
 ### BACK-30
 
-**Two screens use Material's `Scaffold`**
+**The entry editor uses Material's `Scaffold`**
 
 - **Kind:** Rule gap
 - **Rules:** UI-29
 - **Added:** 2026-12-27
 
-The Schedule editor and the entry editor still use `Scaffold` with their own `AppSnackbarHost`. They need `AppScaffold`, passing their `SnackbarController` to it instead of passing its `snackbarHostState` down to the content. Decide then whether their loading indicators move to `fullScreenLoading`.
+The entry editor still uses `Scaffold` with its own `AppSnackbarHost`. It needs `AppScaffold`, passing its `SnackbarController` to it instead of passing its `snackbarHostState` down to the content. Decide then whether its loading indicator moves to `fullScreenLoading`.
 
 ### BACK-31
 
@@ -359,22 +363,22 @@ The Schedule editor and the entry editor still use `Scaffold` with their own `Ap
 - **Rules:** DEV-93
 - **Added:** 2026-12-27
 
-12 `when` statements in 9 files do something but have branches without braces:
+11 `when` statements in 8 files do something but have branches without braces, in features that are not refactored yet:
 
 - Entry editor: `EntryEditorScreen` (3), `EntryEditorViewModel` and `DeletedEntryUndo`.
-- Settings: `SettingsScreen`, `SettingsViewModel` and `ScheduleScreen`, which is a reference file (ARCH-103).
+- Settings: `SettingsScreen` and `SettingsViewModel`.
 - Timesheet: `TimesheetScreen` (2) and `TimesheetViewModel`.
 - Design system: `DayBar`.
 
 ### BACK-32
 
-**Some Today calculations have thin tests**
+**Worked time with breaks inside overlapping entries is not tested**
 
 - **Kind:** Rule gap
 - **Rules:** DEV-63
 - **Added:** 2026-12-26
 
-In `core:domain` `calc`, `exceedsMaxDuration` and `openBreak` have no tests of their own. `earlyClockOut` is tested in one time zone only. Worked time with breaks inside overlapping entries is not tested, and the breaks spec has to decide that rule first.
+In `core:domain` `calc`, worked time with breaks inside overlapping entries is not tested. The breaks spec has to decide that rule first.
 
 ### BACK-33
 
@@ -386,16 +390,6 @@ In `core:domain` `calc`, `exceedsMaxDuration` and `openBreak` have no tests of t
 
 In `ClockButtons`, Break takes the width its label needs first, and Clock out gets what is left, which may be very little. On a narrow phone (320 to 360 dp) at 200% font size, "Clock out" may break inside a word or lose its text, both on the clock and on a break. Check it on a device, then decide how the two buttons share the row, for example Break at most half of it.
 
-### BACK-34
-
-**Today's clock buttons may not match the spec's motion**
-
-- **Kind:** Spec gap
-- **Rules:** UI-TODAY-033, UI-TODAY-037 ([today.md](docs/specs/timer/today.md))
-- **Added:** 2026-12-28
-
-In `ClockButtons`, Clock out probably keeps the toggle button's own pressed shape, so all four corners change when pressed, not only the inner ones. Material's `ToggleButton` does not animate its container colour, so the change to red is probably instant. Check both on a device, then animate the colour or drop the rule from the spec.
-
 ### BACK-35
 
 **Destructuring uses parentheses instead of square brackets**
@@ -404,30 +398,19 @@ In `ClockButtons`, Clock out probably keeps the toggle button's own pressed shap
 - **Rules:** DEV-94
 - **Added:** 2026-12-28
 
-24 destructurings in 17 files still use parentheses (`val (a, b)`, `{ (a, b) -> }`, `for ((a, b) in ...)`):
+Schedule and Today are done. These still use parentheses (`val (a, b)`, `{ (a, b) -> }`, `for ((a, b) in ...)`) and belong to features that are not refactored yet:
 
-- Design system and domain: `DurationText` (3), `WorkedTime` (3) and `NavigationState`.
-- Today: `TodayViewModel` (3) and `TodayScreen` (2).
+- Shell: `NavigationState`.
+- Design system tests: `SpacingTest`.
 - Timesheet: `TimesheetViewModel` and `TimesheetScreen`.
-- Tests: `SpacingTest`, `SchedulesTest`, `ScheduleViewModelTest`, `ScheduleViewModelTotalsTest`, `BreakRulesTest`, `EntryEditorViewModelTest`, `TodayViewModelEntriesTest`, `TodayViewModelNoteTest`, `TodayViewModelLongRunningTest` and `TodayViewModelClockTest`.
+- Entry editor tests: `EntryEditorViewModelTest`.
 
 ### BACK-36
 
-**Schedule and Today have helpers used once or twice**
+**Feature helpers are copied between features**
 
 - **Kind:** Rule gap
-- **Rules:** DEV-95, ARCH-110
+- **Rules:** ARCH-110
 - **Added:** 2026-12-31
 
-34 functions have only one or two call sites and should be inlined:
-
-| File | Used once | Used twice |
-|---|---|---|
-| `ScheduleViewModel` | `initState`, `onWorkingDayToggle`, `mostSharedTiming`, `onCopyConfirm`, `onBackClick`, `onSaveClick`, `toDayTiming` | `daysOrDefault`, `toTimings` |
-| `ScheduleScreen` | `animateTrackBarAsState`, `breakFractionOf`, `dashedPill`, `fadeVerticalEdges`, `copySummary`, `problemText` | `connectedShapes`, `grownBy`, `collapsed` |
-| `TodayViewModel` | `onClockInClick`, `onClockOutClick`, `onBreakClick`, `onResumeClick`, `autosaveNote`, `syncNote`, `buildState`, `toTodayEntryUi` | `finishSave`, `openEntry`, `saveWaitingNote`, `storeNote`, `meterOf`, `sinceDay` |
-| `TodayScreen` | `failureMessage` | `rememberLastWhile` |
-
-Inlining `finishSave` and `storeNote` repeats their error handling in two places each. Ask the developer whether they stay as exceptions (DEV-76). ARCH-103 points to `initState()` and `onSaveClick()`, so update its table in the same change.
-
-`TimeFormat` is copied in `entry`, `settings`, `timesheet` and `timer`, and the short month names in the first three. They belong in `core:designsystem` (ARCH-110). The other features have not been checked for helpers used once or twice.
+The `HH:mm` time format (`HourMinuteColonFormat`) and the short month names (`Month.shortName()`) are moved to `core:designsystem` and used by every feature. Still copied per feature (ARCH-110): the day names (`dayName` and `narrowDayName` in `settings`, `narrowName` in `timesheet`, `shortName` in `entry`) and the full month names (`settings` and `timesheet`). Schedule and Today have no helpers with one or two call sites left; the other features have not been checked for them (DEV-95).
